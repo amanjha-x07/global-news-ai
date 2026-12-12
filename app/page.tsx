@@ -20,7 +20,7 @@ export default function Home() {
           <nav className="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex">
             <a href="#country">My Country</a><a href="#global">Global</a><a href="#sections">Sections</a><a href="#about">About</a>
           </nav>
-          <a href="#get-started" className="rounded-full bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">Get started</a>
+          <a href="/login" className="rounded-full bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">Sign in</a>
         </div>
       </header>
 
@@ -30,7 +30,7 @@ export default function Home() {
             <p className="mb-5 inline-flex rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-blue-700">Your world. Your perspective.</p>
             <h1 className="max-w-3xl text-5xl font-black leading-[1.06] tracking-tight text-slate-950 md:text-7xl">The world is moving. <span className="text-blue-700">Stay informed.</span></h1>
             <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600">A smarter way to explore news by country, topic and language—with clear summaries and transparent source links.</p>
-            <div className="mt-8 flex flex-wrap gap-3"><a href="#get-started" className="rounded-full bg-blue-700 px-6 py-3 font-semibold text-white shadow-lg shadow-blue-700/20">Explore the platform</a><a href="#about" className="rounded-full border border-slate-300 px-6 py-3 font-semibold text-slate-700">How it works</a></div>
+            <div className="mt-8 flex flex-wrap gap-3"><a href="/login" className="rounded-full bg-blue-700 px-6 py-3 font-semibold text-white shadow-lg shadow-blue-700/20">Get started</a><a href="#about" className="rounded-full border border-slate-300 px-6 py-3 font-semibold text-slate-700">How it works</a></div>
             <p className="mt-5 text-xs text-slate-400">Early product preview · News feeds and account features are not connected yet.</p>
           </div>
           <div className="rounded-[2rem] bg-slate-950 p-6 text-white shadow-2xl shadow-slate-900/15 md:p-8">
