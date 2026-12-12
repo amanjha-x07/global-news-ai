@@ -158,6 +158,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 - [ ] Design user preferences and database access policies
 - [ ] Integrate authorized news sources
 - [ ] Build country, global and interest-based feeds
+- [ ] Implement scheduled news refresh and a searchable date-based archive
 - [ ] Add source-grounded AI summaries and translation
 - [ ] Add search, saved stories and accessibility features
 - [ ] Run functional, security and load tests
