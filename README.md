@@ -1,58 +1,162 @@
-# Global News AI
+# 🌍 Global News AI
 
-An AI-powered personalized global news and information platform. The product vision is to help people explore news by country, topic and language, with source transparency and clear context.
+### One world. Every perspective. News that makes sense.
 
-## Current status
+**Global News AI** is an AI-powered global news and information platform concept designed to help people explore the world through country-aware, interest-based and multilingual news experiences.
 
-**Foundation scaffold only.** The current homepage is a product preview. It does not yet fetch live news, authenticate users, or provide AI-generated summaries. Demo cards are explicitly illustrative and must not be presented as current events.
+Our vision is simple: make trustworthy information easier to discover, understand and compare — while keeping original publishers, sources and context visible.
 
-## Planned experience
+---
 
-- My Country and Global news feeds
-- Country, language and topic preferences
-- Dedicated sections for education, government jobs, competitive exams and current affairs
-- Publisher-attributed articles with original links and publication times
-- AI-assisted summaries, translation and explainers
-- Multiple publisher perspectives, corrections and transparent verification labels
-- Accessible reading and audio options
+## ✨ Product vision
 
-## Proposed stack
+A single place to explore:
 
-- Next.js 15 + React 19 + TypeScript
-- Tailwind CSS
-- Authentication and database provider to be selected after security and pricing review
-- Licensed news APIs, publisher feeds and RSS sources where permitted
-- AI provider accessed only from server-side code
+- **My Country** — news connected to the user's selected country.
+- **Global News** — international coverage from supported countries.
+- **Explore Countries** — switch to another country and browse its available coverage.
+- **For You** — a feed organized around selected interests and topics.
+- **Dedicated sections** — Education, Government Jobs, Competitive Exams and Current Affairs.
 
-## Run locally
+Users will be able to choose their preferred language and follow topics such as technology, AI, business, economy, markets, politics, science, sports, education, environment and more.
 
-Requirements: Node.js 20.9 or newer.
+## 📰 More than headlines
+
+The planned platform aims to support multiple forms of journalism and information:
+
+| Format | What users can explore |
+| --- | --- |
+| News articles | Publisher-authored reports with original links |
+| Breaking news | Important developing stories |
+| Live updates | Chronological updates when a source provides them |
+| Explainers | Background, context and clear explanations |
+| Analysis & opinion | Clearly attributed expert or editorial viewpoints |
+| Interviews | Conversations and Q&As |
+| Video & audio | Reports and listening experiences where licensed or available |
+| Data stories | Charts, statistics, maps and infographics |
+| Fact checks | Evidence and methodology behind checked claims |
+| Photo stories | Images with captions and publisher attribution |
+
+Availability will depend on the content providers, licensing and technical access.
+
+## 🧠 AI, used responsibly
+
+AI is intended to make news easier to understand — not to replace journalism or decide the truth by itself.
+
+- **Personalization:** organize available stories around country and topic preferences.
+- **Summarization:** create concise, source-grounded summaries.
+- **Translation:** make supported coverage easier to read in a preferred language.
+- **Explainability:** clarify background, terminology and context.
+- **Topic organization:** classify stories by country, category and subject.
+- **Coverage comparison:** help users compare reporting from different publishers.
+- **Reading assistance:** support accessible reading and text-to-speech experiences.
+
+AI-generated content will be identified as such. Important claims should link back to evidence and original reporting.
+
+## 🛡️ Trust, transparency & privacy
+
+Trust is a core product requirement.
+
+1. Show the publisher, original article link and publication time whenever available.
+2. Keep individual publisher reports accessible, including when they cover the same event.
+3. Distinguish developing, corroborated and disputed information; do not imply certainty without evidence.
+4. Never label a story verified only because an AI model produced that label.
+5. Display corrections and updates when source information is available.
+6. Respect publisher licensing, attribution, rate limits and copyright.
+7. Protect accounts and user data with secure authentication, authorization and server-side secret management.
+
+No news service can promise that every report is always correct or that every story worldwide will be available. We will communicate coverage and verification limits honestly.
+
+## 🧭 Planned user journey
+
+1. Create an account and sign in securely.
+2. Choose a country and preferred language.
+3. Select interests and topics.
+4. Explore **My Country**, **Global News**, **For You** or another country.
+5. Open an article, read its summary or explore related coverage.
+6. Save useful stories and adjust preferences.
+
+## 🧰 Technology direction
+
+The initial project direction is:
+
+- **Web application:** Next.js, React and TypeScript
+- **Styling:** Tailwind CSS
+- **News data:** authorized news APIs, publisher feeds and RSS sources where permitted
+- **AI:** server-side integration with an LLM provider
+- **Authentication & database:** provider to be finalized after security, capability and pricing review
+- **Deployment:** production hosting selected after build, security and load testing
+
+The architecture will be designed to support caching, rate limits, background processing and horizontal scaling as usage grows. Capacity for large traffic volumes must be demonstrated through load tests; it is not assumed or guaranteed by the design alone.
+
+## 🚧 Current development status
+
+**Status: Early foundation / scaffold**
+
+The repository currently contains the initial web application scaffold and a product-preview homepage.
+
+The following are **planned, not yet confirmed as implemented**:
+
+- Live news ingestion
+- User registration and login
+- Country, language and interest preferences
+- AI summaries, translation and explainers
+- Production database and security policies
+- Live deployment and high-concurrency capacity
+
+We will update this section as features are implemented and tested. A feature will not be described as complete until it works and has been verified.
+
+## 💻 Run locally
+
+### Requirements
+
+- Node.js 20.9 or newer
+- npm
+
+### Setup
 
 ```bash
+git clone https://github.com/amanjha-x07/global-news-ai.git
+cd global-news-ai
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-## Environment variables
+> If setup commands or requirements change, this section will be updated alongside the project configuration.
 
-Do not commit secrets. A future integration should document required variables in `.env.example`; real credentials belong only in deployment secret settings.
+## 🔐 Environment variables & secrets
 
-## Development principles
+- Never commit API keys, passwords, OTPs, private tokens or production credentials.
+- Keep provider secrets in server-side environment variables and deployment secret settings.
+- Maintain an `.env.example` containing variable names and safe placeholders only.
+- Validate environment configuration before starting production services.
 
-1. Never claim a story is verified solely because an AI model says so.
-2. Show publisher, original URL, publication time and corrections where available.
-3. Preserve individual publisher articles; group related coverage without silently deleting sources.
-4. Respect provider licenses, rate limits, attribution and copyright.
-5. Keep API keys server-side; validate inputs and protect authenticated routes.
-6. Test authentication, authorization, data access and deployment before public launch.
+## 🗺️ Roadmap
 
-## Roadmap
+- [x] Create the initial repository and application scaffold
+- [ ] Refine the responsive product experience
+- [ ] Implement and test secure authentication
+- [ ] Design user preferences and database access policies
+- [ ] Integrate authorized news sources
+- [ ] Build country, global and interest-based feeds
+- [ ] Add source-grounded AI summaries and translation
+- [ ] Add search, saved stories and accessibility features
+- [ ] Run functional, security and load tests
+- [ ] Deploy and verify the production application
 
-1. Foundation and responsive interface
-2. Authentication and user preferences
-3. Authorized news ingestion and country/topic feeds
-4. AI summaries and translation with source-grounded output
-5. Verification workflow, search, bookmarks and accessibility
-6. Automated tests, security review and production deployment
+## 🤝 Contributing
+
+This project is being developed collaboratively. Before proposing a change, discuss the scope with the team, keep changes focused and test them before marking them complete.
+
+## ⚖️ Responsible content
+
+Global News AI is an information-discovery and understanding platform. Original reporting belongs to its respective publishers. We aim to provide appropriate attribution, links and summaries in accordance with source permissions and applicable terms.
+
+---
+
+<p align="center">
+  <strong>Global News AI</strong><br />
+  <em>Understand the world, one story at a time.</em>
+</p>
