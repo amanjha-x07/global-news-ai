@@ -39,6 +39,23 @@ The planned platform aims to support multiple forms of journalism and informatio
 
 Availability will depend on the content providers, licensing and technical access.
 
+## 🗓️ Daily updates & News History (Archive)
+
+News is not limited to the latest headlines. The product requirement includes a browsable archive so readers can return to yesterday's coverage or explore older reporting.
+
+Planned archive experience:
+
+- **Daily refresh:** ingest new items on a recurring schedule and show each item's source publication time and the platform's last refresh time.
+- **Browse by date:** open today, yesterday, the past 7 days, a chosen date, or an older month/year.
+- **Filter the archive:** narrow results by country, publisher and category.
+- **Search older coverage:** find past stories with efficient, paginated results.
+- **Preserve publisher reports:** when multiple publishers cover one event, keep every available publisher item individually accessible. Related reports may be grouped together for discovery, but grouping must never silently remove or replace an article.
+- **Keep source context:** retain the original publisher, canonical link, timestamps and correction/update details where available.
+
+Archive storage will respect each provider's license and retention rules. We will store only the content and metadata we are permitted to retain; otherwise, the archive will keep permitted metadata and link readers to the publisher. Historical coverage depends on source availability and licensing, so worldwide or unlimited historical access is not promised.
+
+This is a **planned feature**, not a live archive yet.
+
 ## 🧠 AI, used responsibly
 
 AI is intended to make news easier to understand — not to replace journalism or decide the truth by itself.
