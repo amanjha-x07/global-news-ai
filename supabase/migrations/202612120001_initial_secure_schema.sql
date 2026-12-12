@@ -1,6 +1,6 @@
 -- Global News AI: initial Supabase schema
 -- Apply in a fresh Supabase project's SQL Editor after reviewing this migration.
--- This file does not contain credentials and does not configure a live project.
+-- This file contains no credentials and does not configure a live project.
 
 begin;
 
@@ -92,8 +92,8 @@ create policy "profiles_update_own" on public.profiles
   using ((select auth.uid()) = id)
   with check ((select auth.uid()) = id);
 
--- Publisher and article records are publicly readable. No client-side writes:
--- ingestion must use a protected server-side worker with a privileged secret.
+-- Publisher and article metadata are publicly readable. Client writes are not allowed.
+-- A protected server-side ingestion worker must own publisher/article writes.
 drop policy if exists "publishers_public_read" on public.publishers;
 create policy "publishers_public_read" on public.publishers
   for select to anon, authenticated using (true);
@@ -114,6 +114,20 @@ create policy "saved_articles_insert_own" on public.saved_articles
 drop policy if exists "saved_articles_delete_own" on public.saved_articles;
 create policy "saved_articles_delete_own" on public.saved_articles
   for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- Explicit grants are required because automatic API grants were intentionally disabled.
+-- Remove broad/default table privileges, then grant only the operations used by the app.
+grant usage on schema public to anon, authenticated;
+
+revoke all on table public.profiles from public, anon, authenticated;
+revoke all on table public.publishers from public, anon, authenticated;
+revoke all on table public.news_articles from public, anon, authenticated;
+revoke all on table public.saved_articles from public, anon, authenticated;
+
+grant select, insert, update on table public.profiles to authenticated;
+grant select on table public.publishers to anon, authenticated;
+grant select on table public.news_articles to anon, authenticated;
+grant select, insert, delete on table public.saved_articles to authenticated;
 
 commit;
 
