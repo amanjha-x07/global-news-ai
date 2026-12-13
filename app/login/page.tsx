@@ -64,7 +64,7 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-10 text-slate-900">
       <section className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl sm:p-9">
-        <Link href="/" className="text-sm font-bold text-blue-700">← Global News AI</Link>
+        <Link href="/" className="text-sm font-bold text-blue-700">← WorldBrief</Link>
         <p className="mt-8 text-xs font-bold uppercase tracking-[.2em] text-blue-700">Your world. Your perspective.</p>
         <h1 className="mt-3 text-3xl font-black tracking-tight">Sign in or create account</h1>
         <p className="mt-3 text-sm leading-6 text-slate-600">Use Google or receive a one-time code by email. Your news preferences will be saved to your account.</p>
