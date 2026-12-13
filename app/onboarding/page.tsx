@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { ensureUserProfile } from "@/lib/supabase/profile";
@@ -63,22 +63,7 @@ export default function OnboardingPage() {
     setInterests(current => current.includes(item) ? current.filter(value => value !== item) : [...current, item]);
   }
 
-  async function finish(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!displayName.trim()) { setError("Please enter the name you'd like to use on WorldBrief."); setStep(2); return; }
-    if (!country || !language || interests.length === 0) { setError("Please choose your country, language and at least one interest."); return; }
-    setSaving(true); setError("");
-    const supabase = getSupabaseBrowserClient();
-    const { error: saveError } = await supabase.from("profiles").update({
-      display_name: displayName.trim(),
-      country_code: country,
-      preferred_language: language,
-      interests
-    }).eq("id", userId);
-    setSaving(false);
-    if (saveError) { setError("Your setup couldn't be saved. Please try again."); return; }
-    router.replace("/");
-  }
+
 
   if (loading) return <main className="flex min-h-screen items-center justify-center bg-[#f7f5f0] text-sm text-stone-600">Preparing your WorldBrief account…</main>;
 
