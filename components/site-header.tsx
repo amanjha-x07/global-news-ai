@@ -56,7 +56,7 @@ export default function SiteHeader() {
           <span className="rounded-full bg-slate-100 px-5 py-2.5 text-sm text-slate-500">Checking…</span>
         ) : user ? (
           <div className="flex items-center gap-3">
-            <span className="hidden max-w-40 truncate text-sm font-semibold text-slate-700 sm:inline" title={user.email ?? displayName}>{displayName}</span>
+            <Link href="/profile" className="max-w-40 truncate text-sm font-semibold text-blue-700 hover:underline" title="View your profile">{displayName}</Link>
             <button type="button" onClick={handleSignOut} disabled={signingOut} className="rounded-full border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">
               {signingOut ? "Signing out…" : "Sign out"}
             </button>
