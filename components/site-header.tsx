@@ -124,13 +124,13 @@ export default function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-20 border-b border-slate-800 bg-slate-950/95 text-white backdrop-blur">
+    <header className="sticky top-0 z-20 border-b border-[#292929] bg-[#171717]/95 text-white backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
         <Link href="/" className="text-xl font-black tracking-tight">
-          WorldBrief<span className="text-red-500">.</span>
+          WorldBrief<span className="text-[#a3292e]">.</span>
         </Link>
 
-        <nav className="hidden items-center gap-7 text-sm font-medium text-slate-300 md:flex">
+        <nav className="hidden items-center gap-7 text-sm font-medium text-[#eeece6] md:flex">
           <a href="#country">My Country</a>
           <a href="#global">Global</a>
           <a href="#sections">Sections</a>
@@ -138,7 +138,7 @@ export default function SiteHeader() {
         </nav>
 
         {loading ? (
-          <span className="rounded-full bg-slate-800 px-5 py-2.5 text-sm text-slate-400">Checking…</span>
+          <span className="rounded-full bg-[#292929] px-5 py-2.5 text-sm text-[#c8c3ba]">Checking…</span>
         ) : user ? (
           <details className="account-menu group">
             <summary aria-label="Open account menu" className="avatar-trigger">
@@ -171,7 +171,7 @@ export default function SiteHeader() {
             </div>
           </details>
         ) : (
-          <Link href="/login" className="rounded-full bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-500">
+          <Link href="/login" className="rounded-full bg-[#a3292e] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#842126]">
             Sign in
           </Link>
         )}
@@ -190,16 +190,16 @@ export default function SiteHeader() {
           display: grid; place-items: center; flex: 0 0 auto;
           border: 1px solid rgba(255,255,255,.16);
           border-radius: 50%; color: white; font-weight: 750;
-          background: linear-gradient(145deg,#ef4444,#991b1b);
+          background: linear-gradient(145deg,#a3292e,#842126);
         }
         .avatar-letter { width: 38px; height: 38px; font-size: 14px; }
-        .chevron { width: 16px; height: 16px; color: #94a3b8; transition: transform .18s ease; }
+        .chevron { width: 16px; height: 16px; color: #77736d; transition: transform .18s ease; }
         .dropdown-panel {
           position: absolute; top: calc(100% + 13px); right: 0; z-index: 50;
           width: 356px; max-width: calc(100vw - 24px);
           max-height: min(76vh, 690px); overflow-y: auto;
-          padding: 10px; border: 1px solid #293548; border-radius: 20px;
-          background: #0b1220; color: #f8fafc;
+          padding: 10px; border: 1px solid #d8d4cc; border-radius: 20px;
+          background: #f7f5f0; color: #171717;
           box-shadow: 0 22px 60px rgba(0,0,0,.48);
           animation: menu-in .16s ease-out;
         }
@@ -207,50 +207,50 @@ export default function SiteHeader() {
         .profile-card {
           display: flex; align-items: center; gap: 12px;
           padding: 13px 12px 16px; margin-bottom: 5px;
-          border-bottom: 1px solid #263244;
-          background: linear-gradient(110deg,rgba(127,29,29,.18),transparent 70%);
+          border-bottom: 1px solid #d8d4cc;
+          background: linear-gradient(110deg,rgba(163,41,46,.10),transparent 70%);
           border-radius: 13px 13px 0 0;
         }
         .profile-avatar { width: 46px; height: 46px; font-size: 17px; }
         .profile-identity { min-width: 0; }
-        .profile-name { margin: 0; overflow: hidden; color: #fff; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-        .profile-email { margin: 3px 0 6px; overflow: hidden; color: #94a3b8; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-        .signed-in { display: inline-flex; align-items: center; gap: 6px; color: #86efac; font-size: 10px; font-weight: 600; }
-        .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; }
-        .menu-section { padding: 10px 0; border-bottom: 1px solid #263244; }
-        .section-title { margin: 0 8px 7px; color: #8492a8; font-size: 9px; font-weight: 800; letter-spacing: .17em; text-transform: uppercase; }
+        .profile-name { margin: 0; overflow: hidden; color: #171717; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+        .profile-email { margin: 3px 0 6px; overflow: hidden; color: #77736d; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+        .signed-in { display: inline-flex; align-items: center; gap: 6px; color: #52785a; font-size: 10px; font-weight: 600; }
+        .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #52785a; }
+        .menu-section { padding: 10px 0; border-bottom: 1px solid #d8d4cc; }
+        .section-title { margin: 0 8px 7px; color: #77736d; font-size: 9px; font-weight: 800; letter-spacing: .17em; text-transform: uppercase; }
         .section-items { display: grid; gap: 3px; }
         .menu-item {
           display: flex; align-items: center; gap: 11px; min-height: 54px;
-          padding: 7px 9px; border-radius: 12px; color: #e2e8f0;
+          padding: 7px 9px; border-radius: 12px; color: #171717;
           text-decoration: none; transition: background .16s ease, border-color .16s ease;
           border: 1px solid transparent;
         }
-        a.menu-item:hover { background: #172235; border-color: #29384e; }
+        a.menu-item:hover { background: #eeece6; border-color: #d8d4cc; }
         .item-icon {
           display: grid; place-items: center; width: 34px; height: 34px;
-          flex: 0 0 auto; border: 1px solid #2b394d; border-radius: 10px;
-          background: #131e30; color: #fca5a5; font-size: 17px;
+          flex: 0 0 auto; border: 1px solid #d8d4cc; border-radius: 10px;
+          background: #eeece6; color: #a3292e; font-size: 17px;
         }
         .item-copy { display: grid; gap: 3px; min-width: 0; flex: 1; }
-        .item-title { color: #f1f5f9; font-size: 12px; font-weight: 650; line-height: 1.25; }
-        .item-description { color: #8492a8; font-size: 10px; line-height: 1.3; }
-        .item-arrow { color: #718096; font-size: 22px; line-height: 1; }
+        .item-title { color: #171717; font-size: 12px; font-weight: 650; line-height: 1.25; }
+        .item-description { color: #77736d; font-size: 10px; line-height: 1.3; }
+        .item-arrow { color: #77736d; font-size: 22px; line-height: 1; }
         .soon-badge {
-          flex: 0 0 auto; padding: 4px 7px; border: 1px solid #334155;
-          border-radius: 999px; background: #172235; color: #9aa8bc;
+          flex: 0 0 auto; padding: 4px 7px; border: 1px solid #d8d4cc;
+          border-radius: 999px; background: #eeece6; color: #77736d;
           font-size: 9px; font-weight: 700; letter-spacing: .02em;
         }
         .menu-item-muted { opacity: .72; cursor: default; }
         .signout-area { padding: 10px 2px 2px; }
         .signout-button {
           display: flex; align-items: center; gap: 10px; width: 100%;
-          padding: 11px 12px; border: 1px solid rgba(248,113,113,.16);
-          border-radius: 12px; background: rgba(127,29,29,.13);
-          color: #fca5a5; font-size: 12px; font-weight: 700; text-align: left;
+          padding: 11px 12px; border: 1px solid rgba(163,41,46,.22);
+          border-radius: 12px; background: rgba(163,41,46,.08);
+          color: #a3292e; font-size: 12px; font-weight: 700; text-align: left;
           transition: background .16s ease;
         }
-        .signout-button:hover { background: rgba(127,29,29,.28); }
+        .signout-button:hover { background: rgba(163,41,46,.14); }
         .signout-button:disabled { opacity: .6; }
         @media (max-width: 480px) {
           .dropdown-panel { right: -4px; width: 340px; max-height: 78vh; }
