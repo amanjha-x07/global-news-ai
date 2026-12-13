@@ -177,7 +177,7 @@ export default function SiteHeader() {
         )}
       </div>
 
-      <style jsx>{`
+      <style jsx global>{`
         .account-menu { position: relative; }
         .avatar-trigger {
           display: flex; align-items: center; gap: 9px; padding: 4px;
