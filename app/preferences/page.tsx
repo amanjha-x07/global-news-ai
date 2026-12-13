@@ -6,12 +6,36 @@ import { useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 const GROUPS = [
-  { title: "Top stories & public affairs", note: "Major events and decisions shaping your country and the world.", topics: ["Breaking News","National News","World News","Politics","Government & Public Policy","Elections","International Relations","Diplomacy","Law & Justice","Civic Issues","Defence & Security","Human Rights"] },
-  { title: "Money, markets & careers", note: "Follow the economy, your finances, industries and work opportunities.", topics: ["Business","Economy","Stock Market","Personal Finance","Banking","Taxes","Cryptocurrency & Digital Assets","Startups","Entrepreneurship","Companies & Industry","Trade","Real Estate","Government Jobs","Private Jobs & Careers","Career Guidance"] },
-  { title: "Education & exams", note: "Learning resources, admissions, scholarships and competitive exams.", topics: ["Education","Schools & Colleges","Higher Education","Admissions","Scholarships","Study Abroad","Competitive Exams","UPSC","SSC & Banking Exams","GATE","JEE & NEET","Results & Exam Notifications","Skill Development"] },
-  { title: "Technology & science", note: "Discover research, innovation and the technologies changing everyday life.", topics: ["Technology","Artificial Intelligence","Cybersecurity","Science","Space","Research & Innovation","Gadgets & Consumer Tech","Start-up Technology","Internet & Digital Policy"] },
-  { title: "Health, society & environment", note: "Understand public health, communities and the planet.", topics: ["Health & Wellness","Public Health","Mental Wellbeing","Environment","Climate Change","Agriculture","Food & Nutrition","Society & Communities","Infrastructure","Transport","Energy","Disaster & Weather Updates"] },
-  { title: "Life, culture & entertainment", note: "News and stories from culture, media and everyday interests.", topics: ["Sports","Cricket","Football","Other Sports","Entertainment","Movies & Television","Music","Books & Literature","Art & Culture","Travel","Lifestyle","Food","Fashion"] },
+  { title: "Top stories & public affairs", note: "Local, national and international events, institutions and public decisions.", topics: [
+    "Breaking News","World News","Regional News","Local & Community News","National News","Politics","Government & Public Policy","Elections","International Relations","Diplomacy","Law & Justice","Human Rights","Civil Rights","Public Safety","Defence & Security","Migration & Immigration","Public Services","Social Policy","Fact Checks & Media Literacy"
+  ]},
+  { title: "Business, money & work", note: "Follow livelihoods, markets, industries, personal finance and careers around the world.", topics: [
+    "Business","Global Economy","Local Economy","Stock Market","Financial Markets","Personal Finance","Banking","Taxes","Insurance","Cryptocurrency & Digital Assets","Startups","Entrepreneurship","Companies & Industry","Trade & Supply Chains","Real Estate","Consumer Rights","Retail & E-commerce","Workplace & Labour","Government Jobs","Private Jobs & Careers","Career Guidance","Small Business"
+  ]},
+  { title: "Education, learning & opportunities", note: "Useful for school learners, university students, educators, families and lifelong learners.", topics: [
+    "Education","Schools & Colleges","Higher Education","Admissions","Scholarships","Study Abroad","Online Learning","Teaching & Research","Student Life","Competitive Exams","UPSC","SSC & Banking Exams","GATE","JEE & NEET","International Exams","Results & Exam Notifications","Skill Development","Vocational Training","Libraries & Open Learning"
+  ]},
+  { title: "Technology, science & innovation", note: "Understand discoveries, digital life and technologies changing society.", topics: [
+    "Technology","Artificial Intelligence","Cybersecurity","Privacy & Digital Rights","Science","Space & Astronomy","Research & Innovation","Gadgets & Consumer Tech","Telecommunications","Internet & Digital Policy","Robotics","Gaming & Esports","Future of Work","Engineering","Mathematics"
+  ]},
+  { title: "Health, wellbeing & medicine", note: "Evidence-led coverage for people, families, communities and public health.", topics: [
+    "Health & Wellness","Public Health","Mental Wellbeing","Medical Research","Healthcare Systems","Medicine & Treatments","Nutrition & Food Safety","Fitness & Active Living","Ageing & Healthy Living","Disability & Accessibility","Family Health","Child & Adolescent Health"
+  ]},
+  { title: "Environment, climate & living world", note: "Stories about the planet, natural resources, food systems and resilience.", topics: [
+    "Environment","Climate Change","Weather & Forecasts","Disaster & Emergency Updates","Agriculture","Food Systems","Water & Oceans","Wildlife & Biodiversity","Energy","Renewable Energy","Infrastructure","Transport & Mobility","Cities & Housing","Rural Communities","Sustainability"
+  ]},
+  { title: "Society, people & everyday life", note: "Community life, rights, culture, public services and changing societies.", topics: [
+    "Society & Communities","Family & Parenting","Children & Youth","Older Adults & Retirement","Work & Employment","Housing & Cost of Living","Relationships & Social Issues","Religion & Belief","Philanthropy & Nonprofits","Volunteering","Accessibility & Inclusion","Human Development"
+  ]},
+  { title: "Sports & competition", note: "International competitions, local clubs, athletes and sporting culture.", topics: [
+    "Sports","Cricket","Football","Basketball","Tennis","Athletics","Motorsport","Rugby","Hockey","Olympics & Paralympics","Other Sports","Sports Business"
+  ]},
+  { title: "Arts, culture & entertainment", note: "Creative work and cultural stories from communities across the world.", topics: [
+    "Entertainment","Movies & Television","Music","Books & Literature","Art & Culture","History & Heritage","Theatre & Dance","Photography","Celebrities & Public Figures","Digital Creators","Fashion","Lifestyle","Food & Cooking","Travel & Tourism"
+  ]},
+  { title: "Regional perspectives", note: "Choose coverage from the parts of the world you want to understand.", topics: [
+    "Africa","Asia-Pacific","Central Asia","East Asia","South Asia","Southeast Asia","Europe","Middle East & North Africa","North America","Latin America & Caribbean","Oceania","Indigenous Peoples & Communities"
+  ]},
 ];
 
 const ALL_TOPICS = GROUPS.flatMap(group => group.topics);
@@ -36,7 +60,7 @@ export default function PreferencesPage() {
       const { data, error: loadError } = await supabase.from("profiles").select("interests").eq("id", user.id).maybeSingle();
       if (!active) return;
       if (loadError) setError("Your saved topics could not be loaded. Please refresh.");
-      setTopics((data?.interests || []).filter((topic: string) => ALL_TOPICS.includes(topic)));
+      setTopics(Array.isArray(data?.interests) ? data.interests : []);
       setLoading(false);
     })();
     return () => { active = false; };
@@ -51,7 +75,7 @@ export default function PreferencesPage() {
     event.preventDefault(); setSaving(true); setMessage(""); setError("");
     const supabase = getSupabaseBrowserClient();
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { router.replace("/login"); return; }
+    if (!user) { setSaving(false); router.replace("/login"); return; }
     const { error: saveError } = await supabase.from("profiles").update({ interests: topics }).eq("id", user.id);
     setSaving(false);
     if (saveError) { setError("Your preferences could not be saved. Please try again."); return; }
@@ -62,20 +86,20 @@ export default function PreferencesPage() {
 
   return (
     <main className="min-h-screen bg-[#f7f5f0] px-4 py-8 text-slate-900 sm:py-14">
-      <section className="mx-auto max-w-4xl">
+      <section className="mx-auto max-w-5xl">
         <Link href="/" className="text-sm font-semibold text-red-700 hover:text-red-900">← Back to WorldBrief</Link>
         <header className="mt-8 border-b border-stone-300 pb-6">
           <p className="text-xs font-bold uppercase tracking-[.2em] text-red-700">YOUR NEWS</p>
           <h1 className="mt-2 font-serif text-4xl sm:text-5xl">Preferences & Interests</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-stone-600">Choose what matters to you. These topics help WorldBrief shape your personalised news feed. Select as many as you like—or leave some groups unselected.</p>
+          <p className="mt-3 max-w-3xl text-sm leading-6 text-stone-600">Choose the subjects and regions that matter to you. WorldBrief is designed for readers of different ages, backgrounds and countries. Select any combination; there is no required set of interests.</p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <span className="rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white">{topics.length} topics selected</span>
-            <button type="button" onClick={() => setTopics([])} className="text-sm font-semibold text-red-700 underline underline-offset-4">Clear all</button>
+            <button type="button" onClick={() => { setTopics([]); setMessage(""); }} className="text-sm font-semibold text-red-700 underline underline-offset-4">Clear all</button>
           </div>
-          <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search topics, e.g. GATE, cricket, AI…" className="mt-5 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm outline-none focus:border-red-700" />
+          <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search any topic, region or interest…" className="mt-5 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm outline-none focus:border-red-700" />
         </header>
         <form onSubmit={save} className="py-7">
-          <div className="space-y-8">
+          <div className="space-y-9">
             {visibleGroups.map(group => (
               <section key={group.title}>
                 <div className="mb-3"><h2 className="text-lg font-bold">{group.title}</h2><p className="mt-1 text-sm text-stone-500">{group.note}</p></div>
