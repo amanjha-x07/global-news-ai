@@ -16,6 +16,7 @@ const sections = [
 export default function Home() {
   const router = useRouter();
   const [checkingSession, setCheckingSession] = useState(true);
+  const [personalization, setPersonalization] = useState<{ country: string; language: string; interests: string[] } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -34,6 +35,9 @@ export default function Home() {
       const hasInterests = Array.isArray(profile?.interests) && profile.interests.length > 0;
       const setupComplete = !profileError && Boolean(profile?.display_name?.trim() && profile?.country_code && profile?.preferred_language && hasInterests);
       if (!setupComplete) { router.replace("/onboarding"); return; }
+      const countryName = new Intl.DisplayNames(["en"], { type: "region" }).of(profile.country_code) || profile.country_code;
+      const languageName = new Intl.DisplayNames(["en"], { type: "language" }).of(profile.preferred_language) || profile.preferred_language;
+      setPersonalization({ country: countryName, language: languageName, interests: profile.interests });
       setCheckingSession(false);
     };
     void supabaseCheck();
