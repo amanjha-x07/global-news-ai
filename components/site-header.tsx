@@ -8,7 +8,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 const personalItems = [
   { symbol: "◎", title: "My Profile", description: "Personal information", href: "/profile", ready: true },
   { symbol: "✳", title: "Preferences & Interests", description: "Customize your news feed", href: "/profile", ready: true },
-  { symbol: "◉", title: "Language & Region", description: "Choose language and country", href: "/profile", ready: true },
+  { symbol: "◉", title: "Language & Region", description: "Choose language and country", href: "/language-region", ready: true },
   { symbol: "♧", title: "Notifications", description: "Breaking news and daily updates", ready: false },
 ];
 
