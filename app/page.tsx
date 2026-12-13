@@ -27,12 +27,12 @@ export default function Home() {
       if (!session) { router.replace("/login"); return; }
       const { data: profile, error: profileError } = await supabase
         .from("profiles")
-        .select("country_code,preferred_language,interests")
+        .select("display_name,country_code,preferred_language,interests")
         .eq("id", session.user.id)
         .maybeSingle();
       if (!active) return;
       const hasInterests = Array.isArray(profile?.interests) && profile.interests.length > 0;
-      const setupComplete = !profileError && Boolean(profile?.country_code && profile?.preferred_language && hasInterests);
+      const setupComplete = !profileError && Boolean(profile?.display_name?.trim() && profile?.country_code && profile?.preferred_language && hasInterests);
       if (!setupComplete) { router.replace("/onboarding"); return; }
       setCheckingSession(false);
     };
