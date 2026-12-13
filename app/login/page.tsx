@@ -62,26 +62,26 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-10 text-slate-900">
-      <section className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl sm:p-9">
-        <Link href="/" className="text-sm font-bold text-blue-700">← WorldBrief</Link>
-        <p className="mt-8 text-xs font-bold uppercase tracking-[.2em] text-blue-700">Your world. Your perspective.</p>
+    <main className="flex min-h-screen items-center justify-center bg-[#f7f5f0] px-4 py-10 text-[#171717]">
+      <section className="w-full max-w-md rounded-3xl border border-stone-300 bg-[#eeece6] p-7 shadow-xl sm:p-9">
+        <Link href="/" className="text-sm font-bold text-[#a3292e]">← WorldBrief</Link>
+        <p className="mt-8 text-xs font-bold uppercase tracking-[.2em] text-[#a3292e]">Your world. Your perspective.</p>
         <h1 className="mt-3 text-3xl font-black tracking-tight">Sign in or create account</h1>
         <p className="mt-3 text-sm leading-6 text-slate-600">Use Google or receive a one-time code by email. Your news preferences will be saved to your account.</p>
-        <button type="button" onClick={googleSignIn} disabled={busy} className="mt-7 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold hover:bg-slate-50 disabled:opacity-60">
+        <button type="button" onClick={googleSignIn} disabled={busy} className="mt-7 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold hover:bg-[#f7f5f0] disabled:opacity-60">
           Continue with Google
         </button>
         <div className="my-6 flex items-center gap-3 text-xs text-slate-400"><span className="h-px flex-1 bg-slate-200" />OR WITH EMAIL<span className="h-px flex-1 bg-slate-200" /></div>
         {step === "email" ? (
           <form onSubmit={sendCode} className="space-y-4">
-            <label className="block text-sm font-semibold">Email address<input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" /></label>
-            <button disabled={busy} className="w-full rounded-xl bg-blue-700 px-4 py-3 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-60">{busy ? "Sending…" : "Send email code"}</button>
+            <label className="block text-sm font-semibold">Email address<input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none focus:border-blue-600 focus:ring-2 focus:ring-red-100" /></label>
+            <button disabled={busy} className="w-full rounded-xl bg-[#a3292e] px-4 py-3 text-sm font-bold text-white hover:bg-[#842126] disabled:opacity-60">{busy ? "Sending…" : "Send email code"}</button>
           </form>
         ) : (
           <form onSubmit={verifyCode} className="space-y-4">
             <p className="text-sm text-slate-600">Enter the code sent to <strong>{email}</strong>.</p>
-            <label className="block text-sm font-semibold">One-time code<input inputMode="numeric" autoComplete="one-time-code" required value={code} onChange={(e) => setCode(e.target.value)} placeholder="Enter code" className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal tracking-widest outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" /></label>
-            <button disabled={busy} className="w-full rounded-xl bg-blue-700 px-4 py-3 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-60">{busy ? "Verifying…" : "Verify and sign in"}</button>
+            <label className="block text-sm font-semibold">One-time code<input inputMode="numeric" autoComplete="one-time-code" required value={code} onChange={(e) => setCode(e.target.value)} placeholder="Enter code" className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal tracking-widest outline-none focus:border-blue-600 focus:ring-2 focus:ring-red-100" /></label>
+            <button disabled={busy} className="w-full rounded-xl bg-[#a3292e] px-4 py-3 text-sm font-bold text-white hover:bg-[#842126] disabled:opacity-60">{busy ? "Verifying…" : "Verify and sign in"}</button>
             <button type="button" onClick={() => { setStep("email"); setCode(""); setMessage(""); setError(""); }} className="w-full text-sm font-semibold text-slate-600">Use a different email</button>
           </form>
         )}
