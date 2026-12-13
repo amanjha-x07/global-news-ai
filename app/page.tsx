@@ -34,7 +34,7 @@ export default function Home() {
       if (!active) return;
       const hasInterests = Array.isArray(profile?.interests) && profile.interests.length > 0;
       const setupComplete = !profileError && Boolean(profile?.display_name?.trim() && profile?.country_code && profile?.preferred_language && hasInterests);
-      if (!setupComplete) { router.replace("/onboarding"); return; }
+      if (!profile || !setupComplete) { router.replace("/onboarding"); return; }
       const countryName = new Intl.DisplayNames(["en"], { type: "region" }).of(profile.country_code) || profile.country_code;
       const languageName = new Intl.DisplayNames(["en"], { type: "language" }).of(profile.preferred_language) || profile.preferred_language;
       setPersonalization({ country: countryName, language: languageName, interests: profile.interests });
