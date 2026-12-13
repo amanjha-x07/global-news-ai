@@ -1,56 +1,119 @@
+"use client";
+
 import SiteHeader from "@/components/site-header";
 
-const topics = ["All","Technology","Business","Politics","Science","Sports","Education","World Affairs"];
-const demoStories = [
-  { category: "TECHNOLOGY", title: "Technology coverage will be tailored to the topics you follow", detail: "Choose your interests to build a focused reading feed.", time: "Product preview", tone: "blue" },
-  { category: "BUSINESS", title: "Understand business stories with clear context", detail: "Explore market, company and economy reporting from attributed publishers.", time: "Product preview", tone: "gold" },
-  { category: "WORLD", title: "Follow important developments across countries", detail: "Switch between your home country and global coverage.", time: "Product preview", tone: "green" }
+const sections = [
+  { number: "01", name: "World Affairs", note: "Diplomacy, conflict, and global power" },
+  { number: "02", name: "Business & Economy", note: "Markets, companies, and economic shifts" },
+  { number: "03", name: "Technology & AI", note: "Innovation shaping what comes next" },
+  { number: "04", name: "Politics", note: "Policy, leadership, and public decisions" },
+  { number: "05", name: "Science & Research", note: "Discoveries, climate, and health research" },
+  { number: "06", name: "Education", note: "Learning, exams, and opportunities" },
 ];
 
 export default function Home() {
   return (
-    <main className="min-h-screen">
-      <div className="bg-slate-950 text-slate-100">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3 text-xs">
-          <span className="tracking-[.18em] text-slate-300">WORLD NEWS • CLEAR CONTEXT</span>
-          <span className="text-slate-400">A global view, shaped around you</span>
+    <main className="min-h-screen bg-[#f7f5f0] text-[#171717]">
+      <div className="border-b border-white/10 bg-[#111827] px-4 py-2 text-[10px] font-medium uppercase tracking-[.2em] text-white/75 sm:px-7">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+          <span>World news · Clear context</span>
+          <span className="hidden sm:block">The world is moving. Stay informed.</span>
         </div>
       </div>
       <SiteHeader />
 
-      <section className="bg-white">
-        <div className="mx-auto grid max-w-7xl gap-10 px-5 py-16 md:grid-cols-[1.15fr_.85fr] md:items-center md:py-24">
-          <div>
-            <p className="mb-5 inline-flex rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-blue-700">Your world. Your perspective.</p>
-            <h1 className="max-w-3xl text-5xl font-black leading-[1.06] tracking-tight text-slate-950 md:text-7xl">The world is moving. <span className="text-blue-700">Stay informed.</span></h1>
-            <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600">A smarter way to explore news by country, topic and language—with clear summaries and transparent source links.</p>
-            <div className="mt-8 flex flex-wrap gap-3"><a href="/login" className="rounded-full bg-blue-700 px-6 py-3 font-semibold text-white shadow-lg shadow-blue-700/20">Get started</a><a href="#about" className="rounded-full border border-slate-300 px-6 py-3 font-semibold text-slate-700">How it works</a></div>
-            <p className="mt-5 text-xs text-slate-400">Early product preview · Live news feeds are not connected yet.</p>
+      <section className="border-b border-[#dedbd4] bg-[#f7f5f0]">
+        <div className="mx-auto max-w-7xl px-5 pb-12 pt-10 sm:px-8 sm:pb-16 sm:pt-14">
+          <div className="mb-7 flex items-center justify-between border-b border-[#242424] pb-3">
+            <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#a3292e]">The WorldBrief edition</p>
+            <p className="text-[10px] uppercase tracking-[.16em] text-[#77736d]">Independent · Global · Personal</p>
           </div>
-          <div className="rounded-[2rem] bg-slate-950 p-6 text-white shadow-2xl shadow-slate-900/15 md:p-8">
-            <div className="flex items-center justify-between"><span className="text-xs font-bold tracking-[.2em] text-blue-300">YOUR NEWS SPACE</span><span className="rounded-full bg-white/10 px-3 py-1 text-xs text-slate-300">Preview</span></div>
-            <div className="mt-8 grid grid-cols-2 gap-3">
-              <div className="rounded-2xl border border-white/10 bg-white/5 p-5"><div className="text-2xl">🇮🇳</div><p className="mt-4 font-bold">My Country</p><p className="mt-1 text-xs leading-5 text-slate-400">News from your selected country</p></div>
-              <div className="rounded-2xl border border-white/10 bg-white/5 p-5"><div className="text-2xl">🌍</div><p className="mt-4 font-bold">Global News</p><p className="mt-1 text-xs leading-5 text-slate-400">Stories from around the world</p></div>
+          <div className="grid gap-10 lg:grid-cols-[1.25fr_.75fr] lg:items-end">
+            <div>
+              <p className="mb-5 text-[11px] font-semibold uppercase tracking-[.22em] text-[#a3292e]">A clearer view of a changing world</p>
+              <h1 className="max-w-4xl font-serif text-[clamp(3.2rem,9vw,7.6rem)] leading-[.91] tracking-[-.065em] text-[#151515]">
+                The world is moving<span className="text-[#a3292e]">.</span><br />
+                <span className="italic text-[#77736d]">Understand</span> what matters.
+              </h1>
+              <p className="mt-7 max-w-2xl text-base leading-7 text-[#55534f] sm:text-lg sm:leading-8">
+                Explore the stories shaping countries, markets, technology and everyday life — with concise context and transparent links to original publishers.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <a href="/login" className="inline-flex min-h-12 items-center justify-center bg-[#a3292e] px-6 text-sm font-semibold text-white transition hover:bg-[#842126]">Build your briefing <span className="ml-3">↗</span></a>
+                <a href="#sections" className="inline-flex min-h-12 items-center border border-[#bcb8b0] px-6 text-sm font-semibold text-[#252525] transition hover:border-[#171717]">Explore coverage</a>
+              </div>
             </div>
-            <div className="mt-3 rounded-2xl bg-blue-600 p-5"><p className="text-xs font-bold tracking-widest text-blue-100">BUILT AROUND YOUR INTERESTS</p><p className="mt-2 text-xl font-bold">Technology · Business · Science · More</p></div>
+            <aside className="border-t-4 border-[#a3292e] bg-[#eeece6] p-6 sm:p-8">
+              <p className="text-[10px] font-bold uppercase tracking-[.22em] text-[#a3292e]">Your perspective</p>
+              <h2 className="mt-4 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">One world. Many perspectives.</h2>
+              <p className="mt-4 text-sm leading-6 text-[#5d5a55]">Choose the countries, languages and subjects you care about. WorldBrief is being built to bring that coverage together in one focused reading space.</p>
+              <div className="mt-7 grid grid-cols-2 border-t border-[#d4d0c8] pt-5">
+                <div><p className="font-serif text-2xl">01</p><p className="mt-1 text-[10px] uppercase tracking-[.15em] text-[#77736d]">My country</p></div>
+                <div><p className="font-serif text-2xl">02</p><p className="mt-1 text-[10px] uppercase tracking-[.15em] text-[#77736d]">The world</p></div>
+              </div>
+            </aside>
           </div>
         </div>
       </section>
 
-      <section id="global" className="mx-auto max-w-7xl px-5 py-16">
-        <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-bold tracking-[.2em] text-blue-700">DISCOVER</p><h2 className="mt-2 text-3xl font-black tracking-tight">A clearer view of what matters</h2></div><span className="text-sm text-slate-500">Illustrative cards — not live reports</span></div>
-        <div className="mt-7 flex flex-wrap gap-2">{topics.map((topic, i) => <span key={topic} className={`rounded-full px-4 py-2 text-sm font-semibold ${i === 0 ? "bg-slate-950 text-white" : "border border-slate-200 bg-white text-slate-600"}`}>{topic}</span>)}</div>
-        <div className="mt-8 grid gap-5 md:grid-cols-3">{demoStories.map((story) => <article key={story.category} className="overflow-hidden rounded-3xl border border-slate-200 bg-white">
-          <div className={`flex h-36 items-end p-5 ${story.tone === "blue" ? "bg-gradient-to-br from-blue-950 to-blue-500" : story.tone === "gold" ? "bg-gradient-to-br from-amber-950 to-amber-500" : "bg-gradient-to-br from-emerald-950 to-emerald-500"}`}><span className="rounded-full bg-black/20 px-3 py-1 text-xs font-bold tracking-wider text-white">{story.category}</span></div>
-          <div className="p-6"><p className="text-xs font-semibold text-slate-400">{story.time}</p><h3 className="mt-3 text-xl font-bold leading-snug">{story.title}</h3><p className="mt-3 text-sm leading-6 text-slate-600">{story.detail}</p></div>
-        </article>)}</div>
+      <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
+        <div className="flex flex-col gap-3 border-b border-[#242424] pb-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#a3292e]">The reading desk</p>
+            <h2 className="mt-2 font-serif text-4xl tracking-[-.04em] sm:text-5xl">A world of coverage.</h2>
+          </div>
+          <p className="max-w-sm text-sm leading-6 text-[#77736d]">A preview of the subjects you’ll be able to follow. Live publisher feeds are not connected yet.</p>
+        </div>
+        <div className="mt-7 grid gap-0 border-y border-[#d8d4cc] sm:grid-cols-2 sm:divide-x sm:divide-[#d8d4cc] lg:grid-cols-3">
+          {sections.map((item, index) => (
+            <a href="#sections" key={item.number} className="group flex min-h-[142px] items-start gap-5 border-b border-[#d8d4cc] px-1 py-6 transition hover:bg-[#efede7] sm:px-5 lg:border-b-0">
+              <span className="pt-1 font-serif text-sm text-[#a3292e]">{item.number}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-serif text-2xl leading-tight tracking-tight group-hover:text-[#a3292e]">{item.name}</span>
+                <span className="mt-2 block text-sm leading-5 text-[#77736d]">{item.note}</span>
+              </span>
+              <span className="pt-1 text-xl text-[#a29d94] transition group-hover:translate-x-1 group-hover:text-[#a3292e]">↗</span>
+            </a>
+          ))}
+        </div>
       </section>
 
-      <section id="sections" className="bg-white py-16"><div className="mx-auto max-w-7xl px-5"><p className="text-xs font-bold tracking-[.2em] text-blue-700">ONE PLACE, MANY PERSPECTIVES</p><h2 className="mt-2 text-3xl font-black tracking-tight">Explore your interests</h2><div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">{["Technology & AI","Business & Economy","Politics","Stock Market","Science & Research","Sports","Education","Government Jobs","Competitive Exams","Current Affairs","Environment","Entertainment"].map((item) => <div key={item} className="rounded-2xl border border-slate-200 p-4 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50">{item}</div>)}</div></div></section>
+      <section id="sections" className="border-y border-[#dedbd4] bg-[#eeece6]">
+        <div className="mx-auto grid max-w-7xl gap-8 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[.8fr_1.2fr]">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#a3292e]">Make it yours</p>
+            <h2 className="mt-3 max-w-md font-serif text-4xl leading-[1.02] tracking-[-.04em] sm:text-5xl">Follow the subjects that shape your world.</h2>
+            <p className="mt-5 max-w-md text-sm leading-7 text-[#625f59]">From business and public policy to science, education and sport, build a reading space around your interests.</p>
+            <a href="/login" className="mt-7 inline-flex border-b border-[#a3292e] pb-2 text-sm font-semibold text-[#a3292e]">Choose your interests <span className="ml-3">↗</span></a>
+          </div>
+          <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+            {["Technology & AI","Business & Economy","Politics & Policy","Stock Market","Science & Research","Sports","Education","Government Jobs","Competitive Exams","Current Affairs","Environment","Culture & Entertainment"].map((item, index) => (
+              <div key={item} className="flex items-center justify-between border-b border-[#d2cec6] py-4 text-sm">
+                <span>{item}</span><span className="font-serif text-[#a3292e]">{String(index + 1).padStart(2, "0")}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
-      <section id="get-started" className="mx-auto max-w-7xl px-5 py-16"><div className="rounded-[2rem] bg-blue-700 px-7 py-10 text-white md:px-12 md:py-14"><p className="text-xs font-bold tracking-[.2em] text-blue-200">COMING TOGETHER</p><h2 className="mt-3 max-w-2xl text-3xl font-black md:text-4xl">News should be accessible, understandable and transparent.</h2><p className="mt-4 max-w-2xl leading-7 text-blue-100">We are building the foundation first. Secure sign-in, verified publisher feeds and AI-powered language tools will be added and tested before public launch.</p></div></section>
-      <footer id="about" className="border-t border-slate-200 bg-white"><div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-8 text-sm text-slate-500 md:flex-row md:items-center md:justify-between"><span className="font-bold text-slate-900">WorldBrief.</span><span>Independent project preview · Sources and accuracy come first.</span><span>© 2026 WorldBrief</span></div></footer>
+      <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
+        <div className="grid gap-6 border-l-4 border-[#a3292e] bg-[#171717] px-6 py-8 text-white sm:px-10 sm:py-10 md:grid-cols-[1fr_auto] md:items-end">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#e7a4a5]">WorldBrief</p>
+            <h2 className="mt-3 max-w-2xl font-serif text-3xl leading-tight tracking-tight sm:text-4xl">The world is moving. Stay informed.</h2>
+            <p className="mt-4 max-w-2xl text-sm leading-6 text-white/65">We’re building the foundations for personalized news discovery, clear summaries and transparent publisher sources. Live reporting will appear here once connected and tested.</p>
+          </div>
+          <a href="/login" className="inline-flex min-h-11 items-center justify-center border border-white/35 px-5 text-sm font-semibold transition hover:bg-white hover:text-[#171717]">Get started ↗</a>
+        </div>
+      </section>
+
+      <footer id="about" className="border-t border-[#d8d4cc] bg-[#f7f5f0]">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-8 text-xs text-[#77736d] sm:px-8 md:flex-row md:items-center md:justify-between">
+          <span className="font-serif text-xl font-bold text-[#171717]">WorldBrief<span className="text-[#a3292e]">.</span></span>
+          <span>The world is moving. Stay informed.</span>
+          <span>© 2026 WorldBrief · Sources and context matter.</span>
+        </div>
+      </footer>
     </main>
   );
 }
