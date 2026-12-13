@@ -42,7 +42,7 @@ export default function OnboardingPage() {
       if (!active) return;
       if (loadError) { setError("We couldn't load your profile. Please refresh and try again."); setLoading(false); return; }
       const savedInterests = Array.isArray(data?.interests) ? data.interests : [];
-      const complete = Boolean(data?.country_code && data?.preferred_language && savedInterests.length > 0);
+      const complete = Boolean(data?.display_name?.trim() && data?.country_code && data?.preferred_language && savedInterests.length > 0);
       if (complete) { router.replace("/"); return; }
       setUserId(user.id);
       setEmail(user.email || "");
