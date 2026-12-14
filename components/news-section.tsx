@@ -63,8 +63,9 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
   }, []);
 
   useEffect(() => {
-    const profileForQuery = profile;
-    if (!profileForQuery) return;
+    if (!profile) return;
+    const countryCode = profile.country_code;
+    const preferredLanguage = profile.preferred_language;
     let active = true;
     async function loadArticles() {
       setLoading(true);
@@ -121,8 +122,8 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
       const result = await supabase
         .from("news_articles")
         .select("id,title,summary,canonical_url,image_url,category,published_at,is_breaking,publishers(name,website_url)")
-        .eq("country_code", profileForQuery.country_code)
-        .eq("language_code", profileForQuery.preferred_language)
+        .eq("country_code", countryCode)
+        .eq("language_code", preferredLanguage)
         .gte("published_at", start.toISOString())
         .lt("published_at", end.toISOString())
         .order("published_at", { ascending: false })
