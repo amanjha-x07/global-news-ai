@@ -1,6 +1,6 @@
 # WorldBrief Phase 1 — Real News Foundation
 
-Status: implementation plan (not a claim that these features are live).
+Status: Phase 1 provider selected and server-side adapter/API scaffold committed. Live provider connection remains disabled until a permitted account key is configured.
 
 ## Audit snapshot
 
@@ -30,7 +30,7 @@ Audited head: `5d4eb70026f09998c9c1402d6e8ccec10b633293`
 - No automated test, CI workflow, monitoring, rate limiting, or load-test configuration was found in the inspected tree.
 - No news-provider credentials or AI/audio provider credentials were inspected or requested. Do not add secrets to GitHub.
 
-## Phase 1 goal
+## Provider selection decision (14 Dec 2026)\n\nPrimary provider selected for evaluation: **NewsAPI.ai / Event Registry**. Its published documentation describes coverage of 150,000+ sources in 50+ languages, including both English and Hindi, with country/language filters and event/story grouping. The free account provides a one-time 2,000-token evaluation allowance; published paid plans start at $90/month. A public production product requires an active paid plan under the provider's usage rules.\n\nImportant content limits: the provider does not grant publisher copyright. Its own guidance permits displaying headline, short excerpt, source name, publication date, thumbnail and link to the original article; it does not permit republishing full article text or full-size images. AI processing/summarisation is allowed under the provider guidance, but publisher copyright and source terms still apply. WorldBrief will initially request headline metadata only and link to original publishers.\n\nAlternatives reviewed: NewsData.io advertises broad country/language coverage but its terms explicitly warn that third-party raw content remains owned by publishers and carries copyright/use restrictions; GNews free access is non-commercial only and delayed. These are not selected as the first integration.\n\nReferences: [NewsAPI.ai coverage and pricing](https://newsapi.ai/plans), [usage permissions](https://help.newsapi.ai/what-am-i-allowed-to-do-with-the-data-from-newsapi-ai/), [API query docs](https://www.eventregistry.org/documentation?tab=searchArticles), [NewsData.io terms](https://newsdata.io/terms), [GNews terms](https://gnews.io/legal/terms-of-service).\n\n## Phase 1 goal
 
 Deliver a reliable, licensed, country/language-aware news foundation before building AI summaries, StoryLens, or BriefCast on top of it.
 
@@ -113,4 +113,4 @@ StoryLens AI analysis, evidence/fact-check automation, BriefCast audio generatio
 - Budget and rate limits for a student-built prototype?
 - Edition timezone and archive retention policy?
 
-No credentials are requested in this document. Configure provider secrets privately in the deployment environment after the provider is selected.
+No credentials are included in GitHub. Configure `NEWSAPI_AI_KEY` only as a server-side Vercel environment variable after the account/plan permissions are confirmed. Do not share the key in chat or screenshots. The free evaluation allowance must not be used as a public production data licence.
