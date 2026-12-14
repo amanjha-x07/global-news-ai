@@ -85,7 +85,7 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
           });
           const payload = await response.json();
           if (!response.ok) throw new Error(payload.error || "Live news is temporarily unavailable.");
-          const rows = (payload.articles || []).map((item: {
+          const rows: Article[] = (payload.articles || []).map((item: {
             id: string; title: string; url: string; imageUrl: string | null;
             publishedAt: string | null; publisherName: string; publisherUrl: string | null;
             category: string | null;
