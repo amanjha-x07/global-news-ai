@@ -15,7 +15,9 @@ const personalItems = [
 const newsItems = [
   { symbol: "▤", title: "Saved Articles", description: "Your bookmarked stories" },
   { symbol: "◷", title: "Reading History", description: "Stories you have explored" },
-  { symbol: "✦", title: "My Daily Briefing", description: "A daily news overview for you" },
+  { symbol: "✦", title: "Trending Now", description: "Breaking and recently published stories", href: "/trending" },
+  { symbol: "▤", title: "Today’s Newspaper", description: "Daily edition and previous dates", href: "/newspaper" },
+  { symbol: "◷", title: "My Daily Briefing", description: "A daily news overview for you" },
   { symbol: "⌖", title: "Followed Topics & Publishers", description: "Your favourite sources and topics" },
 ];
 
@@ -131,8 +133,8 @@ export default function SiteHeader() {
         </Link>
 
         <nav className="hidden items-center gap-7 text-sm font-medium text-[#eeece6] md:flex">
-          <a href="#country">My Country</a>
-          <a href="#global">Global</a>
+          <Link href="/trending">Trending</Link>
+          <Link href="/newspaper">Newspaper</Link>
           <a href="#sections">Sections</a>
           <a href="#about">About</a>
         </nav>
