@@ -69,28 +69,70 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
       setLoading(true);
       setError("");
       const supabase = getSupabaseBrowserClient();
-      let query = supabase
-        .from("news_articles")
-        .select("id,title,summary,canonical_url,image_url,category,published_at,is_breaking,publishers(name,website_url)")
-        .eq("country_code", profile!.country_code)
-        .eq("language_code", profile!.preferred_language);
+      const today = new Date().toISOString().slice(0, 10);
+      const useLiveProvider = mode === "trending" || selectedDate === today;
 
-      if (mode === "newspaper") {
-        const start = new Date(selectedDate + "T00:00:00.000Z");
-        const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
-        query = query.gte("published_at", start.toISOString()).lt("published_at", end.toISOString());
+      if (useLiveProvider) {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.access_token) {
+          if (active) { setError("Your session expired. Please sign in again."); setLoading(false); }
+          return;
+        }
+        try {
+          const response = await fetch("/api/news", {
+            headers: { Authorization: `Bearer ${session.access_token}` },
+            cache: "no-store",
+          });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.error || "Live news is temporarily unavailable.");
+          const rows = (payload.articles || []).map((item: {
+            id: string; title: string; url: string; imageUrl: string | null;
+            publishedAt: string | null; publisherName: string; publisherUrl: string | null;
+            category: string | null;
+          }): Article => ({
+            id: item.id, title: item.title, summary: null, canonical_url: item.url,
+            image_url: item.imageUrl, category: item.category, published_at: item.publishedAt,
+            is_breaking: false,
+            publishers: { name: item.publisherName, website_url: item.publisherUrl || "" },
+          }));
+          const filtered = mode === "newspaper"
+            ? rows.filter(row => row.published_at?.slice(0, 10) === selectedDate)
+            : rows;
+          if (!active) return;
+          setArticles(filtered);
+          setEditionDate(selectedDate);
+          if (filtered.length === 0) setError(mode === "newspaper"
+            ? "No live-provider reports were returned for this date. Older editions appear only when archived reports have been saved."
+            : "The live news provider returned no stories. Please try again later.");
+          setLoading(false);
+          return;
+        } catch (providerError) {
+          if (!active) return;
+          setError(providerError instanceof Error ? providerError.message : "Live news is temporarily unavailable.");
+          setArticles([]);
+          setLoading(false);
+          return;
+        }
       }
 
-      const result = await query
-        .order("is_breaking", { ascending: false })
+      const start = new Date(selectedDate + "T00:00:00.000Z");
+      const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+      const result = await supabase
+        .from("news_articles")
+        .select("id,title,summary,canonical_url,image_url,category,published_at,is_breaking,publishers(name,website_url)")
+        .eq("country_code", profile.country_code)
+        .eq("language_code", profile.preferred_language)
+        .gte("published_at", start.toISOString())
+        .lt("published_at", end.toISOString())
         .order("published_at", { ascending: false })
         .limit(60);
       if (!active) return;
-      if (result.error) setError("News could not be loaded right now. Please try again later.");
+      if (result.error) setError("Archived news could not be loaded right now. Please try again later.");
       else {
         const rows = (result.data || []) as unknown as Article[];
         setArticles(rows);
         setEditionDate(selectedDate);
+        if (rows.length === 0) setError("No archived reports are stored for this date yet.");
       }
       setLoading(false);
     }
@@ -116,7 +158,7 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
           <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h1 className="font-serif text-5xl tracking-[-.05em] sm:text-6xl">{mode === "trending" ? "Trending Now" : "Today’s Newspaper"}</h1>
-              <p className="mt-3 text-sm text-[#77736d]">{country} edition · {language}</p>
+              <p className="mt-3 text-sm text-[#77736d]">Global edition · {language}</p>
             </div>
             {mode === "newspaper" && <label className="grid gap-2 text-xs font-semibold text-[#55534f]">Choose edition date<input aria-label="Choose newspaper date" type="date" value={selectedDate} max={new Date().toISOString().slice(0, 10)} onChange={event => setSelectedDate(event.target.value)} className="min-h-11 border border-[#c9c4bb] bg-white px-3 text-sm text-[#171717]" /></label>}
           </div>
@@ -131,7 +173,7 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
 
         {loading ? <p className="py-16 text-center text-sm text-[#77736d]">Loading your {mode === "trending" ? "trending stories" : "newspaper edition"}…</p> :
           error ? <div role="alert" className="border border-[#d8b8b8] bg-[#f7e9e8] p-5 text-sm text-[#842126]">{error}</div> :
-          articles.length === 0 ? <div className="border-y border-[#d8d4cc] py-16 text-center"><p className="font-serif text-3xl">No edition available yet.</p><p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[#77736d]">There are no published reports stored for {country} in {language}{mode === "newspaper" ? ` on ${editionDate}` : ""}. Your country and language preferences are connected; a licensed news feed and archive publisher still need to be connected before stories can appear here.</p><Link href="/language-region" className="mt-6 inline-flex border-b border-[#a3292e] pb-1 text-sm font-semibold text-[#a3292e]">Review language & region ↗</Link></div> :
+          articles.length === 0 ? <div className="border-y border-[#d8d4cc] py-16 text-center"><p className="font-serif text-3xl">No edition available yet.</p><p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[#77736d]">There are no reports available in {language}{mode === "newspaper" ? ` for ${editionDate}` : ""}. Live headlines load from the connected provider; older editions require archived reports.</p><Link href="/language-region" className="mt-6 inline-flex border-b border-[#a3292e] pb-1 text-sm font-semibold text-[#a3292e]">Review language & region ↗</Link></div> :
           mode === "trending" ? <div className="grid gap-8 lg:grid-cols-[1fr_300px]"><div className="divide-y divide-[#d8d4cc]">{articles.map((article, index) => <article key={article.id} className="grid gap-4 py-6 sm:grid-cols-[170px_1fr]">{article.image_url && <img src={article.image_url} alt="" className="aspect-[4/3] w-full object-cover" /> }<div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{article.is_breaking ? "Breaking" : article.category || "Latest"} · {publisherName(article)}</p><h2 className="mt-2 font-serif text-2xl leading-tight">{article.title}</h2>{article.summary && <p className="mt-2 text-sm leading-6 text-[#625f59]">{article.summary}</p>}<p className="mt-3 text-[11px] text-[#88837b]">{formatDate(article.published_at)}</p><a href={article.canonical_url} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-xs font-bold text-[#a3292e] underline underline-offset-4">Read original report ↗</a></div></article>)}</div><aside className="h-fit bg-[#eeece6] p-5"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#a3292e]">Latest in your edition</p>{articles.slice(0, 8).map(article => <a key={article.id} href={article.canonical_url} target="_blank" rel="noreferrer" className="block border-b border-[#d5d1c9] py-3 text-sm font-medium leading-5 hover:text-[#a3292e]">{article.title}</a>)}</aside></div> :
           <div className="space-y-10"><div className="bg-[#f3e5df] px-5 py-7 sm:px-8"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a3292e]">Front Page · {editionDate}</p><h2 className="mt-2 font-serif text-4xl">The Daily Brief</h2>{articles.slice(0, 2).map(article => <article key={article.id} className="mt-6 grid gap-4 border-t border-[#d8bdb4] pt-5 sm:grid-cols-[minmax(0,1fr)_220px]">{article.image_url && <img src={article.image_url} alt="" className="aspect-[16/10] w-full object-cover sm:order-2" />}<div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{article.category || "Top story"} · {publisherName(article)}</p><h3 className="mt-2 font-serif text-3xl leading-tight">{article.title}</h3>{article.summary && <p className="mt-3 text-sm leading-6 text-[#625f59]">{article.summary}</p>}<a href={article.canonical_url} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-xs font-bold text-[#a3292e] underline underline-offset-4">Read original report ↗</a></div></article>)}</div>{Object.entries(grouped).map(([category, rows]) => <section key={category}><div className="mb-4 border-b-2 border-[#171717] pb-2"><h2 className="font-serif text-3xl">{category}</h2></div><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{rows.map(article => <article key={article.id} className="border-b border-[#d8d4cc] pb-5">{article.image_url && <img src={article.image_url} alt="" className="mb-3 aspect-[16/9] w-full object-cover" />}<p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#a3292e]">{publisherName(article)} · {formatDate(article.published_at)}</p><h3 className="mt-2 font-serif text-2xl leading-tight">{article.title}</h3>{article.summary && <p className="mt-2 text-sm leading-6 text-[#625f59]">{article.summary}</p>}<a href={article.canonical_url} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-xs font-bold text-[#a3292e] underline underline-offset-4">Read original report ↗</a></article>)}</div></section>)}</div>}
       </div>
