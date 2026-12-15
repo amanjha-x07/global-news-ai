@@ -1,17 +1,20 @@
 import { unstable_cache } from "next/cache";
-import type { WorldBriefArticle } from "./types";
+import type { WorldBriefArticle, NewsLanguage } from "./types";
 
 export type { WorldBriefArticle } from "./types";
 
-type NewsApiArticle = {
-  uri?: string; title?: string; url?: string; image?: string | null;
-  dateTimePub?: string | null; lang?: string;
-  source?: { title?: string; uri?: string; location?: { country?: { code2?: string } } };
-  categories?: Array<{ label?: string }>;
+type GdeltArticle = {
+  url?: string;
+  title?: string;
+  seendate?: string;
+  domain?: string;
+  language?: string;
+  sourcecountry?: string;
 };
-type NewsApiResponse = { articles?: { results?: NewsApiArticle[] }; error?: string };
+type GdeltResponse = { articles?: GdeltArticle[] };
 
-const languageMap: Record<string, "eng" | "hin"> = { en: "eng", hi: "hin" };
+const GDELT_DOC_API = "https://api.gdeltproject.org/api/v2/doc/doc";
+const SEARCH_TERMS = '(India OR world OR economy OR business OR politics OR technology OR science OR sports OR climate OR education OR health OR startup)';
 
 function safeHttpUrl(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -23,41 +26,43 @@ function safeHttpUrl(value: unknown): string | null {
   }
 }
 
-export function providerLanguageCode(language: string): "eng" | "hin" | null {
-  return languageMap[language] ?? null;
+function parseGdeltDate(value: string | undefined): string | null {
+  if (!value) return null;
+  const match = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z?$/.exec(value);
+  if (match) {
+    const [, year, month, day, hour, minute, second] = match;
+    return new Date(Date.UTC(+year, +month - 1, +day, +hour, +minute, +second)).toISOString();
+  }
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+}
+
+function matchesLanguage(value: string | undefined, language: NewsLanguage): boolean {
+  const normalized = (value || "").trim().toLowerCase();
+  if (language === "hi") return normalized === "hindi" || normalized === "hin" || normalized === "hi";
+  return normalized === "english" || normalized === "eng" || normalized === "en";
 }
 
 /**
- * Shared server-side cache: all signed-in readers of the same language reuse
- * one provider response for five minutes. This prevents a provider request per
- * page view and keeps provider credentials off the client. The cache is backed
- * by Next.js/Vercel Data Cache, not a per-instance in-memory variable.
+ * GDELT Project DOC 2.0 provides public article metadata. WorldBrief stores
+ * only fields supplied by that dataset (headline, source domain, date and URL);
+ * it never fetches or stores article bodies or publisher images.
  */
 const getCachedGlobalHeadlines = unstable_cache(
-  async (language: "en" | "hi"): Promise<WorldBriefArticle[]> => {
-    const apiKey = process.env.NEWSAPI_AI_KEY;
-    if (!apiKey) throw new Error("NEWS_PROVIDER_NOT_CONFIGURED");
-
-    const response = await fetch("https://eventregistry.org/api/v1/article/getArticles", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "getArticles",
-        lang: [providerLanguageCode(language)],
-        articlesPage: 1,
-        articlesCount: 30,
-        articlesSortBy: "date",
-        articlesSortByAsc: false,
-        articlesArticleBodyLen: 0,
-        includeArticleImage: true,
-        includeArticleCategories: true,
-        includeArticleLocation: true,
-        resultType: "articles",
-        forceMaxDataTimeWindow: 7,
-        apiKey,
-      }),
+  async (language: NewsLanguage): Promise<WorldBriefArticle[]> => {
+    const params = new URLSearchParams({
+      query: SEARCH_TERMS,
+      mode: "artlist",
+      format: "json",
+      maxrecords: "100",
+      timespan: "1d",
+      sort: "datedesc",
+    });
+    const response = await fetch(`${GDELT_DOC_API}?${params.toString()}`, {
+      method: "GET",
+      headers: { Accept: "application/json" },
       cache: "no-store",
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(15000),
     });
 
     if (!response.ok) {
@@ -65,34 +70,39 @@ const getCachedGlobalHeadlines = unstable_cache(
       throw new Error("NEWS_PROVIDER_UPSTREAM_ERROR");
     }
 
-    const payload = (await response.json()) as NewsApiResponse;
-    if (payload.error) throw new Error("NEWS_PROVIDER_UPSTREAM_ERROR");
-
-    return (payload.articles?.results ?? [])
-      .filter(item => typeof item.title === "string" && safeHttpUrl(item.url))
-      .map(item => ({
-        id: item.uri || item.url!,
-        title: item.title!.trim(),
-        url: safeHttpUrl(item.url)!,
-        imageUrl: safeHttpUrl(item.image),
-        publishedAt: item.dateTimePub || null,
-        languageCode: language,
-        publisherName: item.source?.title || "Original publisher",
-        publisherUrl: safeHttpUrl(
-          item.source?.uri?.startsWith("http")
-            ? item.source.uri
-            : item.source?.uri
-              ? "https://" + item.source.uri
-              : null,
-        ),
-        publisherCountryCode: item.source?.location?.country?.code2 || null,
-        category: item.categories?.[0]?.label || null,
-      }));
+    const payload = (await response.json()) as GdeltResponse;
+    return (payload.articles ?? [])
+      .filter((item) =>
+        typeof item.title === "string" &&
+        safeHttpUrl(item.url) !== null &&
+        matchesLanguage(item.language, language)
+      )
+      .map((item) => {
+        const url = safeHttpUrl(item.url)!;
+        let host = item.domain?.trim().toLowerCase() || "";
+        if (!host) {
+          try { host = new URL(url).hostname.toLowerCase(); } catch { host = ""; }
+        }
+        host = host.replace(/^www\./, "");
+        return {
+          id: url,
+          title: item.title!.trim(),
+          url,
+          imageUrl: null,
+          publishedAt: parseGdeltDate(item.seendate),
+          languageCode: language,
+          publisherName: host || "Original publisher",
+          publisherUrl: host ? `https://${host}` : null,
+          publisherCountryCode: null,
+          category: null,
+        };
+      })
+      .filter((item) => item.title.length > 0 && item.publisherUrl !== null);
   },
-  ["worldbrief-global-headlines-v1"],
+  ["worldbrief-gdelt-project-headlines-v1"],
   { revalidate: 300 },
 );
 
-export function getGlobalHeadlines(language: "en" | "hi"): Promise<WorldBriefArticle[]> {
+export function getGlobalHeadlines(language: NewsLanguage): Promise<WorldBriefArticle[]> {
   return getCachedGlobalHeadlines(language);
 }
