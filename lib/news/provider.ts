@@ -1,11 +1,7 @@
 import { unstable_cache } from "next/cache";
+import type { WorldBriefArticle } from "./types";
 
-export type WorldBriefArticle = {
-  id: string; title: string; url: string; imageUrl: string | null;
-  publishedAt: string | null; languageCode: "en" | "hi";
-  publisherName: string; publisherUrl: string | null;
-  publisherCountryCode: string | null; category: string | null;
-};
+export type { WorldBriefArticle } from "./types";
 
 type NewsApiArticle = {
   uri?: string; title?: string; url?: string; image?: string | null;
