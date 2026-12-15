@@ -18,6 +18,18 @@ function isAuthorized(request: NextRequest): boolean {
   );
 }
 
+function normalizePublisherHost(value: string | null): string | null {
+  if (!value) return null;
+  try {
+    const candidate = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+    const url = new URL(candidate);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    return url.hostname.toLowerCase().replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+}
+
 function validDate(value: string | null): string | null {
   if (!value) return null;
   const date = new Date(value);
@@ -56,6 +68,21 @@ export async function POST(request: NextRequest) {
 
   const counts = { fetched_count: 0, inserted_count: 0, updated_count: 0, skipped_count: 0, error_count: 0 };
   try {
+    // Load publisher rights once per run; avoid one database query per article.
+    const { data: publisherRows, error: publishersError } = await admin
+      .from("publishers")
+      .select("id, website_url, storage_permission, rights_reviewed_at");
+    if (publishersError || !publisherRows) throw publishersError ?? new Error("Could not load publishers.");
+
+    const publishersByHost = new Map<string, typeof publisherRows[number][]>();
+    for (const publisher of publisherRows) {
+      const host = normalizePublisherHost(publisher.website_url);
+      if (!host) continue;
+      const matches = publishersByHost.get(host) ?? [];
+      matches.push(publisher);
+      publishersByHost.set(host, matches);
+    }
+
     const languages: NewsLanguage[] = ["en", "hi"];
     for (const language of languages) {
       const articles = await getGlobalHeadlines(language);
@@ -63,20 +90,11 @@ export async function POST(request: NextRequest) {
 
       for (const article of articles) {
         try {
-          const publisherUrl = article.publisherUrl;
-          if (!publisherUrl) {
-            counts.skipped_count++;
-            continue;
-          }
+          const publisherHost = normalizePublisherHost(article.publisherUrl);
+          const publishers = publisherHost ? publishersByHost.get(publisherHost) : null;
 
-          // A publisher record must exist and have explicit, reviewed rights.
-          const { data: publishers, error: publisherError } = await admin
-            .from("publishers")
-            .select("id, storage_permission, rights_reviewed_at")
-            .eq("website_url", publisherUrl)
-            .limit(2);
-
-          if (publisherError || !publishers || publishers.length !== 1) {
+          // A publisher record must match uniquely and have explicit, reviewed rights.
+          if (!publishers || publishers.length !== 1) {
             counts.skipped_count++;
             continue;
           }
