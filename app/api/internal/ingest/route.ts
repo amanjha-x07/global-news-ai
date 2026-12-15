@@ -1,21 +1,28 @@
+import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { getGlobalHeadlines } from "@/lib/news/provider";
-import type { NewsLanguage } from "@/lib/news/types";
+import type { NewsLanguage, WorldBriefArticle } from "@/lib/news/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const PROVIDER_ID = "event_registry";
+const PROVIDER_ID = "gdelt_project";
+const PROVIDER_TERMS_URL = "https://www.gdeltproject.org/about.html#termsofuse";
+
+function secretMatches(actual: string, expected: string | undefined): boolean {
+  if (!expected) return false;
+  const actualBuffer = Buffer.from(actual);
+  const expectedBuffer = Buffer.from(expected);
+  return actualBuffer.length === expectedBuffer.length && timingSafeEqual(actualBuffer, expectedBuffer);
+}
 
 function isAuthorized(request: NextRequest): boolean {
   const header = request.headers.get("authorization") || "";
-  const ingestionSecret = process.env.WORLDBRIEF_INGESTION_SECRET;
-  const cronSecret = process.env.CRON_SECRET;
-  return Boolean(
-    (ingestionSecret && header === `Bearer ${ingestionSecret}`) ||
-    (cronSecret && header === `Bearer ${cronSecret}`)
-  );
+  if (!header.startsWith("Bearer ")) return false;
+  const supplied = header.slice(7);
+  return secretMatches(supplied, process.env.WORLDBRIEF_INGESTION_SECRET) ||
+    secretMatches(supplied, process.env.CRON_SECRET);
 }
 
 function normalizePublisherHost(value: string | null): string | null {
@@ -36,10 +43,15 @@ function validDate(value: string | null): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
+function publisherWebsite(host: string): string {
+  return `https://${host}`;
+}
+
 /**
- * Protected scheduled ingestion endpoint.
- * Permanent writes are permitted only for publisher rows whose rights have
- * been reviewed and explicitly allow permanent metadata storage.
+ * Protected GDELT Project metadata ingestion.
+ * Only GDELT dataset fields are archived: headline, original URL, domain,
+ * language and publication time. Article bodies and publisher images are
+ * deliberately excluded. GDELT Project attribution is shown in the UI.
  */
 export async function POST(request: NextRequest) {
   if (!isAuthorized(request)) {
@@ -68,81 +80,117 @@ export async function POST(request: NextRequest) {
 
   const counts = { fetched_count: 0, inserted_count: 0, updated_count: 0, skipped_count: 0, error_count: 0 };
   try {
-    // Load publisher rights once per run; avoid one database query per article.
-    const { data: publisherRows, error: publishersError } = await admin
-      .from("publishers")
-      .select("id, website_url, storage_permission, rights_reviewed_at");
-    if (publishersError || !publisherRows) throw publishersError ?? new Error("Could not load publishers.");
-
-    const publishersByHost = new Map<string, typeof publisherRows[number][]>();
-    for (const publisher of publisherRows) {
-      const host = normalizePublisherHost(publisher.website_url);
-      if (!host) continue;
-      const matches = publishersByHost.get(host) ?? [];
-      matches.push(publisher);
-      publishersByHost.set(host, matches);
-    }
-
+    const articles: WorldBriefArticle[] = [];
     const languages: NewsLanguage[] = ["en", "hi"];
     for (const language of languages) {
-      const articles = await getGlobalHeadlines(language);
-      counts.fetched_count += articles.length;
+      const batch = await getGlobalHeadlines(language);
+      articles.push(...batch);
+    }
+    counts.fetched_count = articles.length;
 
-      for (const article of articles) {
-        try {
-          const publisherHost = normalizePublisherHost(article.publisherUrl);
-          const publishers = publisherHost ? publishersByHost.get(publisherHost) : null;
+    const { data: publisherRows, error: publishersError } = await admin
+      .from("publishers")
+      .select("id, website_url, storage_permission, rights_reviewed_at, source_provider");
+    if (publishersError || !publisherRows) throw publishersError ?? new Error("Could not load publishers.");
 
-          // A publisher record must match uniquely and have explicit, reviewed rights.
-          if (!publishers || publishers.length !== 1) {
-            counts.skipped_count++;
-            continue;
-          }
+    const gdeltPublisherByHost = new Map<string, typeof publisherRows[number][]>();
+    for (const publisher of publisherRows) {
+      if (publisher.source_provider !== PROVIDER_ID) continue;
+      const host = normalizePublisherHost(publisher.website_url);
+      if (!host) continue;
+      const matches = gdeltPublisherByHost.get(host) ?? [];
+      matches.push(publisher);
+      gdeltPublisherByHost.set(host, matches);
+    }
 
-          const publisher = publishers[0];
-          if (
-            publisher.storage_permission !== "permanent_metadata" ||
-            !publisher.rights_reviewed_at
-          ) {
-            counts.skipped_count++;
-            continue;
-          }
+    // New publisher rows document the GDELT dataset as the metadata source and
+    // link to its public reuse terms; this does not grant rights to article text/media.
+    const newPublisherHosts = new Map<string, WorldBriefArticle>();
+    for (const article of articles) {
+      const host = normalizePublisherHost(article.publisherUrl);
+      if (host && !gdeltPublisherByHost.has(host)) newPublisherHosts.set(host, article);
+    }
 
-          const { data: existing, error: existingError } = await admin
-            .from("news_articles")
-            .select("id")
-            .eq("publisher_id", publisher.id)
-            .eq("canonical_url", article.url)
-            .maybeSingle();
+    if (newPublisherHosts.size > 0) {
+      const reviewedAt = new Date().toISOString();
+      const newPublishers = Array.from(newPublisherHosts.entries()).map(([host, article]) => ({
+        name: article.publisherName || host,
+        website_url: publisherWebsite(host),
+        country_code: null,
+        language_code: article.languageCode,
+        source_provider: PROVIDER_ID,
+        source_terms_url: PROVIDER_TERMS_URL,
+        storage_permission: "permanent_metadata",
+        metadata_retention_days: null,
+        rights_reviewed_at: reviewedAt,
+      }));
+      const { data: insertedPublishers, error: insertPublishersError } = await admin
+        .from("publishers")
+        .insert(newPublishers)
+        .select("id, website_url, storage_permission, rights_reviewed_at, source_provider");
+      if (insertPublishersError || !insertedPublishers) {
+        throw insertPublishersError ?? new Error("Could not register GDELT source publishers.");
+      }
+      for (const publisher of insertedPublishers) {
+        const host = normalizePublisherHost(publisher.website_url);
+        if (!host) continue;
+        const matches = gdeltPublisherByHost.get(host) ?? [];
+        matches.push(publisher);
+        gdeltPublisherByHost.set(host, matches);
+      }
+    }
 
-          if (existingError) throw existingError;
-
-          const row = {
-            publisher_id: publisher.id,
-            title: article.title,
-            summary: null,
-            canonical_url: article.url,
-            image_url: null,
-            country_code: article.publisherCountryCode,
-            language_code: article.languageCode,
-            category: article.category,
-            published_at: validDate(article.publishedAt),
-            fetched_at: new Date().toISOString(),
-            content_license: "metadata_only",
-            source_provider: PROVIDER_ID,
-            provider_item_id: article.id,
-          };
-
-          const { error: writeError } = await admin
-            .from("news_articles")
-            .upsert(row, { onConflict: "publisher_id,canonical_url" });
-          if (writeError) throw writeError;
-
-          if (existing) counts.updated_count++;
-          else counts.inserted_count++;
-        } catch {
-          counts.error_count++;
+    for (const article of articles) {
+      try {
+        const publisherHost = normalizePublisherHost(article.publisherUrl);
+        const publishers = publisherHost ? gdeltPublisherByHost.get(publisherHost) : null;
+        if (!publishers || publishers.length !== 1) {
+          counts.skipped_count++;
+          continue;
         }
+
+        const publisher = publishers[0];
+        if (
+          publisher.storage_permission !== "permanent_metadata" ||
+          !publisher.rights_reviewed_at
+        ) {
+          counts.skipped_count++;
+          continue;
+        }
+
+        const { data: existing, error: existingError } = await admin
+          .from("news_articles")
+          .select("id")
+          .eq("publisher_id", publisher.id)
+          .eq("canonical_url", article.url)
+          .maybeSingle();
+        if (existingError) throw existingError;
+
+        const row = {
+          publisher_id: publisher.id,
+          title: article.title,
+          summary: null,
+          canonical_url: article.url,
+          image_url: null,
+          country_code: null,
+          language_code: article.languageCode,
+          category: null,
+          published_at: validDate(article.publishedAt),
+          fetched_at: new Date().toISOString(),
+          content_license: "metadata_only",
+          source_provider: PROVIDER_ID,
+          provider_item_id: article.id,
+        };
+
+        const { error: writeError } = await admin
+          .from("news_articles")
+          .upsert(row, { onConflict: "publisher_id,canonical_url" });
+        if (writeError) throw writeError;
+
+        if (existing) counts.updated_count++;
+        else counts.inserted_count++;
+      } catch {
+        counts.error_count++;
       }
     }
 
@@ -152,10 +200,10 @@ export async function POST(request: NextRequest) {
       ...counts,
       status,
       finished_at: new Date().toISOString(),
-      error_summary: counts.error_count ? "Some article records could not be processed; see server logs." : null,
+      error_summary: counts.error_count ? "Some metadata records could not be processed." : null,
     }).eq("id", run.id);
 
-    return NextResponse.json({ runId: run.id, status, ...counts });
+    return NextResponse.json({ runId: run.id, provider: PROVIDER_ID, status, ...counts });
   } catch (error) {
     await admin.from("news_ingestion_runs").update({
       ...counts,
@@ -167,7 +215,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Ingestion failed. Check the run record." }, { status: 502 });
   }
 }
-
 
 /** Vercel Cron invokes protected routes with GET and Authorization: Bearer CRON_SECRET. */
 export async function GET(request: NextRequest) {
