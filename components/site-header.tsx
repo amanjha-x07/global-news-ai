@@ -132,11 +132,14 @@ export default function SiteHeader() {
           WorldBrief<span className="text-[#a3292e]">.</span>
         </Link>
 
-        <nav className="hidden items-center gap-7 text-sm font-medium text-[#eeece6] md:flex">
-          <Link href="/trending">Trending</Link>
+        <nav aria-label="Main navigation" className="hidden items-center gap-5 text-xs font-medium text-[#eeece6] lg:flex">
+          <Link href="/trending">News</Link>
           <Link href="/newspaper">Newspaper</Link>
-          <a href="#sections">Sections</a>
-          <a href="#about">About</a>
+          <Link href="/#experiences">BriefCast</Link>
+          <Link href="/#experiences">Student Hub</Link>
+          <Link href="/#experiences">ExamPrep</Link>
+          <Link href="/#experiences">StoryLens</Link>
+          <Link href="/#about">About</Link>
         </nav>
 
         {loading ? (
@@ -178,6 +181,14 @@ export default function SiteHeader() {
           </Link>
         )}
       </div>
+      <nav aria-label="Mobile navigation" className="flex gap-5 overflow-x-auto border-t border-white/10 px-5 py-3 text-xs font-medium text-[#eeece6] lg:hidden">
+        <Link className="shrink-0" href="/trending">News</Link>
+        <Link className="shrink-0" href="/newspaper">Newspaper</Link>
+        <Link className="shrink-0" href="/#experiences">BriefCast</Link>
+        <Link className="shrink-0" href="/#experiences">Student Hub</Link>
+        <Link className="shrink-0" href="/#experiences">ExamPrep</Link>
+        <Link className="shrink-0" href="/#experiences">StoryLens</Link>
+      </nav>
 
       <style jsx global>{`
         .account-menu { position: relative; }
