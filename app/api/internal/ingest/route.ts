@@ -9,9 +9,13 @@ export const dynamic = "force-dynamic";
 const PROVIDER_ID = "event_registry";
 
 function isAuthorized(request: NextRequest): boolean {
-  const secret = process.env.WORLDBRIEF_INGESTION_SECRET;
   const header = request.headers.get("authorization") || "";
-  return Boolean(secret && header === `Bearer ${secret}`);
+  const ingestionSecret = process.env.WORLDBRIEF_INGESTION_SECRET;
+  const cronSecret = process.env.CRON_SECRET;
+  return Boolean(
+    (ingestionSecret && header === `Bearer ${ingestionSecret}`) ||
+    (cronSecret && header === `Bearer ${cronSecret}`)
+  );
 }
 
 function validDate(value: string | null): string | null {
@@ -144,4 +148,10 @@ export async function POST(request: NextRequest) {
     }).eq("id", run.id);
     return NextResponse.json({ error: "Ingestion failed. Check the run record." }, { status: 502 });
   }
+}
+
+
+/** Vercel Cron invokes protected routes with GET and Authorization: Bearer CRON_SECRET. */
+export async function GET(request: NextRequest) {
+  return POST(request);
 }
