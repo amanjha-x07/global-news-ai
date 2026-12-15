@@ -57,11 +57,6 @@ export default function Home() {
     return <main className="flex min-h-screen items-center justify-center bg-[#f7f5f0] text-sm text-stone-600">Preparing WorldBrief…</main>;
   }
 
-  return () => { active = false; };
-  }, [router]);
-
-  if (checkingSession) return <main className="flex min-h-screen items-center justify-center bg-[#f7f5f0] text-sm text-stone-600">Checking your secure WorldBrief session…</main>;
-
   return (
     <main className="min-h-screen bg-[#f7f5f0] text-[#171717]">
       <div className="border-b border-white/10 bg-[#111827] px-4 py-2 text-[10px] font-medium uppercase tracking-[.2em] text-white/75 sm:px-7">
