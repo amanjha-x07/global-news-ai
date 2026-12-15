@@ -122,7 +122,7 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
       const result = await supabase
         .from("news_articles")
         .select("id,title,summary,canonical_url,image_url,category,published_at,is_breaking,publishers(name,website_url)")
-        .eq("country_code", countryCode)
+        .or(`country_code.eq.${countryCode},country_code.is.null`)
         .eq("language_code", preferredLanguage)
         .gte("published_at", start.toISOString())
         .lt("published_at", end.toISOString())
