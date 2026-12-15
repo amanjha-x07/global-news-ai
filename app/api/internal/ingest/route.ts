@@ -103,8 +103,8 @@ export async function POST(request: NextRequest) {
       gdeltPublisherByHost.set(host, matches);
     }
 
-    // New publisher rows document the GDELT dataset as the metadata source and
-    // link to its public reuse terms; this does not grant rights to article text/media.
+    // Publisher rows preserve original-source attribution. GDELT dataset reuse
+    // terms are evaluated at the provider level; they are NOT publisher permission.
     const newPublisherHosts = new Map<string, WorldBriefArticle>();
     for (const article of articles) {
       const host = normalizePublisherHost(article.publisherUrl);
@@ -112,7 +112,6 @@ export async function POST(request: NextRequest) {
     }
 
     if (newPublisherHosts.size > 0) {
-      const reviewedAt = new Date().toISOString();
       const newPublishers = Array.from(newPublisherHosts.entries()).map(([host, article]) => ({
         name: article.publisherName || host,
         website_url: publisherWebsite(host),
@@ -120,9 +119,11 @@ export async function POST(request: NextRequest) {
         language_code: article.languageCode,
         source_provider: PROVIDER_ID,
         source_terms_url: PROVIDER_TERMS_URL,
-        storage_permission: "permanent_metadata",
+        // Keep publisher-level permission explicitly unverified. The archive
+        // stores only GDELT-supplied dataset metadata under the provider's terms.
+        storage_permission: "unverified",
         metadata_retention_days: null,
-        rights_reviewed_at: reviewedAt,
+        rights_reviewed_at: null,
       }));
       const { data: insertedPublishers, error: insertPublishersError } = await admin
         .from("publishers")
@@ -150,14 +151,9 @@ export async function POST(request: NextRequest) {
         }
 
         const publisher = publishers[0];
-        if (
-          publisher.storage_permission !== "permanent_metadata" ||
-          !publisher.rights_reviewed_at
-        ) {
-          counts.skipped_count++;
-          continue;
-        }
-
+        // Do not treat GDELT's dataset reuse terms as a license from the
+        // original publisher. Publisher-level rights remain unverified;
+        // this route stores only the metadata supplied by GDELT itself.
         const { data: existing, error: existingError } = await admin
           .from("news_articles")
           .select("id")
