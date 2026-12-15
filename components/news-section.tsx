@@ -17,7 +17,7 @@ type Article = {
   publishers: { name: string; website_url: string } | { name: string; website_url: string }[] | null;
 };
 
-type Profile = { country_code: string; preferred_language: string };
+type Profile = { country_code: string | null; preferred_language: string };
 
 const label = (code: string, type: "region" | "language") =>
   new Intl.DisplayNames(["en"], { type }).of(code) || code.toUpperCase();
@@ -34,6 +34,7 @@ function formatDate(value: string | null) {
 
 export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }) {
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [isPublicPreview, setIsPublicPreview] = useState(false);
   const [articles, setArticles] = useState<Article[]>([]);
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [loading, setLoading] = useState(true);
@@ -45,7 +46,11 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
     async function load() {
       const supabase = getSupabaseBrowserClient();
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { window.location.replace("/login"); return; }
+      if (!session) {
+        setIsPublicPreview(true);
+        setProfile({ country_code: null, preferred_language: "en" });
+        return;
+      }
       const { data, error: profileError } = await supabase
         .from("profiles")
         .select("country_code,preferred_language")
@@ -56,6 +61,7 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
         window.location.replace("/onboarding");
         return;
       }
+      setIsPublicPreview(false);
       setProfile(data);
     }
     void load();
@@ -76,13 +82,10 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
 
       if (useLiveProvider) {
         const { data: { session } } = await supabase.auth.getSession();
-        if (!session?.access_token) {
-          if (active) { setError("Your session expired. Please sign in again."); setLoading(false); }
-          return;
-        }
         try {
-          const response = await fetch("/api/news", {
-            headers: { Authorization: `Bearer ${session.access_token}` },
+          const endpoint = session?.access_token ? "/api/news" : `/api/public/news?language=${preferredLanguage}`;
+          const response = await fetch(endpoint, {
+            ...(session?.access_token ? { headers: { Authorization: `Bearer ${session.access_token}` } } : {}),
             cache: "no-store",
           });
           const payload = await response.json();
@@ -119,15 +122,18 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
 
       const start = new Date(selectedDate + "T00:00:00.000Z");
       const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
-      const result = await supabase
+      let archiveQuery = supabase
         .from("news_articles")
         .select("id,title,summary,canonical_url,image_url,category,published_at,is_breaking,publishers(name,website_url)")
-        .or(`country_code.eq.${countryCode},country_code.is.null`)
         .eq("language_code", preferredLanguage)
         .gte("published_at", start.toISOString())
         .lt("published_at", end.toISOString())
         .order("published_at", { ascending: false })
         .limit(60);
+      archiveQuery = countryCode
+        ? archiveQuery.or(`country_code.eq.${countryCode},country_code.is.null`)
+        : archiveQuery.is("country_code", null);
+      const result = await archiveQuery;
       if (!active) return;
       if (result.error) setError("Archived news could not be loaded right now. Please try again later.");
       else {
@@ -148,7 +154,7 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
     return groups;
   }, {}), [articles]);
 
-  const country = profile ? label(profile.country_code, "region") : "Your country";
+  const country = profile?.country_code ? label(profile.country_code, "region") : "Global edition";
   const language = profile ? label(profile.preferred_language, "language") : "your language";
 
   return (
@@ -160,7 +166,7 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
           <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h1 className="font-serif text-5xl tracking-[-.05em] sm:text-6xl">{mode === "trending" ? "Trending Now" : "Today’s Newspaper"}</h1>
-              <p className="mt-3 text-sm text-[#77736d]">Global edition · {language}</p>
+              <p className="mt-3 text-sm text-[#77736d]">{isPublicPreview ? "Public preview · " : `${country} · `}{language}</p>
             </div>
             {mode === "newspaper" && <label className="grid gap-2 text-xs font-semibold text-[#55534f]">Choose edition date<input aria-label="Choose newspaper date" type="date" value={selectedDate} max={new Date().toISOString().slice(0, 10)} onChange={event => setSelectedDate(event.target.value)} className="min-h-11 border border-[#c9c4bb] bg-white px-3 text-sm text-[#171717]" /></label>}
           </div>
@@ -168,6 +174,7 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
           {mode === "trending" && <p className="mt-3 text-xs text-[#77736d]">Stories are currently ordered by breaking status and publication time. Popularity-based trending will be added when reader engagement data is available.</p>}
         </div>
 
+        {isPublicPreview && <div className="mb-6 flex flex-col gap-2 border border-[#d8d4cc] bg-[#eeece6] p-4 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm text-[#55534f]">You’re exploring WorldBrief as a visitor. Sign in only when you want a personalised feed, saved stories or learning progress.</p><Link href="/login" className="shrink-0 text-sm font-bold text-[#a3292e] underline underline-offset-4">Create free account ↗</Link></div>}
         <div className="mb-7 flex flex-wrap gap-2 text-xs">
           <Link href="/trending" className={`border px-4 py-2.5 ${mode === "trending" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>Trending Now</Link>
           <Link href="/newspaper" className={`border px-4 py-2.5 ${mode === "newspaper" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>Today’s Newspaper & Archive</Link>
