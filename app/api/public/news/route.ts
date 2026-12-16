@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getGlobalHeadlines, getGlobalHeadlinesForRange } from "@/lib/news/provider";
+import { getArchivedHeadlines } from "@/lib/news/archive";
 import type { NewsLanguage } from "@/lib/news/types";
 
 export const dynamic = "force-dynamic";
@@ -31,9 +32,35 @@ export async function GET(request: NextRequest) {
   const language: NewsLanguage = requestedLanguage === "hi" ? "hi" : "en";
   try {
     const range = getRequestedDateRange(request);
-    const articles = range
+    const liveArticles = range
       ? await getGlobalHeadlinesForRange(language, range.start, range.end)
       : await getGlobalHeadlines(language);
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    let archivedArticles = [];
+    if (range && supabaseUrl && publishableKey) {
+      try {
+        archivedArticles = await getArchivedHeadlines(
+          supabaseUrl, publishableKey, language, range.start, range.end,
+        );
+      } catch {
+        // Keep public headlines available even if the archive database is briefly unavailable.
+        archivedArticles = [];
+      }
+    }
+    const liveByUrl = new Map(liveArticles.map((article) => [article.url, article]));
+    const merged = new Map();
+    for (const article of [...archivedArticles, ...liveArticles]) {
+      const live = liveByUrl.get(article.url);
+      merged.set(article.url, {
+        ...article,
+        imageUrl: article.imageUrl || live?.imageUrl || null,
+        category: article.category || live?.category || "Top Stories",
+      });
+    }
+    const articles = Array.from(merged.values()).sort((a, b) =>
+      (b.publishedAt ? Date.parse(b.publishedAt) : 0) - (a.publishedAt ? Date.parse(a.publishedAt) : 0)
+    );
     return NextResponse.json(
       { articles, language, edition: "global", publicPreview: true, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
       { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } },
