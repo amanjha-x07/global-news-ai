@@ -8,7 +8,6 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 type Article = {
   id: string;
   title: string;
-  summary: string | null;
   canonical_url: string;
   image_url: string | null;
   category: string | null;
@@ -16,73 +15,91 @@ type Article = {
   is_breaking: boolean;
   publishers: { name: string; website_url: string } | { name: string; website_url: string }[] | null;
 };
-
 type Profile = { country_code: string | null; preferred_language: string };
-
-const label = (code: string, type: "region" | "language") =>
-  new Intl.DisplayNames(["en"], { type }).of(code) || code.toUpperCase();
 
 function publisherName(article: Article) {
   const publisher = Array.isArray(article.publishers) ? article.publishers[0] : article.publishers;
-  return publisher?.name || "Publisher";
+  return publisher?.name || "Original publisher";
 }
-
-function formatDate(value: string | null) {
+function formatDate(value: string | null, language: string) {
   if (!value) return "Date unavailable";
-  return new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+  return new Intl.DateTimeFormat(language === "hi" ? "hi-IN" : "en-IN", {
+    dateStyle: "medium", timeStyle: "short",
+  }).format(date);
+}
+function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
+  if (article.image_url) {
+    return <img src={article.image_url} alt={article.title} loading="lazy" referrerPolicy="no-referrer" className={`block w-full bg-[#e5e1d9] object-cover ${className}`} />;
+  }
+  return (
+    <div className={`flex w-full flex-col justify-between bg-[linear-gradient(135deg,#252525,#6d6258)] p-4 text-white ${className}`}>
+      <span className="text-[10px] font-bold uppercase tracking-[.2em] text-white/65">WorldBrief · {article.category || "Top Stories"}</span>
+      <span className="font-serif text-xl leading-tight">The story behind the headline.</span>
+    </div>
+  );
 }
 
 export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isPublicPreview, setIsPublicPreview] = useState(false);
   const [articles, setArticles] = useState<Article[]>([]);
-  const [selectedDate, setSelectedDate] = useState(() => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`; });
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [editionDate, setEditionDate] = useState("");
 
   useEffect(() => {
     let active = true;
-    async function load() {
-      const supabase = getSupabaseBrowserClient();
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        setIsPublicPreview(true);
-        setProfile({ country_code: null, preferred_language: "en" });
-        return;
+    async function loadProfile() {
+      try {
+        const supabase = getSupabaseBrowserClient();
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!session) {
+          if (active) {
+            setIsPublicPreview(true);
+            setProfile({ country_code: null, preferred_language: "en" });
+          }
+          return;
+        }
+        const { data, error: profileError } = await supabase
+          .from("profiles").select("country_code,preferred_language").eq("id", session.user.id).maybeSingle();
+        if (!active) return;
+        if (profileError || !data?.country_code || !data?.preferred_language) {
+          window.location.replace("/onboarding");
+          return;
+        }
+        setIsPublicPreview(false);
+        setProfile(data);
+      } catch {
+        if (!active) return;
+        setError("We could not check your session. Refresh the page or try again.");
+        setLoading(false);
       }
-      const { data, error: profileError } = await supabase
-        .from("profiles")
-        .select("country_code,preferred_language")
-        .eq("id", session.user.id)
-        .maybeSingle();
-      if (!active) return;
-      if (profileError || !data?.country_code || !data?.preferred_language) {
-        window.location.replace("/onboarding");
-        return;
-      }
-      setIsPublicPreview(false);
-      setProfile(data);
     }
-    void load();
+    void loadProfile();
     return () => { active = false; };
   }, []);
 
   useEffect(() => {
     if (!profile) return;
-    const preferredLanguage = profile.preferred_language;
     let active = true;
     async function loadArticles() {
       setLoading(true);
       setError("");
-      const supabase = getSupabaseBrowserClient();
-      const { data: { session } } = await supabase.auth.getSession();
       try {
+        const supabase = getSupabaseBrowserClient();
+        const { data: { session } } = await supabase.auth.getSession();
         const tzOffset = -new Date().getTimezoneOffset();
         const archiveQuery = mode === "newspaper" ? `&date=${selectedDate}&tzOffset=${tzOffset}` : "";
         const endpoint = session?.access_token
           ? `/api/news${archiveQuery ? `?${archiveQuery.slice(1)}` : ""}`
-          : `/api/public/news?language=${preferredLanguage}${archiveQuery}`;
+          : `/api/public/news?language=${profile.preferred_language}${archiveQuery}`;
         const response = await fetch(endpoint, {
           ...(session?.access_token ? { headers: { Authorization: `Bearer ${session.access_token}` } } : {}),
           cache: "no-store",
@@ -94,17 +111,21 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
           publishedAt: string | null; publisherName: string; publisherUrl: string | null;
           category: string | null;
         }): Article => ({
-          id: item.id, title: item.title, summary: null, canonical_url: item.url,
-          image_url: item.imageUrl, category: item.category, published_at: item.publishedAt,
+          id: item.id || item.url,
+          title: item.title,
+          canonical_url: item.url,
+          image_url: item.imageUrl,
+          category: item.category || "Top Stories",
+          published_at: item.publishedAt,
           is_breaking: false,
-          publishers: { name: item.publisherName, website_url: item.publisherUrl || "" },
+          publishers: { name: item.publisherName || "Original publisher", website_url: item.publisherUrl || "" },
         }));
         if (!active) return;
         setArticles(rows);
         setEditionDate(selectedDate);
         if (rows.length === 0) setError(mode === "newspaper"
-          ? "No reports were found for this date. Try another date within the last 90 days."
-          : "The live news provider returned no stories. Please try again later.");
+          ? "No stories were found for this date. Try another date within the available archive."
+          : "No live stories were returned just now. Please refresh in a little while.");
       } catch (cause) {
         if (!active) return;
         setError(cause instanceof Error ? cause.message : "News is temporarily unavailable.");
@@ -123,37 +144,89 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
     return groups;
   }, {}), [articles]);
 
-  const country = profile?.country_code ? label(profile.country_code, "region") : "Global edition";
-  const language = profile ? label(profile.preferred_language, "language") : "your language";
+  const today = (() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  })();
+  const lead = articles[0];
+  const sideStories = articles.slice(1, 6);
+  const moreStories = articles.slice(6);
+  const language = profile?.preferred_language || "en";
 
   return (
     <main className="min-h-screen bg-[#f7f5f0] text-[#171717]">
       <SiteHeader />
-      <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12">
-        <div className="mb-8 border-b-2 border-[#171717] pb-5">
-          <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#a3292e]">WorldBrief · {mode === "trending" ? "Live desk" : "Daily edition"}</p>
+      <div className="mx-auto max-w-7xl px-5 py-7 sm:px-8 sm:py-10">
+        <header className="mb-7 border-b-2 border-[#171717] pb-5">
+          <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#a3292e]">WorldBrief · {mode === "trending" ? "News desk" : "Daily edition"}</p>
           <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="font-serif text-5xl tracking-[-.05em] sm:text-6xl">{mode === "trending" ? "Latest Stories" : "Today’s Newspaper"}</h1>
-              <p className="mt-3 text-sm text-[#77736d]">{isPublicPreview ? "Public preview · " : `${country} · `}{language}</p>
+              <h1 className="font-serif text-5xl tracking-[-.05em] sm:text-6xl">{mode === "trending" ? "Top Stories" : "The Daily Edition"}</h1>
+              <p className="mt-2 text-sm text-[#77736d]">{isPublicPreview ? "Open edition · " : ""}{language === "hi" ? "हिन्दी" : "English"} · Updated from available publisher metadata</p>
             </div>
-            {mode === "newspaper" && <label className="grid gap-2 text-xs font-semibold text-[#55534f]">Choose edition date<input aria-label="Choose newspaper date" type="date" value={selectedDate} max={(() => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`; })()} onChange={event => setSelectedDate(event.target.value)} className="min-h-11 border border-[#c9c4bb] bg-white px-3 text-sm text-[#171717]" /></label>}
+            {mode === "newspaper" && <label className="grid gap-2 text-xs font-semibold text-[#55534f]">Choose edition date<input aria-label="Choose newspaper date" type="date" value={selectedDate} max={today} onChange={event => setSelectedDate(event.target.value)} className="min-h-11 border border-[#c9c4bb] bg-white px-3 text-sm text-[#171717]" /></label>}
           </div>
-          {mode === "newspaper" && <p className="mt-3 text-xs text-[#77736d]">Browse today or search earlier editions from the available 90-day news window. The long-term archive will grow as daily ingestion runs.</p>}
-          {mode === "trending" && <p className="mt-3 text-xs text-[#77736d]">Fresh reports from across the world, with direct links to original publishers.</p> }
-        </div>
+          {mode === "newspaper" && <p className="mt-3 max-w-3xl text-xs leading-5 text-[#77736d]">Select a previous date to search the available historical news and stored editions. The archive grows only when daily ingestion succeeds.</p>}
+          {mode === "trending" && <p className="mt-3 max-w-3xl text-xs leading-5 text-[#77736d]">A curated front-page layout of the latest available reports, with original publisher links. Popularity ranking will be shown only when reader engagement data is available.</p>}
+        </header>
 
-        {isPublicPreview && <div className="mb-6 flex flex-col gap-2 border border-[#d8d4cc] bg-[#eeece6] p-4 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm text-[#55534f]">You’re exploring WorldBrief as a visitor. Sign in only when you want a personalised feed, saved stories or learning progress.</p><Link href="/login" className="shrink-0 text-sm font-bold text-[#a3292e] underline underline-offset-4">Create free account ↗</Link></div>}
-        <div className="mb-7 flex flex-wrap gap-2 text-xs">
-          <Link href="/trending" className={`border px-4 py-2.5 ${mode === "trending" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>Latest Stories</Link>
-          <Link href="/newspaper" className={`border px-4 py-2.5 ${mode === "newspaper" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>Today’s Newspaper & Archive</Link>
-        </div>
+        {isPublicPreview && <div className="mb-6 flex flex-col gap-2 border border-[#d8d4cc] bg-[#eeece6] p-4 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm text-[#55534f]">You are exploring the public edition. Sign in when you want a personalised feed, saved stories or learning progress.</p><Link href="/login" className="shrink-0 text-sm font-bold text-[#a3292e] underline underline-offset-4">Create free account ↗</Link></div>}
+        <nav aria-label="News sections" className="mb-7 flex flex-wrap gap-2 text-xs">
+          <Link href="/trending" className={`border px-4 py-2.5 ${mode === "trending" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>Top Stories</Link>
+          <Link href="/newspaper" className={`border px-4 py-2.5 ${mode === "newspaper" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>Newspaper & Archive</Link>
+        </nav>
 
-        {loading ? <p className="py-16 text-center text-sm text-[#77736d]">Loading your {mode === "trending" ? "trending stories" : "newspaper edition"}…</p> :
+        {loading ? <p className="py-16 text-center text-sm text-[#77736d]">Loading the news desk…</p> :
           error ? <div role="alert" className="border border-[#d8b8b8] bg-[#f7e9e8] p-5 text-sm text-[#842126]">{error}</div> :
-          articles.length === 0 ? <div className="border-y border-[#d8d4cc] py-16 text-center"><p className="font-serif text-3xl">No edition available yet.</p><p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[#77736d]">There are no reports available in {language}{mode === "newspaper" ? ` for ${editionDate}` : ""}. Try another date or language.</p><Link href="/language-region" className="mt-6 inline-flex border-b border-[#a3292e] pb-1 text-sm font-semibold text-[#a3292e]">Review language & region ↗</Link></div> :
-          mode === "trending" ? <div className="grid gap-8 lg:grid-cols-[1fr_300px]"><div className="divide-y divide-[#d8d4cc]">{articles.map((article, index) => <article key={article.id} className="grid gap-4 py-6 sm:grid-cols-[220px_1fr]">{article.image_url ? <img src={article.image_url} alt={`Publisher preview for ${article.title}`} loading="lazy" referrerPolicy="no-referrer" className="aspect-[16/10] w-full bg-[#e5e1d9] object-cover" /> : <div aria-label="Story image unavailable" className="flex aspect-[16/10] w-full items-end bg-[linear-gradient(135deg,#292725,#77736d)] p-4 text-xs font-bold uppercase tracking-[.18em] text-white">WorldBrief · Story preview</div>}<div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{article.is_breaking ? "Breaking" : article.category || "Latest"} · {publisherName(article)}</p><h2 className="mt-2 font-serif text-2xl leading-tight">{article.title}</h2>{article.summary && <p className="mt-2 text-sm leading-6 text-[#625f59]">{article.summary}</p>}<p className="mt-3 text-[11px] text-[#88837b]">{formatDate(article.published_at)}</p><a href={article.canonical_url} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-xs font-bold text-[#a3292e] underline underline-offset-4">Read original report ↗</a></div></article>)}</div><aside className="h-fit bg-[#eeece6] p-5"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#a3292e]">Latest in your edition</p>{articles.slice(0, 8).map(article => <a key={article.id} href={article.canonical_url} target="_blank" rel="noreferrer" className="block border-b border-[#d5d1c9] py-3 text-sm font-medium leading-5 hover:text-[#a3292e]">{article.title}</a>)}</aside></div> :
-          <div className="space-y-10"><div className="bg-[#f3e5df] px-5 py-7 sm:px-8"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a3292e]">Front Page · {editionDate}</p><h2 className="mt-2 font-serif text-4xl">The Daily Brief</h2>{articles.slice(0, 2).map(article => <article key={article.id} className="mt-6 grid gap-4 border-t border-[#d8bdb4] pt-5 sm:grid-cols-[minmax(0,1fr)_220px]">{article.image_url ? <img src={article.image_url} alt={`Publisher preview for ${article.title}`} loading="lazy" referrerPolicy="no-referrer" className="aspect-[16/10] w-full bg-[#e5e1d9] object-cover sm:order-2" /> : <div className="flex aspect-[16/10] w-full items-end bg-[linear-gradient(135deg,#292725,#77736d)] p-4 text-xs font-bold uppercase tracking-[.18em] text-white sm:order-2">WorldBrief · Story preview</div>}<div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{article.category || "Top story"} · {publisherName(article)}</p><h3 className="mt-2 font-serif text-3xl leading-tight">{article.title}</h3>{article.summary && <p className="mt-3 text-sm leading-6 text-[#625f59]">{article.summary}</p>}<a href={article.canonical_url} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-xs font-bold text-[#a3292e] underline underline-offset-4">Read original report ↗</a></div></article>)}</div>{Object.entries(grouped).map(([category, rows]) => <section key={category}><div className="mb-4 border-b-2 border-[#171717] pb-2"><h2 className="font-serif text-3xl">{category}</h2></div><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{rows.map(article => <article key={article.id} className="border-b border-[#d8d4cc] pb-5">{article.image_url ? <img src={article.image_url} alt={`Publisher preview for ${article.title}`} loading="lazy" referrerPolicy="no-referrer" className="mb-3 aspect-[16/9] w-full bg-[#e5e1d9] object-cover" /> : <div className="mb-3 flex aspect-[16/9] w-full items-end bg-[linear-gradient(135deg,#292725,#77736d)] p-4 text-xs font-bold uppercase tracking-[.18em] text-white">WorldBrief · Story preview</div>}<p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#a3292e]">{publisherName(article)} · {formatDate(article.published_at)}</p><h3 className="mt-2 font-serif text-2xl leading-tight">{article.title}</h3>{article.summary && <p className="mt-2 text-sm leading-6 text-[#625f59]">{article.summary}</p>}<a href={article.canonical_url} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-xs font-bold text-[#a3292e] underline underline-offset-4">Read original report ↗</a></article>)}</div></section>)}</div>}
+          !lead ? <div className="border-y border-[#d8d4cc] py-16 text-center"><p className="font-serif text-3xl">No edition available yet.</p><p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[#77736d]">No reports are available in this language{mode === "newspaper" ? ` for ${editionDate}` : ""}. Try another date or language.</p><Link href="/language-region" className="mt-6 inline-flex border-b border-[#a3292e] pb-1 text-sm font-semibold text-[#a3292e]">Review language & region ↗</Link></div> :
+          mode === "trending" ? (
+            <div className="space-y-10">
+              <section className="grid gap-6 border-b border-[#d8d4cc] pb-8 lg:grid-cols-[minmax(0,1.65fr)_minmax(280px,.85fr)]">
+                <article className="min-w-0">
+                  <a href={lead.canonical_url} target="_blank" rel="noreferrer" className="group block">
+                    <NewsImage article={lead} className="aspect-[16/9]" />
+                    <p className="mt-4 text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{lead.category || "Top Story"} · {publisherName(lead)}</p>
+                    <h2 className="mt-2 max-w-4xl font-serif text-3xl leading-tight tracking-[-.025em] group-hover:text-[#8f252a] sm:text-4xl">{lead.title}</h2>
+                    <p className="mt-3 text-xs text-[#77736d]">{formatDate(lead.published_at, language)} · Read original report ↗</p>
+                  </a>
+                </article>
+                <aside className="border-t-4 border-[#a3292e] bg-[#eeece6] px-5 py-4">
+                  <div className="mb-2 flex items-center justify-between"><h2 className="font-serif text-2xl">Latest updates</h2><span className="text-[9px] font-bold uppercase tracking-[.15em] text-[#a3292e]">Live desk</span></div>
+                  {sideStories.map((article, index) => <a key={article.id} href={article.canonical_url} target="_blank" rel="noreferrer" className="grid grid-cols-[28px_1fr] gap-3 border-b border-[#d5d1c9] py-3 last:border-0"><span className="font-serif text-sm text-[#a3292e]">{String(index + 1).padStart(2, "0")}</span><span><span className="block text-[9px] font-bold uppercase tracking-[.13em] text-[#77736d]">{article.category} · {publisherName(article)}</span><span className="mt-1 block font-serif text-lg leading-snug hover:text-[#a3292e]">{article.title}</span><span className="mt-1 block text-[10px] text-[#8a857d]">{formatDate(article.published_at, language)}</span></span></a>)}
+                </aside>
+              </section>
+
+              <section>
+                <div className="mb-5 flex items-end justify-between border-b-2 border-[#171717] pb-2"><h2 className="font-serif text-3xl">More stories</h2><span className="text-[10px] uppercase tracking-[.14em] text-[#77736d]">{articles.length} reports</span></div>
+                <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+                  {moreStories.map(article => <article key={article.id} className="min-w-0">
+                    <a href={article.canonical_url} target="_blank" rel="noreferrer" className="group block">
+                      <NewsImage article={article} className="aspect-[16/9]" />
+                      <p className="mt-3 text-[9px] font-bold uppercase tracking-[.14em] text-[#a3292e]">{article.category} · {publisherName(article)}</p>
+                      <h3 className="mt-2 font-serif text-2xl leading-tight group-hover:text-[#8f252a]">{article.title}</h3>
+                      <p className="mt-2 text-[10px] text-[#88837b]">{formatDate(article.published_at, language)}</p>
+                    </a>
+                  </article>)}
+                </div>
+              </section>
+            </div>
+          ) : (
+            <div className="space-y-10">
+              <section className="border-b-2 border-[#171717] pb-8">
+                <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a3292e]">Front page · {editionDate}</p>
+                <a href={lead.canonical_url} target="_blank" rel="noreferrer" className="group mt-4 grid gap-5 lg:grid-cols-[1.2fr_.8fr]">
+                  <NewsImage article={lead} className="aspect-[16/9]" />
+                  <div className="flex flex-col justify-center"><p className="text-[10px] font-bold uppercase tracking-[.15em] text-[#a3292e]">{lead.category} · {publisherName(lead)}</p><h2 className="mt-3 font-serif text-3xl leading-tight tracking-[-.025em] group-hover:text-[#8f252a] sm:text-4xl">{lead.title}</h2><p className="mt-3 text-xs text-[#77736d]">{formatDate(lead.published_at, language)} · Read original report ↗</p></div>
+                </a>
+              </section>
+              {Object.entries(grouped).map(([category, rows]) => <section key={category}>
+                <div className="mb-4 flex items-end justify-between border-b-2 border-[#171717] pb-2"><h2 className="font-serif text-3xl">{category}</h2><span className="text-[10px] uppercase tracking-[.13em] text-[#a3292e]">{rows.length} stories</span></div>
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {rows.map(article => <article key={article.id} className="min-w-0"><a href={article.canonical_url} target="_blank" rel="noreferrer" className="group block"><NewsImage article={article} className="aspect-[16/9]" /><p className="mt-3 text-[9px] font-bold uppercase tracking-[.14em] text-[#a3292e]">{publisherName(article)} · {formatDate(article.published_at, language)}</p><h3 className="mt-2 font-serif text-2xl leading-tight group-hover:text-[#8f252a]">{article.title}</h3></a></article>)}
+                </div>
+              </section>)}
+            </div>
+          )}
       </div>
       <footer className="border-t border-[#d8d4cc] px-5 py-7 text-center text-xs text-[#77736d]"><p>WorldBrief · The world is moving. Stay informed.</p><p className="mt-2">Headline metadata via <a href="https://www.gdeltproject.org/" target="_blank" rel="noreferrer" className="underline underline-offset-2">GDELT Project</a>. Original reporting and media remain with their respective publishers.</p></footer>
     </main>
