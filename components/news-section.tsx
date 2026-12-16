@@ -15,7 +15,7 @@ type Article = {
   is_breaking: boolean;
   publishers: { name: string; website_url: string } | { name: string; website_url: string }[] | null;
 };
-type Profile = { country_code: string | null; preferred_language: string };
+type Profile = { country_code: string | null; preferred_language: string; interests: string[]; display_name: string | null };
 
 function publisherName(article: Article) {
   const publisher = Array.isArray(article.publishers) ? article.publishers[0] : article.publishers;
@@ -67,19 +67,19 @@ export default function NewsSection({ mode, showFutureFeatures = false }: { mode
         if (!session) {
           if (active) {
             setIsPublicPreview(true);
-            setProfile({ country_code: null, preferred_language: "en" });
+            setProfile({ country_code: null, preferred_language: "en", interests: [], display_name: null });
           }
           return;
         }
         const { data, error: profileError } = await supabase
-          .from("profiles").select("country_code,preferred_language").eq("id", session.user.id).maybeSingle();
+          .from("profiles").select("country_code,preferred_language,interests,display_name").eq("id", session.user.id).maybeSingle();
         if (!active) return;
         if (profileError || !data?.country_code || !data?.preferred_language) {
           window.location.replace("/onboarding");
           return;
         }
         setIsPublicPreview(false);
-        setProfile(data);
+        setProfile({ ...data, interests: Array.isArray(data.interests) ? data.interests : [], display_name: data.display_name || null });
       } catch {
         if (!active) return;
         setError("We could not check your session. Refresh the page or try again.");
@@ -190,9 +190,60 @@ export default function NewsSection({ mode, showFutureFeatures = false }: { mode
   return (
     <main className="min-h-screen bg-[#f7f5f0] text-[#171717]">
       <SiteHeader />
-      <div className="mx-auto max-w-7xl px-5 py-7 sm:px-8 sm:py-10">
+      {!isPublicPreview && mode === "trending" && profile && (
+        <section className="border-b border-[#d8d4cc] bg-[#eeece6]">
+          <div className="mx-auto max-w-7xl px-5 py-7 sm:px-8 sm:py-9">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-[10px] font-extrabold uppercase tracking-[.22em] text-[#a3292e]">YOUR WORLDBRIEF · PERSONAL EDITION</p>
+                <h1 className="mt-2 font-serif text-4xl tracking-tight sm:text-5xl">Welcome{profile.display_name ? `, ${profile.display_name.split(" ")[0]}` : " back"}.</h1>
+                <p className="mt-2 max-w-2xl text-sm leading-6 text-[#77736d]">Your space for the stories, places and subjects you follow.</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Link href="/profile" className="rounded-full border border-[#c9c4bb] bg-[#f7f5f0] px-4 py-2.5 text-xs font-bold text-[#171717] hover:border-[#a3292e]">My Profile ↗</Link>
+                <Link href="/preferences" className="rounded-full bg-[#a3292e] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#842126]">Edit interests ↗</Link>
+              </div>
+            </div>
+            <nav aria-label="Personal news areas" className="mt-6 grid gap-3 sm:grid-cols-3">
+              <a href="#for-you" className="group rounded-2xl border border-[#d8d4cc] bg-[#f7f5f0] p-4 transition hover:border-[#a3292e]">
+                <span className="text-[10px] font-extrabold uppercase tracking-[.16em] text-[#a3292e]">01 · PERSONAL FEED</span>
+                <span className="mt-2 block font-serif text-2xl">For You <span className="text-[#a3292e]">↗</span></span>
+                <span className="mt-1 block text-xs leading-5 text-[#77736d]">Your chosen interests and topics.</span>
+              </a>
+              <a href="#my-region" className="group rounded-2xl border border-[#d8d4cc] bg-[#f7f5f0] p-4 transition hover:border-[#a3292e]">
+                <span className="text-[10px] font-extrabold uppercase tracking-[.16em] text-[#a3292e]">02 · YOUR EDITION</span>
+                <span className="mt-2 block font-serif text-2xl">My Region <span className="text-[#a3292e]">↗</span></span>
+                <span className="mt-1 block text-xs leading-5 text-[#77736d]">{profile.country_code || "Country"} · {language === "hi" ? "हिन्दी" : "English"}</span>
+              </a>
+              <a href="#discover" className="group rounded-2xl border border-[#d8d4cc] bg-[#f7f5f0] p-4 transition hover:border-[#a3292e]">
+                <span className="text-[10px] font-extrabold uppercase tracking-[.16em] text-[#a3292e]">03 · EXPLORE</span>
+                <span className="mt-2 block font-serif text-2xl">Discover <span className="text-[#a3292e]">↗</span></span>
+                <span className="mt-1 block text-xs leading-5 text-[#77736d]">Latest available reports from around the world.</span>
+              </a>
+            </nav>
+            <div className="mt-5 grid gap-4 lg:grid-cols-[1.3fr_.7fr]">
+              <section id="for-you" className="scroll-mt-32 rounded-2xl border border-[#d8d4cc] bg-[#f7f5f0] p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div><p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-[#a3292e]">YOUR SELECTED TOPICS</p><h2 className="mt-1 font-serif text-2xl">For You</h2></div>
+                  <Link href="/preferences" className="text-xs font-bold text-[#a3292e] underline underline-offset-4">Manage interests ↗</Link>
+                </div>
+                {profile.interests.length ? <div className="mt-3 flex flex-wrap gap-2">{profile.interests.slice(0,12).map(topic => <span key={topic} className="rounded-full border border-[#d8d4cc] bg-[#eeece6] px-3 py-1.5 text-xs font-semibold text-[#55534f]">{topic}</span>)}{profile.interests.length>12 && <span className="px-2 py-1.5 text-xs text-[#77736d]">+{profile.interests.length-12} more</span>}</div> : <p className="mt-3 text-sm leading-6 text-[#77736d]">Choose the topics you care about to set up your personal edition.</p>}
+                <p className="mt-3 text-xs leading-5 text-[#77736d]">Your interests are saved. Matching and ranking stories into a fully personalised feed will be connected with the news pipeline next.</p>
+              </section>
+              <section id="my-region" className="scroll-mt-32 rounded-2xl border border-[#d8d4cc] bg-[#f7f5f0] p-4 sm:p-5">
+                <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-[#a3292e]">YOUR COUNTRY & LANGUAGE</p>
+                <h2 className="mt-1 font-serif text-2xl">My Region</h2>
+                <p className="mt-2 text-sm text-[#55534f]">{profile.country_code || "Choose a country"} · {language === "hi" ? "हिन्दी" : "English"}</p>
+                <Link href="/language-region" className="mt-4 inline-flex text-xs font-bold text-[#a3292e] underline underline-offset-4">Change language & region ↗</Link>
+                <p className="mt-3 text-xs leading-5 text-[#77736d]">Regional story filtering will be enabled as country and local news sources are connected.</p>
+              </section>
+            </div>
+          </div>
+        </section>
+      )}
+      <div id="discover" className="mx-auto max-w-7xl scroll-mt-28 px-5 py-7 sm:px-8 sm:py-10">
         <header className="mb-7 border-b-2 border-[#171717] pb-5">
-          <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#a3292e]">WorldBrief · {mode === "trending" ? "News desk" : "Daily edition"}</p>
+          <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#a3292e]">WorldBrief · {mode === "trending" ? (isPublicPreview ? "Open news desk" : "Discover · Latest reports") : "Daily edition"}</p>
           <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h1 className="font-serif text-5xl tracking-[-.05em] sm:text-6xl">{mode === "trending" ? "Top Stories" : "The Daily Edition"}</h1>
