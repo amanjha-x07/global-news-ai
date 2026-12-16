@@ -32,34 +32,30 @@ export async function GET(request: NextRequest) {
   const language: NewsLanguage = requestedLanguage === "hi" ? "hi" : "en";
   try {
     const range = getRequestedDateRange(request);
-    let liveArticles: WorldBriefArticle[] = [];
-    let liveProviderError: unknown = null;
-    try {
-      liveArticles = range
-        ? await getGlobalHeadlinesForRange(language, range.start, range.end)
-        : await getGlobalHeadlines(language);
-    } catch (cause) {
-      liveProviderError = cause;
-    }
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-    let archivedArticles: WorldBriefArticle[] = [];
-    if (supabaseUrl && publishableKey) {
-      // Keep a recent stored edition available as fallback when GDELT is rate-limited.
-      const archiveStart = range?.start ?? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-      const archiveEnd = range?.end ?? new Date().toISOString();
-      try {
-        archivedArticles = await getArchivedHeadlines(
-          supabaseUrl, publishableKey, language, archiveStart, archiveEnd,
-        );
-      } catch {
-        // A temporary archive read issue must not take down the live news desk.
-        archivedArticles = [];
-      }
-    }
-    if (liveProviderError && archivedArticles.length === 0) throw liveProviderError;
+    const archiveStart = range?.start ?? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const archiveEnd = range?.end ?? new Date().toISOString();
+
+    // Fetch live and archived editions concurrently so a slow upstream provider
+    // does not delay the database fallback unnecessarily.
+    const livePromise = (range
+      ? getGlobalHeadlinesForRange(language, range.start, range.end)
+      : getGlobalHeadlines(language)
+    ).then(
+      (articles) => ({ articles, error: null as unknown }),
+      (error: unknown) => ({ articles: [] as WorldBriefArticle[], error }),
+    );
+
+    const archivePromise = supabaseUrl && publishableKey
+      ? getArchivedHeadlines(supabaseUrl, publishableKey, language, archiveStart, archiveEnd).catch(() => [])
+      : Promise.resolve([] as WorldBriefArticle[]);
+
+    const [liveResult, archivedArticles] = await Promise.all([livePromise, archivePromise]);
+    const liveArticles = liveResult.articles;
+    if (liveResult.error && archivedArticles.length === 0) throw liveResult.error;
     const liveByUrl = new Map(liveArticles.map((article) => [article.url, article]));
-    const merged = new Map();
+    const merged = new Map<string, WorldBriefArticle>();
     for (const article of [...archivedArticles, ...liveArticles]) {
       const live = liveByUrl.get(article.url);
       merged.set(article.url, {
@@ -73,7 +69,7 @@ export async function GET(request: NextRequest) {
     );
     return NextResponse.json(
       { articles, language, edition: "global", publicPreview: true, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
-      { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } },
+      { headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=900" } },
     );
   } catch (error) {
     const code = error instanceof Error ? error.message : "NEWS_PROVIDER_UPSTREAM_ERROR";
