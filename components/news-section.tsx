@@ -183,7 +183,7 @@ export default function NewsSection({ mode, showFutureFeatures = false }: { mode
   const lead = articles[0];
   const sideStories = articles.slice(1, 6);
   const moreStories = articles.slice(6);
-  const language = profile?.preferred_language || "en";
+  const language = isPublicPreview ? publicLanguage : profile?.preferred_language || "en";
 
   return (
     <main className="min-h-screen bg-[#f7f5f0] text-[#171717]">
