@@ -36,7 +36,7 @@ export async function getArchivedHeadlines(
   return ((data ?? []) as unknown as ArchiveRow[]).map((row) => {
     const publisher = Array.isArray(row.publishers) ? row.publishers[0] : row.publishers;
     let host = "Original publisher";
-    try { host = new URL(row.canonical_url).hostname.replace(/^www\\./, ""); } catch { /* keep fallback */ }
+    try { host = new URL(row.canonical_url).hostname.replace(/^www\./, ""); } catch { /* keep fallback */ }
     return {
       id: row.canonical_url || row.id,
       title: row.title,
