@@ -3,8 +3,8 @@ import type { NewsLanguage, WorldBriefArticle } from "./types";
 // Official PIB RSS directory: English uses Regid=1; Hindi uses Regid=3.
 // This is a limited government-press-release fallback, not global coverage.
 const FEEDS: Record<NewsLanguage, string> = {
-  en: "https://www.pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=1",
-  hi: "https://www.pib.gov.in/RssMain.aspx?ModId=6&Lang=2&Regid=3",
+  en: "https://www.pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3&reg=48",
+  hi: "https://www.pib.gov.in/RssMain.aspx?ModId=6&Lang=2&Regid=3&reg=48",
 };
 
 function decodeXml(value: string): string {
@@ -61,6 +61,8 @@ export async function getPibHeadlines(language: NewsLanguage): Promise<WorldBrie
     ...(xml.match(/<(?:[\w.-]+:)?item\b[^>]*>[\s\S]*?<\/(?:[\w.-]+:)?item\s*>/gi) ?? []),
     ...(xml.match(/<(?:[\w.-]+:)?entry\b[^>]*>[\s\S]*?<\/(?:[\w.-]+:)?entry\s*>/gi) ?? []),
   ];
+
+  if (items.length === 0) throw new Error("PIB_FEED_NO_ITEMS");
 
   const articles = items.map((item): WorldBriefArticle | null => {
     const title = tagValue(item, "title");
