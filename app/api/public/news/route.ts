@@ -1,20 +1,44 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getGlobalHeadlines } from "@/lib/news/provider";
+import { getGlobalHeadlines, getGlobalHeadlinesForRange } from "@/lib/news/provider";
 import type { NewsLanguage } from "@/lib/news/types";
 
 export const dynamic = "force-dynamic";
+
+function getRequestedDateRange(request: NextRequest): { start: string; end: string } | null {
+  const date = request.nextUrl.searchParams.get("date");
+  if (!date) return null;
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) throw new Error("INVALID_DATE");
+  const [year, month, day] = date.split("-").map(Number);
+  const offset = Number(request.nextUrl.searchParams.get("tzOffset") ?? "0");
+  if (!Number.isInteger(offset) || offset < -720 || offset > 840) throw new Error("INVALID_DATE");
+  const localMidnight = Date.UTC(year, month - 1, day);
+  const start = new Date(localMidnight - offset * 60_000);
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+  if (start.getTime() > Date.now() || start.getTime() < Date.now() - 90 * 24 * 60 * 60 * 1000) {
+    throw new Error("DATE_OUT_OF_RANGE");
+  }
+  const format = (value: Date) => value.toISOString().replace(/[-:]/g, "").replace(/\\.\\d{3}Z$/, "");
+  return { start: format(start), end: format(end) };
+}
+
+
 
 export async function GET(request: NextRequest) {
   const requestedLanguage = request.nextUrl.searchParams.get("language");
   const language: NewsLanguage = requestedLanguage === "hi" ? "hi" : "en";
   try {
-    const articles = await getGlobalHeadlines(language);
+    const range = getRequestedDateRange(request);
+    const articles = range
+      ? await getGlobalHeadlinesForRange(language, range.start, range.end)
+      : await getGlobalHeadlines(language);
     return NextResponse.json(
-      { articles, language, edition: "global", publicPreview: true, fetchedAt: new Date().toISOString() },
+      { articles, language, edition: "global", publicPreview: true, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
       { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } },
     );
   } catch (error) {
     const code = error instanceof Error ? error.message : "NEWS_PROVIDER_UPSTREAM_ERROR";
+    if (code === "INVALID_DATE") return NextResponse.json({ error: "Choose a valid edition date." }, { status: 400 });
+    if (code === "DATE_OUT_OF_RANGE") return NextResponse.json({ error: "The searchable news archive currently covers the most recent 90 days." }, { status: 422 });
     const status = code === "NEWS_PROVIDER_RATE_LIMIT" ? 429 : 502;
     return NextResponse.json(
       { error: status === 429 ? "The news provider is temporarily rate-limited. Please try again shortly." : "Public headlines are temporarily unavailable." },
