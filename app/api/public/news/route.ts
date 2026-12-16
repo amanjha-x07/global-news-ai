@@ -48,12 +48,29 @@ export async function GET(request: NextRequest) {
     );
 
     const archivePromise = supabaseUrl && publishableKey
-      ? getArchivedHeadlines(supabaseUrl, publishableKey, language, archiveStart, archiveEnd).catch(() => [])
-      : Promise.resolve([] as WorldBriefArticle[]);
+      ? getArchivedHeadlines(supabaseUrl, publishableKey, language, archiveStart, archiveEnd)
+          .then((articles) => ({ articles, status: articles.length ? "ok" : "empty" }))
+          .catch(() => ({ articles: [] as WorldBriefArticle[], status: "read_failed" }))
+      : Promise.resolve({ articles: [] as WorldBriefArticle[], status: "not_configured" });
 
-    const [liveResult, archivedArticles] = await Promise.all([livePromise, archivePromise]);
+    const [liveResult, archiveResult] = await Promise.all([livePromise, archivePromise]);
     const liveArticles = liveResult.articles;
-    if (liveResult.error && archivedArticles.length === 0) throw liveResult.error;
+    const archivedArticles = archiveResult.articles;
+    if (liveResult.error && archivedArticles.length === 0) {
+      const liveCode = liveResult.error instanceof Error ? liveResult.error.message : "UNKNOWN_PROVIDER_ERROR";
+      console.error("[WorldBrief public news] Both live news and archive fallback unavailable", {
+        language,
+        liveCode,
+        archiveStatus: archiveResult.status,
+      });
+      return NextResponse.json(
+        {
+          error: "Public headlines are temporarily unavailable.",
+          diagnostic: { liveProvider: liveCode, archive: archiveResult.status },
+        },
+        { status: liveCode === "NEWS_PROVIDER_RATE_LIMIT" ? 429 : 502, headers: { "Cache-Control": "no-store" } },
+      );
+    }
     const liveByUrl = new Map(liveArticles.map((article) => [article.url, article]));
     const merged = new Map<string, WorldBriefArticle>();
     for (const article of [...archivedArticles, ...liveArticles]) {
