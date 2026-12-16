@@ -138,7 +138,7 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
     return () => { active = false; };
   }, [profile, mode, selectedDate]);
 
-  const grouped = useMemo(() => articles.reduce<Record<string, Article[]>>((groups, article) => {
+  const grouped = useMemo(() => articles.filter(article => article.id !== articles[0]?.id).reduce<Record<string, Article[]>>((groups, article) => {
     const key = article.category?.trim() || "Top Stories";
     (groups[key] ||= []).push(article);
     return groups;
