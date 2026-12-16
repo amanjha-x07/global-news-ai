@@ -38,6 +38,24 @@ function parseGdeltDate(value: string | undefined): string | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
 }
 
+function classifyArticleCategory(title: string, url: string): string {
+  const text = `${title} ${url}`.toLowerCase();
+  const rules: Array<[string, RegExp]> = [
+    ["Business", /market|stock|sensex|nifty|shares|earnings|company|business|economy|trade|inflation|bank|rupee|budget/],
+    ["Technology", /technology|tech|artificial intelligence|\\bai\\b|software|cyber|semiconductor|smartphone|internet|digital/],
+    ["Sports", /cricket|football|tennis|hockey|olympic|sports|match|tournament|player|team/],
+    ["Science", /science|research|scientist|space| nasa|isro|discovery|study|experiment/],
+    ["Education", /education|school|college|university|exam|student|scholarship|admission/],
+    ["Health", /health|medical|hospital|doctor|disease|medicine|WHO|wellness/],
+    ["Environment", /climate|environment|weather|pollution|forest|wildlife|earthquake|flood/],
+    ["Entertainment", /film|movie|actor|actress|music|celebrity|television|OTT/],
+    ["Politics", /election|parliament|minister|government|prime minister|president|political|policy|court|supreme court/],
+    ["World", /international|global|world|foreign|united states|china|pakistan|ukraine|russia/],
+    ["India", /india|indian|new delhi|mumbai|bengaluru|chennai|kolkata/],
+  ];
+  return rules.find(([, pattern]) => pattern.test(text))?.[0] ?? "Top Stories";
+}
+
 function matchesLanguage(value: string | undefined, language: NewsLanguage): boolean {
   const normalized = (value || "").trim().toLowerCase();
   if (language === "hi") return normalized === "hindi" || normalized === "hin" || normalized === "hi";
@@ -115,7 +133,7 @@ const getCachedGlobalHeadlines = unstable_cache(
           publisherName: host || "Original publisher",
           publisherUrl: host ? `https://${host}` : null,
           publisherCountryCode: null,
-          category: null,
+          category: classifyArticleCategory(item.title!, url),
         };
       })
       .filter((item) => item.title.length > 0 && item.publisherUrl !== null);
