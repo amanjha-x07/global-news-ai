@@ -58,19 +58,33 @@ const getCachedGlobalHeadlines = unstable_cache(
       timespan: "1d",
       sort: "datedesc",
     });
-    const response = await fetch(`${GDELT_DOC_API}?${params.toString()}`, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(15000),
-    });
+    let response: Response;
+    for (let attempt = 0; ; attempt += 1) {
+      response = await fetch(`${GDELT_DOC_API}?${params.toString()}`, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        // GDELT can take longer than 15 seconds during busy periods.
+        signal: AbortSignal.timeout(30000),
+      });
+      if (response.status !== 429 || attempt >= 1) break;
+      // GDELT asks clients to leave at least five seconds between requests.
+      await new Promise((resolve) => setTimeout(resolve, 5500));
+    }
 
     if (!response.ok) {
       if (response.status === 429) throw new Error("NEWS_PROVIDER_RATE_LIMIT");
       throw new Error("NEWS_PROVIDER_UPSTREAM_ERROR");
     }
 
-    const payload = (await response.json()) as GdeltResponse;
+    // Some upstream errors arrive as HTTP 200 with plain text instead of JSON.
+    const responseText = await response.text();
+    let payload: GdeltResponse;
+    try {
+      payload = JSON.parse(responseText) as GdeltResponse;
+    } catch {
+      throw new Error("NEWS_PROVIDER_INVALID_RESPONSE");
+    }
     return (payload.articles ?? [])
       .filter((item) =>
         typeof item.title === "string" &&
