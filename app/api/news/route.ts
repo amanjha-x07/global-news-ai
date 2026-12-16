@@ -55,7 +55,8 @@ export async function GET(request: NextRequest) {
 
     // Fetch live and archived editions concurrently so a slow upstream provider
     // does not delay the database fallback unnecessarily.
-    const livePromise = (range
+    const isCurrentEdition = Boolean(range && Date.now() >= Date.parse(range.start) && Date.now() < Date.parse(range.end));
+    const livePromise = (range && !isCurrentEdition
       ? getGlobalHeadlinesForRange(language, range.start, range.end)
       : getGlobalHeadlines(language)
     ).then(
