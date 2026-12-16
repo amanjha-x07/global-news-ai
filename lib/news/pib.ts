@@ -20,7 +20,7 @@ function decodeXml(value: string): string {
 
 function tagValue(xml: string, tag: string): string {
   const match = new RegExp("<(?:[\\w.-]+:)?" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)</(?:[\\w.-]+:)?" + tag + "\\s*>", "i").exec(xml);
-  return match ? decodeXml(match[1].replace(/<[^>]+>/g, "").trim()) : "";
+  return match ? decodeXml(match[1]).replace(/<[^>]+>/g, "").trim() : "";
 }
 
 function safeUrl(value: string): string | null {
