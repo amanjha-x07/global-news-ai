@@ -33,9 +33,15 @@ export async function GET(request: NextRequest) {
   const language: NewsLanguage = requestedLanguage === "hi" ? "hi" : "en";
   try {
     const range = getRequestedDateRange(request);
-    const liveArticles = range
-      ? await getGlobalHeadlinesForRange(language, range.start, range.end)
-      : await getGlobalHeadlines(language);
+    let liveArticles: WorldBriefArticle[] = [];
+    let liveProviderError: unknown = null;
+    try {
+      liveArticles = range
+        ? await getGlobalHeadlinesForRange(language, range.start, range.end)
+        : await getGlobalHeadlines(language);
+    } catch (cause) {
+      liveProviderError = cause;
+    }
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
     let archivedArticles: WorldBriefArticle[] = [];
@@ -49,6 +55,7 @@ export async function GET(request: NextRequest) {
         archivedArticles = [];
       }
     }
+    if (liveProviderError && archivedArticles.length === 0) throw liveProviderError;
     const liveByUrl = new Map(liveArticles.map((article) => [article.url, article]));
     const merged = new Map();
     for (const article of [...archivedArticles, ...liveArticles]) {
