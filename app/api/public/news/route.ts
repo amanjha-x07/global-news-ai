@@ -7,17 +7,20 @@ export const dynamic = "force-dynamic";
 function getRequestedDateRange(request: NextRequest): { start: string; end: string } | null {
   const date = request.nextUrl.searchParams.get("date");
   if (!date) return null;
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) throw new Error("INVALID_DATE");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("INVALID_DATE");
   const [year, month, day] = date.split("-").map(Number);
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) {
+    throw new Error("INVALID_DATE");
+  }
   const offset = Number(request.nextUrl.searchParams.get("tzOffset") ?? "0");
   if (!Number.isInteger(offset) || offset < -720 || offset > 840) throw new Error("INVALID_DATE");
-  const localMidnight = Date.UTC(year, month - 1, day);
-  const start = new Date(localMidnight - offset * 60_000);
+  const start = new Date(Date.UTC(year, month - 1, day) - offset * 60_000);
   const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
   if (start.getTime() > Date.now() || start.getTime() < Date.now() - 90 * 24 * 60 * 60 * 1000) {
     throw new Error("DATE_OUT_OF_RANGE");
   }
-  const format = (value: Date) => value.toISOString().replace(/[-:]/g, "").replace(/\\.\\d{3}Z$/, "");
+  const format = (value: Date) => value.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "");
   return { start: format(start), end: format(end) };
 }
 
