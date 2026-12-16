@@ -27,6 +27,10 @@ function safeHttpUrl(value: unknown): string | null {
   }
 }
 
+function toGdeltDateTime(value: string): string {
+  return new Date(value).toISOString().replace(/[-:]/g, "").replace(/\\.\\d{3}Z$/, "");
+}
+
 function parseGdeltDate(value: string | undefined): string | null {
   if (!value) return null;
   const match = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z?$/.exec(value);
@@ -78,8 +82,8 @@ const getCachedGlobalHeadlines = unstable_cache(
       sort: "datedesc",
     });
     if (startDateTime && endDateTime) {
-      params.set("startdatetime", startDateTime);
-      params.set("enddatetime", endDateTime);
+      params.set("startdatetime", toGdeltDateTime(startDateTime));
+      params.set("enddatetime", toGdeltDateTime(endDateTime));
     } else {
       params.set("timespan", "1d");
     }
