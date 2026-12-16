@@ -134,18 +134,18 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
           <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#a3292e]">WorldBrief · {mode === "trending" ? "Live desk" : "Daily edition"}</p>
           <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="font-serif text-5xl tracking-[-.05em] sm:text-6xl">{mode === "trending" ? "Trending Now" : "Today’s Newspaper"}</h1>
+              <h1 className="font-serif text-5xl tracking-[-.05em] sm:text-6xl">{mode === "trending" ? "Latest Stories" : "Today’s Newspaper"}</h1>
               <p className="mt-3 text-sm text-[#77736d]">{isPublicPreview ? "Public preview · " : `${country} · `}{language}</p>
             </div>
             {mode === "newspaper" && <label className="grid gap-2 text-xs font-semibold text-[#55534f]">Choose edition date<input aria-label="Choose newspaper date" type="date" value={selectedDate} max={(() => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`; })()} onChange={event => setSelectedDate(event.target.value)} className="min-h-11 border border-[#c9c4bb] bg-white px-3 text-sm text-[#171717]" /></label>}
           </div>
           {mode === "newspaper" && <p className="mt-3 text-xs text-[#77736d]">Browse today or search earlier editions from the available 90-day news window. The long-term archive will grow as daily ingestion runs.</p>}
-          {mode === "trending" && <p className="mt-3 text-xs text-[#77736d]">Latest coverage, ordered by publication time. This is not yet an engagement-ranked popularity chart.</p> }
+          {mode === "trending" && <p className="mt-3 text-xs text-[#77736d]">Fresh reports from across the world, with direct links to original publishers.</p> }
         </div>
 
         {isPublicPreview && <div className="mb-6 flex flex-col gap-2 border border-[#d8d4cc] bg-[#eeece6] p-4 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm text-[#55534f]">You’re exploring WorldBrief as a visitor. Sign in only when you want a personalised feed, saved stories or learning progress.</p><Link href="/login" className="shrink-0 text-sm font-bold text-[#a3292e] underline underline-offset-4">Create free account ↗</Link></div>}
         <div className="mb-7 flex flex-wrap gap-2 text-xs">
-          <Link href="/trending" className={`border px-4 py-2.5 ${mode === "trending" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>Trending Now</Link>
+          <Link href="/trending" className={`border px-4 py-2.5 ${mode === "trending" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>Latest Stories</Link>
           <Link href="/newspaper" className={`border px-4 py-2.5 ${mode === "newspaper" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>Today’s Newspaper & Archive</Link>
         </div>
 
