@@ -44,13 +44,16 @@ export async function GET(request: NextRequest) {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
     let archivedArticles: WorldBriefArticle[] = [];
-    if (range && supabaseUrl && publishableKey) {
+    if (supabaseUrl && publishableKey) {
+      // Keep a recent stored edition available as fallback when GDELT is rate-limited.
+      const archiveStart = range?.start ?? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+      const archiveEnd = range?.end ?? new Date().toISOString();
       try {
         archivedArticles = await getArchivedHeadlines(
-          supabaseUrl, publishableKey, language, range.start, range.end,
+          supabaseUrl, publishableKey, language, archiveStart, archiveEnd,
         );
       } catch {
-        // Keep public headlines available even if the archive database is briefly unavailable.
+        // A temporary archive read issue must not take down the live news desk.
         archivedArticles = [];
       }
     }
