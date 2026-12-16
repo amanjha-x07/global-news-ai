@@ -17,6 +17,36 @@ type GdeltResponse = { articles?: GdeltArticle[] };
 const GDELT_DOC_API = "https://api.gdeltproject.org/api/v2/doc/doc";
 const SEARCH_TERMS = '(India OR world OR economy OR business OR politics OR technology OR science OR sports OR climate OR education OR health OR startup)';
 
+// GDELT asks API consumers to leave at least five seconds between requests.
+// Serialize requests inside a warm server instance and retry one 429 response.
+let gdeltRequestQueue: Promise<void> = Promise.resolve();
+let lastGdeltRequestAt = 0;
+
+async function fetchGdelt(url: string): Promise<Response> {
+  const request = gdeltRequestQueue.then(async () => {
+    const waitMs = Math.max(0, 5200 - (Date.now() - lastGdeltRequestAt));
+    if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
+    const options: RequestInit = {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(12000),
+    };
+    lastGdeltRequestAt = Date.now();
+    let response = await fetch(url, options);
+    if (response.status === 429) {
+      await response.text().catch(() => "");
+      await new Promise((resolve) => setTimeout(resolve, 5500));
+      lastGdeltRequestAt = Date.now();
+      response = await fetch(url, options);
+    }
+    return response;
+  });
+  gdeltRequestQueue = request.then(() => undefined, () => undefined);
+  return request;
+}
+
+
 function safeHttpUrl(value: unknown): string | null {
   if (typeof value !== "string") return null;
   try {
@@ -78,7 +108,7 @@ const getCachedGlobalHeadlines = unstable_cache(
       query: `${SEARCH_TERMS} sourcelang:${language === "hi" ? "hindi" : "english"}`,
       mode: "artlist",
       format: "json",
-      maxrecords: "100",
+      maxrecords: "75",
       sort: "datedesc",
     });
     if (startDateTime && endDateTime) {
@@ -87,14 +117,7 @@ const getCachedGlobalHeadlines = unstable_cache(
     } else {
       params.set("timespan", "1d");
     }
-    const response = await fetch(`${GDELT_DOC_API}?${params.toString()}`, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-      // Fail quickly so the news desk can fall back to saved headlines instead of
-      // leaving readers staring at a spinner during an upstream rate limit.
-      signal: AbortSignal.timeout(12000),
-    });
+    const response = await fetchGdelt(`${GDELT_DOC_API}?${params.toString()}`);
 
     if (!response.ok) {
       if (response.status === 429) throw new Error("NEWS_PROVIDER_RATE_LIMIT");
