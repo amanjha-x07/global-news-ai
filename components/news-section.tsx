@@ -88,6 +88,7 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
 
   useEffect(() => {
     if (!profile) return;
+    const preferredLanguage = profile.preferred_language;
     let active = true;
     async function loadArticles() {
       setLoading(true);
@@ -99,7 +100,7 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
         const archiveQuery = mode === "newspaper" ? `&date=${selectedDate}&tzOffset=${tzOffset}` : "";
         const endpoint = session?.access_token
           ? `/api/news${archiveQuery ? `?${archiveQuery.slice(1)}` : ""}`
-          : `/api/public/news?language=${profile.preferred_language}${archiveQuery}`;
+          : `/api/public/news?language=${preferredLanguage}${archiveQuery}`;
         const response = await fetch(endpoint, {
           ...(session?.access_token ? { headers: { Authorization: `Bearer ${session.access_token}` } } : {}),
           cache: "no-store",
