@@ -36,7 +36,15 @@ export default function SiteHeader() {
   const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
-    const supabase = getSupabaseBrowserClient();
+    let supabase: ReturnType<typeof getSupabaseBrowserClient>;
+    try {
+      supabase = getSupabaseBrowserClient();
+    } catch {
+      // Preview deployments may not have Supabase Preview environment variables.
+      // Keep the public news edition usable instead of crashing the whole page.
+      setLoading(false);
+      return;
+    }
     let active = true;
 
     async function refreshProfile(currentUser: User | null) {
