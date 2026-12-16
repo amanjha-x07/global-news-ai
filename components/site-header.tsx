@@ -137,8 +137,8 @@ export default function SiteHeader() {
   return (
     <header className="sticky top-0 z-20 border-b border-[#292929] bg-[#171717]/95 text-white backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
-        <Link href="/" className="text-xl font-black tracking-tight">
-          WorldBrief<span className="text-[#a3292e]">.</span>
+        <Link href="/" aria-label="WorldBrief home" className="shrink-0 text-[25px] font-black leading-none tracking-[-0.055em] sm:text-[29px] lg:text-[30px]">
+          <span className="text-[#f7f5f0]">World</span><span className="text-[#c45a5e]">Brief</span><span className="text-[#d8d4cc]">.</span>
         </Link>
 
         <nav aria-label="Main navigation" className="hidden items-center gap-5 text-sm font-semibold text-[#eeece6] lg:flex">
