@@ -167,7 +167,7 @@ export async function POST(request: NextRequest) {
           title: article.title,
           summary: null,
           canonical_url: article.url,
-          image_url: null,
+          image_url: article.imageUrl,
           country_code: null,
           language_code: article.languageCode,
           category: article.category,
