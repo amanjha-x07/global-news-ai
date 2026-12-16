@@ -213,8 +213,9 @@ export default function NewsSection({ mode, showFutureFeatures = false }: { mode
           <Link href="/newspaper" className={`border px-4 py-2.5 ${mode === "newspaper" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>Newspaper & Archive</Link>
         </nav>
 
+        {error && lead && <p role="status" className="mb-5 border border-[#dedbd4] bg-[#eeece6] px-4 py-3 text-xs text-[#625f59]">{error}</p>}
         {loading ? <p className="py-16 text-center text-sm text-[#77736d]">Loading the news desk…</p> :
-          error ? <div role="alert" className="border border-[#d8b8b8] bg-[#f7e9e8] p-5 text-sm text-[#842126]">{error}</div> :
+          error && !lead ? <div role="alert" className="border border-[#d8b8b8] bg-[#f7e9e8] p-5 text-sm text-[#842126]">{error}</div> :
           !lead ? <div className="border-y border-[#d8d4cc] py-16 text-center"><p className="font-serif text-3xl">No edition available yet.</p><p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[#77736d]">No reports are available in this language{mode === "newspaper" ? ` for ${editionDate}` : ""}. Try another date or language.</p><Link href="/language-region" className="mt-6 inline-flex border-b border-[#a3292e] pb-1 text-sm font-semibold text-[#a3292e]">Review language & region ↗</Link></div> :
           mode === "trending" ? (
             <div className="space-y-10">
