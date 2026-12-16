@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getGlobalHeadlines, getGlobalHeadlinesForRange } from "@/lib/news/provider";
 import { getArchivedHeadlines } from "@/lib/news/archive";
+import type { WorldBriefArticle } from "@/lib/news/types";
 import type { NewsLanguage } from "@/lib/news/types";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest) {
       : await getGlobalHeadlines(language);
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-    let archivedArticles = [];
+    let archivedArticles: WorldBriefArticle[] = [];
     if (range && supabaseUrl && publishableKey) {
       try {
         archivedArticles = await getArchivedHeadlines(
