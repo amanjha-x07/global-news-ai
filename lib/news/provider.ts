@@ -51,7 +51,7 @@ function matchesLanguage(value: string | undefined, language: NewsLanguage): boo
 const getCachedGlobalHeadlines = unstable_cache(
   async (language: NewsLanguage): Promise<WorldBriefArticle[]> => {
     const params = new URLSearchParams({
-      query: SEARCH_TERMS,
+      // GDELT searches English-translated coverage; sourcelang restricts results to the original publication language.\n      query: `${SEARCH_TERMS} sourcelang:${language === "hi" ? "hindi" : "english"}`,
       mode: "artlist",
       format: "json",
       maxrecords: "100",
