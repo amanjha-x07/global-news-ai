@@ -40,10 +40,13 @@ export const SITE_SECTIONS: SiteSection[] = [
   { slug:"about", title:"About WorldBrief", eyebrow:"THE WORLD IS MOVING. STAY INFORMED.", description:"WorldBrief aims to help people read, listen to, understand and verify important stories.", status:"foundation", features:["Multiple perspectives","Transparent publisher links","Clear separation of fact and uncertainty","News, research and learning in one place"], nextSteps:["Build responsibly with rights-cleared sources and editorial review"] }
 ];
 
-export const NAV_GROUPS = [
+type NavItem = readonly [label: string, href: string];
+type NavGroup = { title: string; items: readonly NavItem[] };
+
+export const NAV_GROUPS: readonly NavGroup[] = [
   { title:"News & editions", items:[["Top Stories","/trending"],["Live Updates","/live"],["India","/india"],["World","/world"],["City & Local News","/city-news"],["Business & Economy","/business"],["Technology & AI","/technology"],["Science & Research","/science"],["Sports","/sports"],["Education","/education"],["Entertainment","/entertainment"],["Search","/search"],["Newspaper","/newspaper"]] },
   { title:"AI newsroom & research", items:[["StoryLens","/storylens"],["Evidence Desk","/evidence-desk"],["Multiple Perspectives","/multiple-perspectives"],["Fact Check","/fact-check"]] },
   { title:"Listen & watch", items:[["BriefCast","/briefcast"],["Videos, Podcasts & Photos","/media"],["Magazines & Features","/magazines"]] },
   { title:"Student & learning", items:[["Student Hub","/student-hub"],["Campus Brief","/campus-brief"],["ExamPrep","/examprep"],["GK Quiz & Daily Challenges","/daily-quiz"]] },
   { title:"Your World", items:[["For You","/for-you"],["My Region","/my-region"],["Saved Stories","/saved"],["Reading History","/history"],["Notifications","/notifications"],["Preferences & Interests","/preferences"],["Language & Region","/language-region"],["My Profile","/profile"]] }
-] as const;
+];
