@@ -58,10 +58,13 @@ export async function GET(request: NextRequest) {
       liveProviderError = cause;
     }
     let archivedArticles: WorldBriefArticle[] = [];
-    if (range && supabaseUrl && publishableKey) {
+    if (supabaseUrl && publishableKey) {
+      // Keep a recent stored edition available as fallback when GDELT is rate-limited.
+      const archiveStart = range?.start ?? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+      const archiveEnd = range?.end ?? new Date().toISOString();
       try {
         archivedArticles = await getArchivedHeadlines(
-          supabaseUrl, publishableKey, language, range.start, range.end, token,
+          supabaseUrl, publishableKey, language, archiveStart, archiveEnd, token,
         );
       } catch {
         // A temporary archive read issue must not take down the live news desk.
