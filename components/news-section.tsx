@@ -30,8 +30,10 @@ function formatDate(value: string | null, language: string) {
   }).format(date);
 }
 function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
-  if (article.image_url) {
-    return <img src={article.image_url} alt={article.title} loading="lazy" referrerPolicy="no-referrer" className={`block w-full bg-[#e5e1d9] object-cover ${className}`} />;
+  const [imageFailed, setImageFailed] = useState(false);
+  useEffect(() => { setImageFailed(false); }, [article.image_url]);
+  if (article.image_url && !imageFailed) {
+    return <img src={article.image_url} alt={article.title} loading="lazy" onError={() => setImageFailed(true)} className={`block w-full bg-[#e5e1d9] object-cover ${className}`} />;
   }
   return (
     <div className={`flex w-full flex-col justify-between bg-[linear-gradient(135deg,#252525,#6d6258)] p-4 text-white ${className}`}>
