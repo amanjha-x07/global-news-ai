@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getGlobalHeadlines, getGlobalHeadlinesForRange } from "@/lib/news/provider";
 import { getArchivedHeadlines } from "@/lib/news/archive";
+import { getPibHeadlines } from "@/lib/news/pib";
 import type { WorldBriefArticle } from "@/lib/news/types";
 import type { NewsLanguage } from "@/lib/news/types";
 
@@ -53,27 +54,39 @@ export async function GET(request: NextRequest) {
           .catch(() => ({ articles: [] as WorldBriefArticle[], status: "read_failed" }))
       : Promise.resolve({ articles: [] as WorldBriefArticle[], status: "not_configured" });
 
-    const [liveResult, archiveResult] = await Promise.all([livePromise, archivePromise]);
+    // PIB is an official Government of India source with an explicit reuse policy.
+    // Use it only as a live fallback; it is not a substitute for global publisher coverage.
+    const pibPromise = !range
+      ? getPibHeadlines(language).then(
+          (articles) => ({ articles, error: null as unknown }),
+          (error: unknown) => ({ articles: [] as WorldBriefArticle[], error }),
+        )
+      : Promise.resolve({ articles: [] as WorldBriefArticle[], error: null as unknown });
+
+    const [liveResult, archiveResult, pibResult] = await Promise.all([livePromise, archivePromise, pibPromise]);
     const liveArticles = liveResult.articles;
     const archivedArticles = archiveResult.articles;
-    if (liveResult.error && archivedArticles.length === 0) {
-      const liveCode = liveResult.error instanceof Error ? liveResult.error.message : "UNKNOWN_PROVIDER_ERROR";
+    const pibArticles = pibResult.articles;
+    if (liveArticles.length === 0 && archivedArticles.length === 0 && pibArticles.length === 0) {
+      const liveCode = liveResult.error instanceof Error ? liveResult.error.message : "NO_LIVE_ARTICLES";
+      const pibCode = pibResult.error instanceof Error ? pibResult.error.message : (pibArticles.length ? "ok" : "no_articles");
       console.error("[WorldBrief public news] Both live news and archive fallback unavailable", {
         language,
         liveCode,
         archiveStatus: archiveResult.status,
+        pibStatus: pibCode,
       });
       return NextResponse.json(
         {
           error: "Public headlines are temporarily unavailable.",
-          diagnostic: { liveProvider: liveCode, archive: archiveResult.status },
+          diagnostic: { liveProvider: liveCode, archive: archiveResult.status, pibFallback: pibCode },
         },
         { status: liveCode === "NEWS_PROVIDER_RATE_LIMIT" ? 429 : 502, headers: { "Cache-Control": "no-store" } },
       );
     }
     const liveByUrl = new Map(liveArticles.map((article) => [article.url, article]));
     const merged = new Map<string, WorldBriefArticle>();
-    for (const article of [...archivedArticles, ...liveArticles]) {
+    for (const article of [...archivedArticles, ...pibArticles, ...liveArticles]) {
       const live = liveByUrl.get(article.url);
       merged.set(article.url, {
         ...article,
@@ -85,7 +98,7 @@ export async function GET(request: NextRequest) {
       (b.publishedAt ? Date.parse(b.publishedAt) : 0) - (a.publishedAt ? Date.parse(a.publishedAt) : 0)
     );
     return NextResponse.json(
-      { articles, language, edition: "global", publicPreview: true, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
+      { articles, language, edition: "global", publicPreview: true, providers: { gdelt: liveArticles.length > 0, pib: pibArticles.length > 0, archive: archivedArticles.length > 0 }, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
       { headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=900" } },
     );
   } catch (error) {
