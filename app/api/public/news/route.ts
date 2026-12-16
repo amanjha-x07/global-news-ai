@@ -22,8 +22,7 @@ function getRequestedDateRange(request: NextRequest): { start: string; end: stri
   if (start.getTime() > Date.now() || start.getTime() < Date.now() - 90 * 24 * 60 * 60 * 1000) {
     throw new Error("DATE_OUT_OF_RANGE");
   }
-  const format = (value: Date) => value.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "");
-  return { start: format(start), end: format(end) };
+  return { start: start.toISOString(), end: end.toISOString() };
 }
 
 
