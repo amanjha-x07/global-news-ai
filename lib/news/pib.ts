@@ -41,9 +41,9 @@ export async function getPibHeadlines(language: NewsLanguage): Promise<WorldBrie
   });
   if (!response.ok) throw new Error("PIB_FEED_UPSTREAM_ERROR");
   const xml = await response.text();
-  if (!/<(?:rss|feed)\\b/i.test(xml)) throw new Error("PIB_FEED_INVALID_RESPONSE");
+  if (!/<(?:rss|feed)\b/i.test(xml)) throw new Error("PIB_FEED_INVALID_RESPONSE");
 
-  const items = xml.match(/<item\\b[^>]*>[\\s\\S]*?<\\/item>/gi) ?? [];
+  const items = xml.match(/<item\b[^>]*>[\s\S]*?<\/item>/gi) ?? [];
   const articles = items.map((item): WorldBriefArticle | null => {
     const title = tagValue(item, "title");
     const url = safeUrl(tagValue(item, "link"));
