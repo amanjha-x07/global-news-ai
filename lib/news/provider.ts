@@ -6,6 +6,7 @@ export type { WorldBriefArticle } from "./types";
 type GdeltArticle = {
   url?: string;
   title?: string;
+  socialimage?: string;
   seendate?: string;
   domain?: string;
   language?: string;
@@ -49,16 +50,21 @@ function matchesLanguage(value: string | undefined, language: NewsLanguage): boo
  * it never fetches or stores article bodies or publisher images.
  */
 const getCachedGlobalHeadlines = unstable_cache(
-  async (language: NewsLanguage): Promise<WorldBriefArticle[]> => {
+  async (language: NewsLanguage, startDateTime?: string, endDateTime?: string): Promise<WorldBriefArticle[]> => {
     const params = new URLSearchParams({
       // GDELT searches English-translated coverage; sourcelang restricts results to the original publication language.
       query: `${SEARCH_TERMS} sourcelang:${language === "hi" ? "hindi" : "english"}`,
       mode: "artlist",
       format: "json",
       maxrecords: "100",
-      timespan: "1d",
       sort: "datedesc",
     });
+    if (startDateTime && endDateTime) {
+      params.set("startdatetime", startDateTime);
+      params.set("enddatetime", endDateTime);
+    } else {
+      params.set("timespan", "1d");
+    }
     let response: Response;
     for (let attempt = 0; ; attempt += 1) {
       response = await fetch(`${GDELT_DOC_API}?${params.toString()}`, {
@@ -103,7 +109,7 @@ const getCachedGlobalHeadlines = unstable_cache(
           id: url,
           title: item.title!.trim(),
           url,
-          imageUrl: null,
+          imageUrl: safeHttpUrl(item.socialimage),
           publishedAt: parseGdeltDate(item.seendate),
           languageCode: language,
           publisherName: host || "Original publisher",
@@ -121,3 +127,12 @@ const getCachedGlobalHeadlines = unstable_cache(
 export function getGlobalHeadlines(language: NewsLanguage): Promise<WorldBriefArticle[]> {
   return getCachedGlobalHeadlines(language);
 }
+
+export function getGlobalHeadlinesForRange(
+  language: NewsLanguage,
+  startDateTime: string,
+  endDateTime: string,
+): Promise<WorldBriefArticle[]> {
+  return getCachedGlobalHeadlines(language, startDateTime, endDateTime);
+}
+
