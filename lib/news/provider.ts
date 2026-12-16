@@ -46,7 +46,7 @@ function classifyArticleCategory(title: string, url: string): string {
   const text = `${title} ${url}`.toLowerCase();
   const rules: Array<[string, RegExp]> = [
     ["Business", /market|stock|sensex|nifty|shares|earnings|company|business|economy|trade|inflation|bank|rupee|budget/],
-    ["Technology", /technology|tech|artificial intelligence|\\bai\\b|software|cyber|semiconductor|smartphone|internet|digital/],
+    ["Technology", /technology|tech|artificial intelligence|\bai\b|software|cyber|semiconductor|smartphone|internet|digital/],
     ["Sports", /cricket|football|tennis|hockey|olympic|sports|match|tournament|player|team/],
     ["Science", /science|research|scientist|space| nasa|isro|discovery|study|experiment/],
     ["Education", /education|school|college|university|exam|student|scholarship|admission/],
