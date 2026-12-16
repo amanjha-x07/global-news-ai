@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { getGlobalHeadlines, getGlobalHeadlinesForRange } from "@/lib/news/provider";
+import { getArchivedHeadlines } from "@/lib/news/archive";
 
 function getRequestedDateRange(request: NextRequest): { start: string; end: string } | null {
   const date = request.nextUrl.searchParams.get("date");
@@ -47,9 +48,33 @@ export async function GET(request: NextRequest) {
   if (!language) return NextResponse.json({ error: "Live news is currently available in English and Hindi. Choose one in Language & Region." }, { status: 422 });
   try {
     const range = getRequestedDateRange(request);
-    const articles = range
+    const liveArticles = range
       ? await getGlobalHeadlinesForRange(language, range.start, range.end)
       : await getGlobalHeadlines(language);
+    let archivedArticles = [];
+    if (range && supabaseUrl && publishableKey) {
+      try {
+        archivedArticles = await getArchivedHeadlines(
+          supabaseUrl, publishableKey, language, range.start, range.end, token,
+        );
+      } catch {
+        // A temporary archive read issue must not take down the live news desk.
+        archivedArticles = [];
+      }
+    }
+    const liveByUrl = new Map(liveArticles.map((article) => [article.url, article]));
+    const merged = new Map();
+    for (const article of [...archivedArticles, ...liveArticles]) {
+      const live = liveByUrl.get(article.url);
+      merged.set(article.url, {
+        ...article,
+        imageUrl: article.imageUrl || live?.imageUrl || null,
+        category: article.category || live?.category || "Top Stories",
+      });
+    }
+    const articles = Array.from(merged.values()).sort((a, b) =>
+      (b.publishedAt ? Date.parse(b.publishedAt) : 0) - (a.publishedAt ? Date.parse(a.publishedAt) : 0)
+    );
     return NextResponse.json({ articles, language, edition: "global", archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
       { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
