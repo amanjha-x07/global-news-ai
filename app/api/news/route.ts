@@ -1,6 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { getGlobalHeadlines } from "@/lib/news/provider";
+import { getGlobalHeadlines, getGlobalHeadlinesForRange } from "@/lib/news/provider";
+
+function getRequestedDateRange(request: NextRequest): { start: string; end: string } | null {
+  const date = request.nextUrl.searchParams.get("date");
+  if (!date) return null;
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) throw new Error("INVALID_DATE");
+  const [year, month, day] = date.split("-").map(Number);
+  const offset = Number(request.nextUrl.searchParams.get("tzOffset") ?? "0");
+  if (!Number.isInteger(offset) || offset < -720 || offset > 840) throw new Error("INVALID_DATE");
+  const localMidnight = Date.UTC(year, month - 1, day);
+  const start = new Date(localMidnight - offset * 60_000);
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+  if (start.getTime() > Date.now() || start.getTime() < Date.now() - 90 * 24 * 60 * 60 * 1000) {
+    throw new Error("DATE_OUT_OF_RANGE");
+  }
+  const format = (value: Date) => value.toISOString().replace(/[-:]/g, "").replace(/\\.\\d{3}Z$/, "");
+  return { start: format(start), end: format(end) };
+}
+
+
 
 export const dynamic = "force-dynamic";
 
@@ -24,11 +43,16 @@ export async function GET(request: NextRequest) {
   const language = profile.preferred_language === "hi" ? "hi" : profile.preferred_language === "en" ? "en" : null;
   if (!language) return NextResponse.json({ error: "Live news is currently available in English and Hindi. Choose one in Language & Region." }, { status: 422 });
   try {
-    const articles = await getGlobalHeadlines(language);
-    return NextResponse.json({ articles, language, edition: "global", fetchedAt: new Date().toISOString() },
+    const range = getRequestedDateRange(request);
+    const articles = range
+      ? await getGlobalHeadlinesForRange(language, range.start, range.end)
+      : await getGlobalHeadlines(language);
+    return NextResponse.json({ articles, language, edition: "global", archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
       { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     const code = error instanceof Error ? error.message : "NEWS_PROVIDER_UPSTREAM_ERROR";
+    if (code === "INVALID_DATE") return NextResponse.json({ error: "Choose a valid edition date." }, { status: 400 });
+    if (code === "DATE_OUT_OF_RANGE") return NextResponse.json({ error: "The searchable news archive currently covers the most recent 90 days." }, { status: 422 });
     if (code === "NEWS_PROVIDER_NOT_CONFIGURED") return NextResponse.json({ error: "The live news provider is not connected yet." }, { status: 503 });
     if (code === "NEWS_PROVIDER_RATE_LIMIT") return NextResponse.json({ error: "The news provider rate limit has been reached. Please try again later." }, { status: 429 });
     return NextResponse.json({ error: "Live news is temporarily unavailable." }, { status: 502 });
