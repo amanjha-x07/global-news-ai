@@ -49,9 +49,15 @@ export async function GET(request: NextRequest) {
   if (!language) return NextResponse.json({ error: "Live news is currently available in English and Hindi. Choose one in Language & Region." }, { status: 422 });
   try {
     const range = getRequestedDateRange(request);
-    const liveArticles = range
-      ? await getGlobalHeadlinesForRange(language, range.start, range.end)
-      : await getGlobalHeadlines(language);
+    let liveArticles: WorldBriefArticle[] = [];
+    let liveProviderError: unknown = null;
+    try {
+      liveArticles = range
+        ? await getGlobalHeadlinesForRange(language, range.start, range.end)
+        : await getGlobalHeadlines(language);
+    } catch (cause) {
+      liveProviderError = cause;
+    }
     let archivedArticles: WorldBriefArticle[] = [];
     if (range && supabaseUrl && publishableKey) {
       try {
@@ -63,6 +69,7 @@ export async function GET(request: NextRequest) {
         archivedArticles = [];
       }
     }
+    if (liveProviderError && archivedArticles.length === 0) throw liveProviderError;
     const liveByUrl = new Map(liveArticles.map((article) => [article.url, article]));
     const merged = new Map();
     for (const article of [...archivedArticles, ...liveArticles]) {
