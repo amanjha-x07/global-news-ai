@@ -41,8 +41,9 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
   );
 }
 
-export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }) {
+export default function NewsSection({ mode, showFutureFeatures = false }: { mode: "trending" | "newspaper"; showFutureFeatures?: boolean }) {
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [publicLanguage, setPublicLanguage] = useState<"en" | "hi">("en");
   const [isPublicPreview, setIsPublicPreview] = useState(false);
   const [articles, setArticles] = useState<Article[]>([]);
   const [selectedDate, setSelectedDate] = useState(() => {
@@ -88,7 +89,7 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
 
   useEffect(() => {
     if (!profile) return;
-    const preferredLanguage = profile.preferred_language;
+    const preferredLanguage = isPublicPreview ? publicLanguage : profile.preferred_language;
     let active = true;
     async function loadArticles() {
       setLoading(true);
@@ -137,7 +138,7 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
     }
     void loadArticles();
     return () => { active = false; };
-  }, [profile, mode, selectedDate]);
+  }, [profile, mode, selectedDate, isPublicPreview, publicLanguage]);
 
   const grouped = useMemo(() => articles.filter(article => article.id !== articles[0]?.id).reduce<Record<string, Article[]>>((groups, article) => {
     const key = article.category?.trim() || "Top Stories";
@@ -171,6 +172,7 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
           {mode === "trending" && <p className="mt-3 max-w-3xl text-xs leading-5 text-[#77736d]">A curated front-page layout of the latest available reports, with original publisher links. Popularity ranking will be shown only when reader engagement data is available.</p>}
         </header>
 
+        {isPublicPreview && <div className="mb-5 flex flex-wrap items-center gap-2" aria-label="Choose news language"><span className="mr-2 text-xs font-semibold text-[#625f59]">Edition language</span><button type="button" onClick={() => setPublicLanguage("en")} aria-pressed={publicLanguage === "en"} className={`min-h-10 border px-4 text-xs font-semibold ${publicLanguage === "en" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>English</button><button type="button" onClick={() => setPublicLanguage("hi")} aria-pressed={publicLanguage === "hi"} className={`min-h-10 border px-4 text-xs font-semibold ${publicLanguage === "hi" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>हिन्दी</button></div>}
         {isPublicPreview && <div className="mb-6 flex flex-col gap-2 border border-[#d8d4cc] bg-[#eeece6] p-4 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm text-[#55534f]">You are exploring the public edition. Sign in when you want a personalised feed, saved stories or learning progress.</p><Link href="/login" className="shrink-0 text-sm font-bold text-[#a3292e] underline underline-offset-4">Create free account ↗</Link></div>}
         <nav aria-label="News sections" className="mb-7 flex flex-wrap gap-2 text-xs">
           <Link href="/trending" className={`border px-4 py-2.5 ${mode === "trending" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>Top Stories</Link>
@@ -229,6 +231,24 @@ export default function NewsSection({ mode }: { mode: "trending" | "newspaper" }
             </div>
           )}
       </div>
+
+      {showFutureFeatures && <section id="experiences" className="border-t border-[#d8d4cc] bg-[#eeece6]">
+        <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-14">
+          <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a3292e]">Beyond the news desk</p>
+          <h2 className="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">More ways to understand the world.</h2>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-[#77736d]">These are planned WorldBrief experiences. They will appear here as each one becomes ready; they are not presented as live features yet.</p>
+          <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              ["BriefCast","Daily audio briefings · one presenter or a two-host format"],
+              ["Student Hub","Campus Brief, scholarships, education and student news"],
+              ["ExamPrep","Country-specific exams, verified PYQs and current-affairs practice"],
+              ["StoryLens","Background, evidence, timelines and multiple perspectives"],
+              ["News Quiz","Current-affairs questions with explanations and sources"],
+              ["Your WorldBrief","Personalised country, language and topic-based editions"],
+            ].map(([name,description]) => <article key={name} className="border border-[#d8d4cc] bg-[#f7f5f0] p-5"><h3 className="font-serif text-2xl">{name}</h3><p className="mt-2 text-sm leading-6 text-[#77736d]">{description}</p><span className="mt-4 inline-block text-[9px] font-bold uppercase tracking-[.15em] text-[#a3292e]">Planned experience</span></article>)}
+          </div>
+        </div>
+      </section>}
       <footer className="border-t border-[#d8d4cc] px-5 py-7 text-center text-xs text-[#77736d]"><p>WorldBrief · The world is moving. Stay informed.</p><p className="mt-2">Headline metadata via <a href="https://www.gdeltproject.org/" target="_blank" rel="noreferrer" className="underline underline-offset-2">GDELT Project</a>. Original reporting and media remain with their respective publishers.</p></footer>
     </main>
   );
