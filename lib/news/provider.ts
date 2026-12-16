@@ -55,7 +55,7 @@ function classifyArticleCategory(title: string, url: string): string {
   const text = `${title} ${url}`.toLowerCase();
   const rules: Array<[string, RegExp]> = [
     ["Business", /market|stock|sensex|nifty|shares|earnings|company|business|economy|trade|inflation|bank|rupee|budget/],
-    ["Technology", /technology|tech|artificial intelligence|\\bai\\b|software|cyber|semiconductor|smartphone|internet|digital/],
+    ["Technology", /technology|tech|artificial intelligence|\bai\b|software|cyber|semiconductor|smartphone|internet|digital/],
     ["Sports", /cricket|football|tennis|hockey|olympic|sports|match|tournament|player|team/],
     ["Science", /science|research|scientist|space|nasa|isro|discovery|study|experiment/],
     ["Education", /education|school|college|university|exam|student|scholarship|admission/],
@@ -80,7 +80,7 @@ const getCachedGlobalHeadlines = unstable_cache(
       query: SEARCH_TERMS,
       mode: "artlist",
       format: "json",
-      maxrecords: "250",
+      maxrecords: "75",
       sort: "datedesc",
     });
     if (startDateTime && endDateTime) {
@@ -142,7 +142,7 @@ const getCachedGlobalHeadlines = unstable_cache(
       .filter((item): item is WorldBriefArticle => item !== null && item.title.length > 0);
   },
   ["worldbrief-gdelt-global-headlines-v2"],
-  { revalidate: 600 },
+  { revalidate: 900 },
 );
 
 export async function getGlobalHeadlines(language: NewsLanguage): Promise<WorldBriefArticle[]> {
