@@ -7,6 +7,7 @@ type PublicArticle = {
   title: string;
   url: string;
   publishedAt: string | null;
+  imageUrl: string | null;
   publisherName: string;
   category: string | null;
 };
@@ -75,6 +76,7 @@ export default function PublicNewsPreview() {
             {articles.map((article, index) => (
               <article key={article.id} className="flex min-w-0 gap-4 border-b border-[#d2cec6] py-5">
                 <span className="pt-1 font-serif text-sm text-[#a3292e]">{String(index + 1).padStart(2, "0")}</span>
+                {article.imageUrl && <img src={article.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-20 w-28 shrink-0 object-cover sm:h-24 sm:w-36" />}
                 <div className="min-w-0 flex-1">
                   <p className="text-[10px] font-bold uppercase tracking-[.13em] text-[#a3292e]">{article.publisherName} · {dateLabel(article.publishedAt)}</p>
                   <h3 className="mt-2 font-serif text-xl leading-snug tracking-tight">{article.title}</h3>
