@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { User } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { NAV_GROUPS } from "@/lib/site-sections";
 
 const personalItems = [
   { symbol: "◎", title: "My Profile", description: "Personal information", href: "/profile", ready: true },
@@ -132,14 +133,22 @@ export default function SiteHeader() {
           WorldBrief<span className="text-[#a3292e]">.</span>
         </Link>
 
-        <nav aria-label="Main navigation" className="hidden items-center gap-5 text-xs font-medium text-[#eeece6] lg:flex">
-          <Link href="/trending">News</Link>
+        <nav aria-label="Main navigation" className="hidden items-center gap-4 text-xs font-medium text-[#eeece6] lg:flex">
+          <Link href="/trending">Top Stories</Link>
+          <Link href="/india">India</Link>
+          <Link href="/world">World</Link>
+          <Link href="/business">Business</Link>
+          <Link href="/technology">Technology</Link>
           <Link href="/newspaper">Newspaper</Link>
-          <Link href="/#experiences">BriefCast</Link>
-          <Link href="/#experiences">Student Hub</Link>
-          <Link href="/#experiences">ExamPrep</Link>
-          <Link href="/#experiences">StoryLens</Link>
-          <Link href="/#about">About</Link>
+          <Link href="/briefcast">BriefCast</Link>
+          <Link href="/student-hub">Student Hub</Link>
+          <Link href="/storylens">StoryLens</Link>
+          <details className="relative">
+            <summary className="cursor-pointer list-none rounded-full border border-white/20 px-3 py-2 hover:bg-white/10">Explore all ↓</summary>
+            <div className="absolute right-0 top-11 z-50 grid w-[min(90vw,720px)] grid-cols-2 gap-5 rounded-2xl border border-[#d8d4cc] bg-[#f7f5f0] p-5 text-[#171717] shadow-2xl">
+              {NAV_GROUPS.map(group => <section key={group.title}><h2 className="mb-2 text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{group.title}</h2><div className="grid gap-1">{group.items.map(([label,href]) => <Link key={href} href={href} className="rounded-lg px-2 py-2 text-xs hover:bg-[#eeece6]">{label} ↗</Link>)}</div></section>)}
+            </div>
+          </details>
         </nav>
 
         {loading ? (
@@ -182,12 +191,7 @@ export default function SiteHeader() {
         )}
       </div>
       <nav aria-label="Mobile navigation" className="flex gap-5 overflow-x-auto border-t border-white/10 px-5 py-3 text-xs font-medium text-[#eeece6] lg:hidden">
-        <Link className="shrink-0" href="/trending">News</Link>
-        <Link className="shrink-0" href="/newspaper">Newspaper</Link>
-        <Link className="shrink-0" href="/#experiences">BriefCast</Link>
-        <Link className="shrink-0" href="/#experiences">Student Hub</Link>
-        <Link className="shrink-0" href="/#experiences">ExamPrep</Link>
-        <Link className="shrink-0" href="/#experiences">StoryLens</Link>
+        {NAV_GROUPS.flatMap(group => group.items).map(([label,href]) => <Link key={href} className="shrink-0" href={href}>{label}</Link>)}
       </nav>
 
       <style jsx global>{`
