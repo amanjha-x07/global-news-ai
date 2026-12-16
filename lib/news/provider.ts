@@ -46,7 +46,7 @@ function classifyArticleCategory(title: string, url: string): string {
     ["Sports", /cricket|football|tennis|hockey|olympic|sports|match|tournament|player|team/],
     ["Science", /science|research|scientist|space| nasa|isro|discovery|study|experiment/],
     ["Education", /education|school|college|university|exam|student|scholarship|admission/],
-    ["Health", /health|medical|hospital|doctor|disease|medicine|WHO|wellness/],
+    ["Health", /health|medical|hospital|doctor|disease|medicine|who|wellness/],
     ["Environment", /climate|environment|weather|pollution|forest|wildlife|earthquake|flood/],
     ["Entertainment", /film|movie|actor|actress|music|celebrity|television|OTT/],
     ["Politics", /election|parliament|minister|government|prime minister|president|political|policy|court|supreme court/],
