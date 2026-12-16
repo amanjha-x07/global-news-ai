@@ -40,7 +40,8 @@ export async function GET(request: NextRequest) {
 
     // Fetch live and archived editions concurrently so a slow upstream provider
     // does not delay the database fallback unnecessarily.
-    const livePromise = (range
+    const isCurrentEdition = Boolean(range && Date.now() >= Date.parse(range.start) && Date.now() < Date.parse(range.end));
+    const livePromise = (range && !isCurrentEdition
       ? getGlobalHeadlinesForRange(language, range.start, range.end)
       : getGlobalHeadlines(language)
     ).then(
@@ -56,7 +57,7 @@ export async function GET(request: NextRequest) {
 
     // PIB is an official Government of India source with an explicit reuse policy.
     // Use it only as a live fallback; it is not a substitute for global publisher coverage.
-    const pibPromise = !range
+    const pibPromise = (!range || isCurrentEdition)
       ? getPibHeadlines(language).then(
           (articles) => ({ articles, error: null as unknown }),
           (error: unknown) => ({ articles: [] as WorldBriefArticle[], error }),
