@@ -170,7 +170,7 @@ export async function POST(request: NextRequest) {
           image_url: null,
           country_code: null,
           language_code: article.languageCode,
-          category: null,
+          category: article.category,
           published_at: validDate(article.publishedAt),
           fetched_at: new Date().toISOString(),
           content_license: "metadata_only",
