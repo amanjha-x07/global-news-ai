@@ -141,7 +141,7 @@ export default function SiteHeader() {
           WorldBrief<span className="text-[#a3292e]">.</span>
         </Link>
 
-        <nav aria-label="Main navigation" className="hidden items-center gap-4 text-xs font-medium text-[#eeece6] lg:flex">
+        <nav aria-label="Main navigation" className="hidden items-center gap-6 text-sm font-semibold text-[#eeece6] lg:flex">
           <Link href="/trending">Top Stories</Link>
           <Link href="/india">India</Link>
           <Link href="/world">World</Link>
@@ -152,9 +152,9 @@ export default function SiteHeader() {
           <Link href="/student-hub">Student Hub</Link>
           <Link href="/storylens">StoryLens</Link>
           <details className="relative">
-            <summary className="cursor-pointer list-none rounded-full border border-white/20 px-3 py-2 hover:bg-white/10">Explore all ↓</summary>
+            <summary className="cursor-pointer list-none rounded-full border border-white/25 px-4 py-3 text-sm font-semibold hover:bg-white/10">Explore all ↓</summary>
             <div className="absolute right-0 top-11 z-50 grid w-[min(90vw,720px)] grid-cols-2 gap-5 rounded-2xl border border-[#d8d4cc] bg-[#f7f5f0] p-5 text-[#171717] shadow-2xl">
-              {NAV_GROUPS.map(group => <section key={group.title}><h2 className="mb-2 text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{group.title}</h2><div className="grid gap-1">{group.items.map(([label,href]) => <Link key={href} href={href} className="rounded-lg px-2 py-2 text-xs hover:bg-[#eeece6]">{label} ↗</Link>)}</div></section>)}
+              {NAV_GROUPS.map(group => <section key={group.title}><h2 className="mb-2 text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{group.title}</h2><div className="grid gap-1">{group.items.map(([label,href]) => <Link key={href} href={href} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-[#eeece6]">{label} ↗</Link>)}</div></section>)}
             </div>
           </details>
         </nav>
@@ -198,11 +198,83 @@ export default function SiteHeader() {
           </Link>
         )}
       </div>
-      <nav aria-label="Mobile navigation" className="flex gap-5 overflow-x-auto border-t border-white/10 px-5 py-3 text-xs font-medium text-[#eeece6] lg:hidden">
-        {NAV_GROUPS.flatMap(group => group.items).map(([label,href]) => <Link key={href} className="shrink-0" href={href}>{label}</Link>)}
-      </nav>
+      <div className="mobile-navigation lg:hidden">
+        <nav aria-label="Quick navigation" className="mobile-quick-links">
+          <Link href="/trending">Top Stories</Link>
+          <Link href="/india">India</Link>
+          <Link href="/world">World</Link>
+          <Link href="/business">Business</Link>
+          <Link href="/technology">Technology</Link>
+          <Link href="/newspaper">Newspaper</Link>
+        </nav>
+        <details className="mobile-explore">
+          <summary aria-label="Open main menu"><span aria-hidden="true">☰</span> Menu <span aria-hidden="true">⌄</span></summary>
+          <div className="mobile-menu-panel">
+            {NAV_GROUPS.map(group => (
+              <section key={group.title}>
+                <h2>{group.title}</h2>
+                <div className="mobile-menu-items">
+                  {group.items.map(([label, href]) => (
+                    <Link key={href} href={href}>{label}<span aria-hidden="true">↗</span></Link>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        </details>
+      </div>
 
       <style jsx global>{`
+        .mobile-navigation {
+          display: flex; align-items: center; gap: 12px; position: relative;
+          border-top: 1px solid rgba(255,255,255,.10); padding: 10px 16px;
+        }
+        .mobile-quick-links {
+          display: flex; align-items: center; gap: 10px; min-width: 0;
+          overflow-x: auto; scrollbar-width: none; flex: 1;
+        }
+        .mobile-quick-links::-webkit-scrollbar { display: none; }
+        .mobile-quick-links a {
+          flex: 0 0 auto; padding: 9px 13px; border: 1px solid rgba(255,255,255,.16);
+          border-radius: 999px; color: #eeece6; font-size: 13px; font-weight: 600;
+          white-space: nowrap;
+        }
+        .mobile-quick-links a:hover { background: rgba(255,255,255,.10); }
+        .mobile-explore { position: relative; flex: 0 0 auto; }
+        .mobile-explore > summary {
+          display: flex; align-items: center; gap: 7px; cursor: pointer;
+          list-style: none; white-space: nowrap; border-radius: 999px;
+          padding: 10px 14px; background: #a3292e; color: white;
+          font-size: 14px; font-weight: 750;
+        }
+        .mobile-explore > summary::-webkit-details-marker { display: none; }
+        .mobile-menu-panel {
+          position: absolute; top: calc(100% + 10px); right: -4px; z-index: 60;
+          display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
+          width: min(92vw, 520px); max-height: 72vh; overflow-y: auto;
+          padding: 18px; border: 1px solid #d8d4cc; border-radius: 18px;
+          background: #f7f5f0; color: #171717;
+          box-shadow: 0 22px 60px rgba(0,0,0,.48);
+        }
+        .mobile-menu-panel h2 {
+          margin: 0 0 9px; color: #a3292e; font-size: 11px;
+          font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+        }
+        .mobile-menu-items { display: grid; gap: 5px; }
+        .mobile-menu-items a {
+          display: flex; align-items: center; justify-content: space-between;
+          gap: 8px; padding: 11px 10px; border-radius: 10px;
+          color: #171717; font-size: 14px; font-weight: 550;
+        }
+        .mobile-menu-items a:hover { background: #eeece6; }
+        .mobile-menu-items a span { color: #a3292e; }
+        @media (max-width: 380px) {
+          .mobile-navigation { gap: 7px; padding-inline: 10px; }
+          .mobile-quick-links { gap: 7px; }
+          .mobile-quick-links a { padding: 8px 10px; font-size: 12px; }
+          .mobile-explore > summary { padding: 9px 11px; font-size: 13px; }
+          .mobile-menu-panel { grid-template-columns: 1fr; width: min(94vw, 360px); }
+        }
         .account-menu { position: relative; }
         .avatar-trigger {
           display: flex; align-items: center; gap: 9px; padding: 4px;
