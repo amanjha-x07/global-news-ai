@@ -28,7 +28,7 @@ function safeHttpUrl(value: unknown): string | null {
 }
 
 function toGdeltDateTime(value: string): string {
-  return new Date(value).toISOString().replace(/[-:]/g, "").replace(/\\.\\d{3}Z$/, "");
+  return new Date(value).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "");
 }
 
 function parseGdeltDate(value: string | undefined): string | null {
