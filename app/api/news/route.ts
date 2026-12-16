@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { getGlobalHeadlines, getGlobalHeadlinesForRange } from "@/lib/news/provider";
 import { getArchivedHeadlines } from "@/lib/news/archive";
+import type { WorldBriefArticle } from "@/lib/news/types";
 
 function getRequestedDateRange(request: NextRequest): { start: string; end: string } | null {
   const date = request.nextUrl.searchParams.get("date");
@@ -51,7 +52,7 @@ export async function GET(request: NextRequest) {
     const liveArticles = range
       ? await getGlobalHeadlinesForRange(language, range.start, range.end)
       : await getGlobalHeadlines(language);
-    let archivedArticles = [];
+    let archivedArticles: WorldBriefArticle[] = [];
     if (range && supabaseUrl && publishableKey) {
       try {
         archivedArticles = await getArchivedHeadlines(
