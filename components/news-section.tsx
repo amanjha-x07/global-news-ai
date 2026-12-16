@@ -53,6 +53,7 @@ export default function NewsSection({ mode, showFutureFeatures = false }: { mode
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [editionDate, setEditionDate] = useState("");
+  const [lastUpdated, setLastUpdated] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -91,8 +92,25 @@ export default function NewsSection({ mode, showFutureFeatures = false }: { mode
     if (!profile) return;
     const preferredLanguage = isPublicPreview ? publicLanguage : profile.preferred_language;
     let active = true;
+    const cacheKey = `worldbrief:news:${mode}:${preferredLanguage}:${mode === "newspaper" ? selectedDate : "latest"}`;
+    let hasCachedEdition = false;
+    try {
+      const cached = window.localStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached) as { articles?: Article[]; savedAt?: string };
+        if (Array.isArray(parsed.articles) && parsed.articles.length > 0) {
+          hasCachedEdition = true;
+          setArticles(parsed.articles);
+          setLastUpdated(parsed.savedAt || null);
+          setLoading(false);
+        }
+      }
+    } catch {
+      // Ignore an unavailable or invalid local cache and load from the server.
+    }
+
     async function loadArticles() {
-      setLoading(true);
+      if (!hasCachedEdition) setLoading(true);
       setError("");
       try {
         const supabase = getSupabaseBrowserClient();
@@ -123,21 +141,33 @@ export default function NewsSection({ mode, showFutureFeatures = false }: { mode
           publishers: { name: item.publisherName || "Original publisher", website_url: item.publisherUrl || "" },
         }));
         if (!active) return;
-        setArticles(rows);
+        if (rows.length > 0) {
+          setArticles(rows);
+          const savedAt = typeof payload.fetchedAt === "string" ? payload.fetchedAt : new Date().toISOString();
+          setLastUpdated(savedAt);
+          try { window.localStorage.setItem(cacheKey, JSON.stringify({ articles: rows, savedAt })); } catch { /* Storage may be full or disabled. */ }
+          hasCachedEdition = true;
+        }
         setEditionDate(selectedDate);
         if (rows.length === 0) setError(mode === "newspaper"
           ? "No stories were found for this date. Try another date within the available archive."
-          : "No live stories were returned just now. Please refresh in a little while.");
+          : "No new reports were returned. Showing the latest saved edition when available.");
       } catch (cause) {
         if (!active) return;
-        setError(cause instanceof Error ? cause.message : "News is temporarily unavailable.");
-        setArticles([]);
+        const message = cause instanceof Error ? cause.message : "News is temporarily unavailable.";
+        if (hasCachedEdition) {
+          setError("Updates are temporarily delayed. Showing your last saved headlines.");
+        } else {
+          setError(message);
+          setArticles([]);
+        }
       } finally {
         if (active) setLoading(false);
       }
     }
     void loadArticles();
-    return () => { active = false; };
+    const refreshInterval = window.setInterval(() => { void loadArticles(); }, 5 * 60 * 1000);
+    return () => { active = false; window.clearInterval(refreshInterval); };
   }, [profile, mode, selectedDate, isPublicPreview, publicLanguage]);
 
   const grouped = useMemo(() => articles.filter(article => article.id !== articles[0]?.id).reduce<Record<string, Article[]>>((groups, article) => {
@@ -174,6 +204,10 @@ export default function NewsSection({ mode, showFutureFeatures = false }: { mode
 
         {isPublicPreview && <div className="mb-5 flex flex-wrap items-center gap-2" aria-label="Choose news language"><span className="mr-2 text-xs font-semibold text-[#625f59]">Edition language</span><button type="button" onClick={() => setPublicLanguage("en")} aria-pressed={publicLanguage === "en"} className={`min-h-10 border px-4 text-xs font-semibold ${publicLanguage === "en" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>English</button><button type="button" onClick={() => setPublicLanguage("hi")} aria-pressed={publicLanguage === "hi"} className={`min-h-10 border px-4 text-xs font-semibold ${publicLanguage === "hi" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>हिन्दी</button></div>}
         {isPublicPreview && <div className="mb-6 flex flex-col gap-2 border border-[#d8d4cc] bg-[#eeece6] p-4 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm text-[#55534f]">You are exploring the public edition. Sign in when you want a personalised feed, saved stories or learning progress.</p><Link href="/login" className="shrink-0 text-sm font-bold text-[#a3292e] underline underline-offset-4">Create free account ↗</Link></div>}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#77736d]">
+          <span>{lastUpdated ? `Last edition checked: ${formatDate(lastUpdated, language)}` : "Checking for the latest available reports…"}</span>
+          <span>News desk refreshes every 5 minutes</span>
+        </div>
         <nav aria-label="News sections" className="mb-7 flex flex-wrap gap-2 text-xs">
           <Link href="/trending" className={`border px-4 py-2.5 ${mode === "trending" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>Top Stories</Link>
           <Link href="/newspaper" className={`border px-4 py-2.5 ${mode === "newspaper" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>Newspaper & Archive</Link>
