@@ -108,20 +108,29 @@ The architecture will be designed to support caching, rate limits, background pr
 
 ## 🚧 Current development status
 
-**Status: Early foundation / scaffold**
+**Status: Early public MVP — active development**
 
-The repository currently contains the initial web application scaffold and a product-preview homepage.
+The repository currently includes these implemented foundations:
 
-The following are **planned, not yet confirmed as implemented**:
+- Public news desk and daily-edition pages.
+- GDELT Project article-metadata provider for English and Hindi editions, with source links and attribution.
+- Server-side caching, client-side last-successful-headline cache and periodic refresh attempts.
+- Supabase email/Google authentication, onboarding, profile, interests, language and country preferences.
+- Supabase row-level security for profiles, publisher/article metadata and user-owned saved-article records.
+- Protected server-side ingestion endpoint and a daily Vercel Cron schedule for metadata archiving.
 
-- Live news ingestion
-- User registration and login
-- Country, language and interest preferences
-- AI summaries, translation and explainers
-- Production database and security policies
-- Live deployment and high-concurrency capacity
+**Important operating limits:** GDELT can rate-limit requests; cached headlines may remain visible while updates are delayed. The daily archive depends on the scheduled ingestion succeeding. The latest deployment and code checks do not prove every live provider request or Cron execution has succeeded.
 
-We will update this section as features are implemented and tested. A feature will not be described as complete until it works and has been verified.
+The following are **not yet implemented as complete user-facing features**:
+
+- AI-generated StoryLens explanations, evidence comparison and fact-check workflows.
+- BriefCast studio-quality generated audio and two-host briefings (the browser can only provide basic device-dependent speech playback if separately implemented).
+- Student Hub learning dashboard, current-affairs quiz and progress tracking.
+- ExamPrep catalogue, verified official PYQs, mock tests and analytics.
+- Push notifications, complete saved-article and reading-history screens, publisher follows and production search.
+- Full translation and live news coverage in every language/country shown in preference settings.
+
+A feature will not be described as complete until its user flow, backend integration and production behavior have been tested. No zero-bug, unlimited-traffic or universal-coverage guarantee is implied.
 
 ## 💻 Run locally
 
