@@ -1,8 +1,10 @@
 import type { NewsLanguage, WorldBriefArticle } from "./types";
 
+// Official PIB RSS directory: English uses Regid=1; Hindi uses Regid=3.
+// This is a limited government-press-release fallback, not global coverage.
 const FEEDS: Record<NewsLanguage, string> = {
   en: "https://www.pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=1",
-  hi: "https://www.pib.gov.in/RssMain.aspx?ModId=6&Lang=2&Regid=1",
+  hi: "https://www.pib.gov.in/RssMain.aspx?ModId=6&Lang=2&Regid=3",
 };
 
 function decodeXml(value: string): string {
@@ -23,6 +25,15 @@ function tagValue(xml: string, tag: string): string {
   return match ? decodeXml(match[1]).replace(/<[^>]+>/g, "").trim() : "";
 }
 
+function linkValue(xml: string): string {
+  const atomLink = /<(?:[\w.-]+:)?link\b([^>]*)\/?\s*>/i.exec(xml);
+  if (atomLink) {
+    const href = /\bhref\s*=\s*["']([^"']+)["']/i.exec(atomLink[1])?.[1];
+    if (href) return decodeXml(href);
+  }
+  return tagValue(xml, "link");
+}
+
 function safeUrl(value: string): string | null {
   try {
     const parsed = new URL(value);
@@ -32,23 +43,30 @@ function safeUrl(value: string): string | null {
   }
 }
 
-/** Government of India's Press Information Bureau feed; only official releases. */
 export async function getPibHeadlines(language: NewsLanguage): Promise<WorldBriefArticle[]> {
   const response = await fetch(FEEDS[language], {
-    headers: { Accept: "application/rss+xml, application/xml, text/xml" },
+    headers: {
+      Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, */*",
+      "User-Agent": "WorldBrief/1.0",
+    },
     cache: "no-store",
-    signal: AbortSignal.timeout(9000),
+    signal: AbortSignal.timeout(7000),
   });
   if (!response.ok) throw new Error("PIB_FEED_UPSTREAM_ERROR");
   const xml = await response.text();
-  if (!/<(?:rss|feed)\b/i.test(xml)) throw new Error("PIB_FEED_INVALID_RESPONSE");
+  if (!/<(?:[\w.-]+:)?(?:rss|feed)\b/i.test(xml)) throw new Error("PIB_FEED_INVALID_RESPONSE");
 
-  const items = xml.match(/<item\b[^>]*>[\s\S]*?<\/item>/gi) ?? [];
+  // Support both RSS 2.0 <item> and Atom <entry> feed formats.
+  const items = [
+    ...(xml.match(/<(?:[\w.-]+:)?item\b[^>]*>[\s\S]*?<\/(?:[\w.-]+:)?item\s*>/gi) ?? []),
+    ...(xml.match(/<(?:[\w.-]+:)?entry\b[^>]*>[\s\S]*?<\/(?:[\w.-]+:)?entry\s*>/gi) ?? []),
+  ];
+
   const articles = items.map((item): WorldBriefArticle | null => {
     const title = tagValue(item, "title");
-    const url = safeUrl(tagValue(item, "link"));
+    const url = safeUrl(linkValue(item));
     if (!title || !url) return null;
-    const dateText = tagValue(item, "pubDate");
+    const dateText = tagValue(item, "pubDate") || tagValue(item, "published") || tagValue(item, "updated");
     const date = dateText ? new Date(dateText) : null;
     return {
       id: url,
