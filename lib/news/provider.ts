@@ -87,19 +87,14 @@ const getCachedGlobalHeadlines = unstable_cache(
     } else {
       params.set("timespan", "1d");
     }
-    let response: Response;
-    for (let attempt = 0; ; attempt += 1) {
-      response = await fetch(`${GDELT_DOC_API}?${params.toString()}`, {
-        method: "GET",
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-        // GDELT can take longer than 15 seconds during busy periods.
-        signal: AbortSignal.timeout(30000),
-      });
-      if (response.status !== 429 || attempt >= 1) break;
-      // GDELT asks clients to leave at least five seconds between requests.
-      await new Promise((resolve) => setTimeout(resolve, 5500));
-    }
+    const response = await fetch(`${GDELT_DOC_API}?${params.toString()}`, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      // Fail quickly so the news desk can fall back to saved headlines instead of
+      // leaving readers staring at a spinner during an upstream rate limit.
+      signal: AbortSignal.timeout(12000),
+    });
 
     if (!response.ok) {
       if (response.status === 429) throw new Error("NEWS_PROVIDER_RATE_LIMIT");
