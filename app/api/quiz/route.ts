@@ -23,7 +23,7 @@ const ALLOWED_TOPICS = [
 ];
 
 function cleanJson(value: string) {
-  return value.trim().replace(/^```(?:json)?s*/i, "").replace(/s*```$/, "");
+  return value.trim().replace(/^```(?:json)?\\s*/i, "").replace(/\\s*```$/, "");
 }
 
 function validateQuestions(value: unknown, articles: WorldBriefArticle[]) {
