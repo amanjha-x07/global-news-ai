@@ -44,7 +44,18 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
   );
 }
 
-export default function NewsSection({ mode, showFutureFeatures = false }: { mode: "trending" | "newspaper"; showFutureFeatures?: boolean }) {
+const CATEGORY_ALIASES: Record<string, string[]> = {
+  india: ["india"],
+  world: ["world"],
+  business: ["business"],
+  technology: ["technology"],
+  science: ["science"],
+  sports: ["sports"],
+  education: ["education"],
+  entertainment: ["entertainment"],
+};
+
+export default function NewsSection({ mode, showFutureFeatures = false, category }: { mode: "trending" | "newspaper"; showFutureFeatures?: boolean; category?: string }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [publicLanguage, setPublicLanguage] = useState<"en" | "hi">("en");
   const [isPublicPreview, setIsPublicPreview] = useState(false);
@@ -183,9 +194,17 @@ export default function NewsSection({ mode, showFutureFeatures = false }: { mode
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   })();
-  const lead = articles[0];
-  const sideStories = articles.slice(1, 6);
-  const moreStories = articles.slice(6);
+  const categoryKey = category ? (CATEGORY_ALIASES[category] || [category]).map(value => value.toLowerCase()) : null;
+  const visibleArticles = categoryKey
+    ? articles.filter(article => categoryKey.includes((article.category || "").toLowerCase()))
+    : articles;
+  const lead = visibleArticles[0];
+  const sideStories = visibleArticles.slice(1, 6);
+  const moreStories = visibleArticles.slice(6);
+  const pageTitle = category ? ({
+    india: "India", world: "World", business: "Business & Economy", technology: "Technology & AI",
+    science: "Science & Research", sports: "Sports", education: "Education", entertainment: "Entertainment & Culture",
+  } as Record<string, string>)[category] || category : mode === "trending" ? "Top Stories" : "The Daily Edition";
   const language = isPublicPreview ? publicLanguage : profile?.preferred_language || "en";
 
   return (
@@ -196,7 +215,7 @@ export default function NewsSection({ mode, showFutureFeatures = false }: { mode
           <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#a3292e]">WorldBrief · {mode === "trending" ? (isPublicPreview ? "Open news desk" : "TOP STORIES") : "Daily edition"}</p>
           <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="font-serif text-5xl tracking-[-.05em] sm:text-6xl">{mode === "trending" ? (isPublicPreview ? "Top Stories" : "Top Stories") : "The Daily Edition"}</h1>
+              <h1 className="font-serif text-5xl tracking-[-.05em] sm:text-6xl">{pageTitle}</h1>
               <p className="mt-2 text-sm text-[#77736d]">{isPublicPreview ? "Open edition · " : "The latest available reports · "}{language === "hi" ? "हिन्दी" : "English"} · Updated from available publisher metadata</p>
             </div>
             {mode === "newspaper" && <label className="grid gap-2 text-xs font-semibold text-[#55534f]">Choose edition date<input aria-label="Choose newspaper date" type="date" value={selectedDate} max={today} onChange={event => setSelectedDate(event.target.value)} className="min-h-11 border border-[#c9c4bb] bg-white px-3 text-sm text-[#171717]" /></label>}
@@ -220,7 +239,7 @@ export default function NewsSection({ mode, showFutureFeatures = false }: { mode
         {error && lead && <p role="status" className="mb-5 border border-[#dedbd4] bg-[#eeece6] px-4 py-3 text-xs text-[#625f59]">{error}</p>}
         {loading ? <p className="py-16 text-center text-sm text-[#77736d]">Loading the news desk…</p> :
           error && !lead ? <div role="alert" className="border border-[#d8b8b8] bg-[#f7e9e8] p-5 text-sm text-[#842126]">{error}</div> :
-          !lead ? <div className="border-y border-[#d8d4cc] py-16 text-center"><p className="font-serif text-3xl">No edition available yet.</p><p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[#77736d]">No reports are available in this language{mode === "newspaper" ? ` for ${editionDate}` : ""}. Try another date or language.</p><Link href="/language-region" className="mt-6 inline-flex border-b border-[#a3292e] pb-1 text-sm font-semibold text-[#a3292e]">Review language & region ↗</Link></div> :
+          !lead ? <div className="border-y border-[#d8d4cc] py-16 text-center"><p className="font-serif text-3xl">{category ? `No ${pageTitle} stories found yet.` : "No edition available yet."}</p><p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[#77736d]">{category ? "The current news feed has no headlines classified in this section yet. Try Top Stories for all available reports." : `No reports are available in this language${mode === "newspaper" ? ` for ${editionDate}` : ""}. Try another date or language.`}</p><Link href="/language-region" className="mt-6 inline-flex border-b border-[#a3292e] pb-1 text-sm font-semibold text-[#a3292e]">Review language & region ↗</Link></div> :
           mode === "trending" ? (
             <div className="space-y-10">
               <section className="grid gap-6 border-b border-[#d8d4cc] pb-8 lg:grid-cols-[minmax(0,1.65fr)_minmax(280px,.85fr)]">
@@ -239,7 +258,7 @@ export default function NewsSection({ mode, showFutureFeatures = false }: { mode
               </section>
 
               <section>
-                <div className="mb-5 flex items-end justify-between border-b-2 border-[#171717] pb-2"><h2 className="font-serif text-3xl">More stories</h2><span className="text-[10px] uppercase tracking-[.14em] text-[#77736d]">{articles.length} reports</span></div>
+                <div className="mb-5 flex items-end justify-between border-b-2 border-[#171717] pb-2"><h2 className="font-serif text-3xl">More stories</h2><span className="text-[10px] uppercase tracking-[.14em] text-[#77736d]">{visibleArticles.length} reports</span></div>
                 <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
                   {moreStories.map(article => <article key={article.id} className="min-w-0">
                     <a href={article.canonical_url} target="_blank" rel="noreferrer" className="group block">
