@@ -68,6 +68,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
   const [error, setError] = useState("");
   const [editionDate, setEditionDate] = useState("");
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
+  const [openedStory, setOpenedStory] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -235,6 +236,8 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
           <Link href="/trending" className={`border px-4 py-2.5 ${mode === "trending" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>Top Stories</Link>
           <Link href="/newspaper" className={`border px-4 py-2.5 ${mode === "newspaper" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>Newspaper & Archive</Link>
         </nav>
+        {openedStory && <div role="status" aria-live="polite" className="mb-6 flex flex-col gap-2 border-l-4 border-[#a3292e] bg-[#f7e9e8] px-4 py-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-[9px] font-bold uppercase tracking-[.16em] text-[#a3292e]">You selected this report</p><p className="mt-1 text-sm font-semibold text-[#171717]">{openedStory}</p><p className="mt-1 text-xs text-[#625f59]">The original publisher is opening in a new tab.</p></div><button type="button" onClick={() => setOpenedStory("")} className="self-start text-xs font-semibold text-[#a3292e] underline underline-offset-2">Dismiss</button></div>}
+
 
 
         {error && lead && <p role="status" className="mb-5 border border-[#dedbd4] bg-[#eeece6] px-4 py-3 text-xs text-[#625f59]">{error}</p>}
@@ -245,7 +248,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
             <div className="space-y-10">
               <section className="space-y-7 border-b border-[#d8d4cc] pb-8">
                 <article className="min-w-0 w-full">
-                  <a href={lead.canonical_url} target="_blank" rel="noopener noreferrer" className="group block min-w-0">
+                  <a href={lead.canonical_url} target="_blank" rel="noopener noreferrer" onClick={() => setOpenedStory(`${publisherName(lead)} — ${lead.title}`)} className="group block min-w-0">
                     <NewsImage article={lead} className="aspect-[16/9] max-h-[560px]" />
                     <p className="mt-4 text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{lead.category || "Top Story"} · {publisherName(lead)}</p>
                     <h2 className="mt-2 w-full break-words font-serif text-3xl leading-tight tracking-[-.025em] group-hover:text-[#8f252a] sm:text-4xl [overflow-wrap:anywhere]">{lead.title}</h2>
@@ -255,7 +258,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
                 {sideStories.length > 0 && <aside className="w-full border-t-4 border-[#a3292e] bg-[#eeece6] px-4 py-4 sm:px-5">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="font-serif text-2xl">Latest updates</h2><span className="text-[9px] font-bold uppercase tracking-[.15em] text-[#a3292e]">Live desk</span></div>
                   <div className="grid gap-x-6 sm:grid-cols-2">
-                    {sideStories.map((article, index) => <a key={article.id} href={article.canonical_url} target="_blank" rel="noopener noreferrer" className="grid min-w-0 grid-cols-[28px_minmax(0,1fr)] gap-3 border-b border-[#d5d1c9] py-3 last:border-0"><span className="font-serif text-sm text-[#a3292e]">{String(index + 1).padStart(2, "0")}</span><span className="min-w-0"><span className="block text-[9px] font-bold uppercase tracking-[.13em] text-[#77736d]">{article.category} · {publisherName(article)}</span><span className="mt-1 block break-words font-serif text-lg leading-snug hover:text-[#a3292e] [overflow-wrap:anywhere]">{article.title}</span><span className="mt-1 block text-[10px] text-[#8a857d]">{formatDate(article.published_at, language)}</span></span></a>)}
+                    {sideStories.map((article, index) => <a key={article.id} href={article.canonical_url} target="_blank" rel="noopener noreferrer" onClick={() => setOpenedStory(`${publisherName(article)} — ${article.title}`)} className="grid min-w-0 grid-cols-[28px_minmax(0,1fr)] gap-3 border-b border-[#d5d1c9] py-3 last:border-0"><span className="font-serif text-sm text-[#a3292e]">{String(index + 1).padStart(2, "0")}</span><span className="min-w-0"><span className="block text-[9px] font-bold uppercase tracking-[.13em] text-[#77736d]">{article.category} · {publisherName(article)}</span><span className="mt-1 block break-words font-serif text-lg leading-snug hover:text-[#a3292e] [overflow-wrap:anywhere]">{article.title}</span><span className="mt-1 block text-[10px] text-[#8a857d]">{formatDate(article.published_at, language)}</span></span></a>)}
                   </div>
                 </aside>}
               </section>
@@ -264,7 +267,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
                 <div className="mb-5 flex items-end justify-between border-b-2 border-[#171717] pb-2"><h2 className="font-serif text-3xl">More stories</h2><span className="text-[10px] uppercase tracking-[.14em] text-[#77736d]">{visibleArticles.length} reports</span></div>
                 <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
                   {moreStories.map(article => <article key={article.id} className="min-w-0">
-                    <a href={article.canonical_url} target="_blank" rel="noreferrer" className="group block">
+                    <a href={article.canonical_url} target="_blank" rel="noreferrer" onClick={() => setOpenedStory(`${publisherName(article)} — ${article.title}`)} className="group block">
                       <NewsImage article={article} className="aspect-[16/9]" />
                       <p className="mt-3 text-[9px] font-bold uppercase tracking-[.14em] text-[#a3292e]">{article.category} · {publisherName(article)}</p>
                       <h3 className="mt-2 break-words font-serif text-2xl leading-tight group-hover:text-[#8f252a] [overflow-wrap:anywhere]">{article.title}</h3>
@@ -278,7 +281,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
             <div className="space-y-10">
               <section className="border-b-2 border-[#171717] pb-8">
                 <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a3292e]">Front page · {editionDate}</p>
-                <a href={lead.canonical_url} target="_blank" rel="noreferrer" className="group mt-4 grid gap-5 lg:grid-cols-[1.2fr_.8fr]">
+                <a href={lead.canonical_url} target="_blank" rel="noreferrer" onClick={() => setOpenedStory(`${publisherName(lead)} — ${lead.title}`)} className="group mt-4 grid gap-5 lg:grid-cols-[1.2fr_.8fr]">
                   <NewsImage article={lead} className="aspect-[16/9]" />
                   <div className="flex flex-col justify-center"><p className="text-[10px] font-bold uppercase tracking-[.15em] text-[#a3292e]">{lead.category} · {publisherName(lead)}</p><h2 className="mt-3 font-serif text-3xl leading-tight tracking-[-.025em] group-hover:text-[#8f252a] sm:text-4xl">{lead.title}</h2><p className="mt-3 text-xs text-[#77736d]">{formatDate(lead.published_at, language)} · Read original report ↗</p></div>
                 </a>
@@ -286,7 +289,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
               {Object.entries(grouped).map(([category, rows]) => <section key={category}>
                 <div className="mb-4 flex items-end justify-between border-b-2 border-[#171717] pb-2"><h2 className="font-serif text-3xl">{category}</h2><span className="text-[10px] uppercase tracking-[.13em] text-[#a3292e]">{rows.length} stories</span></div>
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {rows.map(article => <article key={article.id} className="min-w-0"><a href={article.canonical_url} target="_blank" rel="noreferrer" className="group block"><NewsImage article={article} className="aspect-[16/9]" /><p className="mt-3 text-[9px] font-bold uppercase tracking-[.14em] text-[#a3292e]">{publisherName(article)} · {formatDate(article.published_at, language)}</p><h3 className="mt-2 break-words font-serif text-2xl leading-tight group-hover:text-[#8f252a] [overflow-wrap:anywhere]">{article.title}</h3></a></article>)}
+                  {rows.map(article => <article key={article.id} className="min-w-0"><a href={article.canonical_url} target="_blank" rel="noreferrer" onClick={() => setOpenedStory(`${publisherName(article)} — ${article.title}`)} className="group block"><NewsImage article={article} className="aspect-[16/9]" /><p className="mt-3 text-[9px] font-bold uppercase tracking-[.14em] text-[#a3292e]">{publisherName(article)} · {formatDate(article.published_at, language)}</p><h3 className="mt-2 break-words font-serif text-2xl leading-tight group-hover:text-[#8f252a] [overflow-wrap:anywhere]">{article.title}</h3></a></article>)}
                 </div>
               </section>)}
             </div>
