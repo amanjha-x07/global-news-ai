@@ -227,13 +227,17 @@ export default function SiteHeader() {
           </Link>
         )}
       </div>
-      <nav aria-label="WorldBrief features" className="feature-navigation hidden lg:flex">
-        {featureItems.map(([label, href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{label}<span aria-hidden="true">↗</span></Link>)}
-      </nav>
-      <div className="mobile-navigation lg:hidden">
-        <nav aria-label="WorldBrief features" className="mobile-quick-links">
-          {featureItems.map(([label, href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{label}</Link>)}
+      {user && !loading ? (
+        <nav aria-label="WorldBrief features" className="feature-navigation hidden lg:flex">
+          {featureItems.map(([label, href]) => <Link key={href} href={href}>{label}<span aria-hidden="true">↗</span></Link>)}
         </nav>
+      ) : null}
+      <div className="mobile-navigation lg:hidden">
+        {user && !loading ? (
+          <nav aria-label="WorldBrief features" className="mobile-quick-links">
+            {featureItems.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+          </nav>
+        ) : null}
         <details className="mobile-explore">
           <summary aria-label="Open WorldBrief main menu"><span className="menu-bars" aria-hidden="true">☰</span><span>Menu</span><span aria-hidden="true">⌄</span></summary>
           <div className="mobile-menu-panel">
@@ -254,9 +258,10 @@ export default function SiteHeader() {
 
       <style jsx global>{`
         .mobile-navigation {
-          display:flex; align-items:center; gap:10px; position:relative;
+          display:flex; align-items:center; justify-content:flex-end; gap:10px; position:relative;
           border-top:1px solid rgba(255,255,255,.10); padding:11px 16px;
         }
+        .mobile-quick-links { margin-right:auto; }
         .feature-navigation {
           align-items:center; gap:8px; overflow-x:auto; scrollbar-width:none;
           border-top:1px solid rgba(255,255,255,.10); padding:10px max(20px,calc((100vw - 1280px)/2));
