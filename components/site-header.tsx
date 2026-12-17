@@ -75,6 +75,8 @@ const accountItems = [
 export default function SiteHeader() {
   const [user, setUser] = useState<User | null>(null);
   const [profileName, setProfileName] = useState("");
+  const [countryCode, setCountryCode] = useState("IN");
+  const [preferredLanguage, setPreferredLanguage] = useState("en");
   const [loading, setLoading] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -94,14 +96,20 @@ export default function SiteHeader() {
       setUser(currentUser);
       if (!currentUser) {
         setProfileName("");
+        setCountryCode("IN");
+        setPreferredLanguage("en");
         return;
       }
       const { data } = await supabase
         .from("profiles")
-        .select("display_name")
+        .select("display_name, country_code, preferred_language")
         .eq("id", currentUser.id)
         .maybeSingle();
-      if (active) setProfileName(data?.display_name || "");
+      if (active) {
+        setProfileName(data?.display_name || "");
+        setCountryCode(typeof data?.country_code === "string" && /^[A-Za-z]{2}$/.test(data.country_code) ? data.country_code.toUpperCase() : "IN");
+        setPreferredLanguage(typeof data?.preferred_language === "string" ? data.preferred_language : "en");
+      }
     }
 
     void supabase.auth.getUser().then(({ data, error }) => {
@@ -152,6 +160,7 @@ export default function SiteHeader() {
     user?.email ||
     "My Account";
   const initial = displayName.trim().charAt(0).toUpperCase() || "U";
+  const selectedCountryName = new Intl.DisplayNames([preferredLanguage || "en"], { type: "region" }).of(countryCode) || "My Country";
 
   function renderMenuSection(title: string, items: typeof personalItems | typeof newsItems | typeof accountItems) {
     return (
@@ -193,14 +202,14 @@ export default function SiteHeader() {
 
         <nav aria-label="Main navigation" className="hidden items-center gap-5 text-sm font-semibold text-[#eeece6] lg:flex">
           <Link href="/trending">Top Stories</Link>
-          <Link href="/india">India</Link>
+          <Link href="/india">{selectedCountryName}</Link>
           <Link href="/world">World</Link>
           <Link href="/business">Business</Link>
           <Link href="/technology">Technology</Link>
           <details className="relative">
             <summary className="cursor-pointer list-none rounded-full border border-white/25 px-4 py-3 text-sm font-bold hover:border-white/50 hover:bg-white/10">Explore all <span aria-hidden="true">⌄</span></summary>
             <div className="desktop-menu-panel absolute right-0 top-12 z-50 grid w-[min(92vw,900px)] grid-cols-3 gap-x-7 gap-y-6 rounded-2xl border border-[#d8d4cc] bg-[#f7f5f0] p-7 text-[#171717] shadow-2xl">
-              {NAV_GROUPS.map(group => <section key={group.title}><h2 className="mb-3 border-b border-[#d8d4cc] pb-2 text-xs font-extrabold uppercase tracking-[.13em] text-[#a3292e]">{group.title}</h2><div className="grid gap-1">{group.items.map(([label,href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)} className="rounded-lg px-3 py-3 text-[14px] font-semibold leading-snug hover:bg-[#eeece6]">{label}<span className="float-right text-[#a3292e]">↗</span></Link>)}</div></section>)}
+              {NAV_GROUPS.map(group => <section key={group.title}><h2 className="mb-3 border-b border-[#d8d4cc] pb-2 text-xs font-extrabold uppercase tracking-[.13em] text-[#a3292e]">{group.title}</h2><div className="grid gap-1">{group.items.map(([label,href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)} className="rounded-lg px-3 py-3 text-[14px] font-semibold leading-snug hover:bg-[#eeece6]">{href === "/india" ? selectedCountryName : label}<span className="float-right text-[#a3292e]">↗</span></Link>)}</div></section>)}
             </div>
           </details>
         </nav>
@@ -247,7 +256,7 @@ export default function SiteHeader() {
       {user && !loading ? (
         <>
           <nav aria-label="News and editions" className="feature-navigation hidden lg:flex">
-            {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{label}<span aria-hidden="true">↗</span></Link>)}
+            {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{href === "/india" ? selectedCountryName : label}<span aria-hidden="true">↗</span></Link>)}
           </nav>
           <nav aria-label="WorldBrief features" className="feature-navigation hidden lg:flex">
             {featureItems.map(([label, href]) => <Link key={href} href={href}>{label}<span aria-hidden="true">↗</span></Link>)}
@@ -285,7 +294,7 @@ export default function SiteHeader() {
                 <summary><span>{group.title}</span><span className="group-count">{group.items.length} sections <b>＋</b></span></summary>
                 <div className="mobile-menu-items">
                   {group.items.map(([label, href]) => (
-                    <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{label}<span aria-hidden="true">↗</span></Link>
+                    <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{href === "/india" ? selectedCountryName : label}<span aria-hidden="true">↗</span></Link>
                   ))}
                 </div>
               </details>
