@@ -22,6 +22,49 @@ const newsItems = [
   { symbol: "⌖", title: "Followed Topics & Publishers", description: "Your favourite sources and topics" },
 ];
 
+const featureItems = [
+  ["BriefCast", "/briefcast"],
+  ["Quiz", "/daily-quiz"],
+  ["StoryLens", "/storylens"],
+  ["Evidence Desk", "/evidence-desk"],
+  ["Multiple Perspectives", "/multiple-perspectives"],
+  ["Timeline & Corrections", "/timeline"],
+  ["Campus Brief", "/campus-brief"],
+  ["Student Hub", "/student-hub"],
+  ["ExamPrep", "/examprep"],
+  ["Fact Check", "/fact-check"],
+  ["Newspaper Edition", "/newspaper-edition"],
+] as const;
+
+const publicNewsItems = [
+  ["Top Stories", "/trending"],
+  ["Live Updates", "/live"],
+  ["India", "/india"],
+  ["World", "/world"],
+  ["City & Local News", "/city-news"],
+  ["Business & Economy", "/business"],
+  ["Technology & AI", "/technology"],
+  ["Science & Research", "/science"],
+  ["Sports", "/sports"],
+  ["Education", "/education"],
+  ["Entertainment", "/entertainment"],
+  ["Search", "/search"],
+  ["Newspaper Edition", "/newspaper-edition"],
+  ["Daily News Archive", "/newspaper"],
+] as const;
+
+const protectedPaths = new Set<string>([
+  ...featureItems.map(([, href]) => href),
+  "/for-you",
+  "/my-region",
+  "/saved",
+  "/history",
+  "/notifications",
+  "/preferences",
+  "/language-region",
+  "/profile",
+]);
+
 const accountItems = [
   { symbol: "⬡", title: "Privacy & Security", description: "Manage your account privacy" },
   { symbol: "⚙", title: "Settings", description: "Manage your preferences" },
@@ -95,6 +138,13 @@ export default function SiteHeader() {
     if (!error) window.location.assign("/");
   }
 
+  function handleNavigation(event: React.MouseEvent<HTMLAnchorElement>, href: string) {
+    if (!user && protectedPaths.has(href)) {
+      event.preventDefault();
+      window.location.assign(`/login?next=${encodeURIComponent(href)}`);
+    }
+  }
+
   const displayName =
     profileName ||
     (typeof user?.user_metadata?.full_name === "string" && user.user_metadata.full_name) ||
@@ -150,7 +200,7 @@ export default function SiteHeader() {
           <details className="relative">
             <summary className="cursor-pointer list-none rounded-full border border-white/25 px-4 py-3 text-sm font-bold hover:border-white/50 hover:bg-white/10">Explore all <span aria-hidden="true">⌄</span></summary>
             <div className="desktop-menu-panel absolute right-0 top-12 z-50 grid w-[min(92vw,900px)] grid-cols-3 gap-x-7 gap-y-6 rounded-2xl border border-[#d8d4cc] bg-[#f7f5f0] p-7 text-[#171717] shadow-2xl">
-              {NAV_GROUPS.map(group => <section key={group.title}><h2 className="mb-3 border-b border-[#d8d4cc] pb-2 text-xs font-extrabold uppercase tracking-[.13em] text-[#a3292e]">{group.title}</h2><div className="grid gap-1">{group.items.map(([label,href]) => <Link key={href} href={href} className="rounded-lg px-3 py-3 text-[14px] font-semibold leading-snug hover:bg-[#eeece6]">{label}<span className="float-right text-[#a3292e]">↗</span></Link>)}</div></section>)}
+              {NAV_GROUPS.map(group => <section key={group.title}><h2 className="mb-3 border-b border-[#d8d4cc] pb-2 text-xs font-extrabold uppercase tracking-[.13em] text-[#a3292e]">{group.title}</h2><div className="grid gap-1">{group.items.map(([label,href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)} className="rounded-lg px-3 py-3 text-[14px] font-semibold leading-snug hover:bg-[#eeece6]">{label}<span className="float-right text-[#a3292e]">↗</span></Link>)}</div></section>)}
             </div>
           </details>
         </nav>
@@ -194,13 +244,38 @@ export default function SiteHeader() {
           </Link>
         )}
       </div>
-      <div className="mobile-navigation lg:hidden">
-        <nav aria-label="Quick navigation" className="mobile-quick-links">
-          <Link href="/trending">Top Stories</Link>
-          <Link href="/india">India</Link>
-          <Link href="/world">World</Link>
-          <Link href="/newspaper">Newspaper</Link>
+      {user && !loading ? (
+        <>
+          <nav aria-label="News and editions" className="feature-navigation hidden lg:flex">
+            {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{label}<span aria-hidden="true">↗</span></Link>)}
+          </nav>
+          <nav aria-label="WorldBrief features" className="feature-navigation hidden lg:flex">
+            {featureItems.map(([label, href]) => <Link key={href} href={href}>{label}<span aria-hidden="true">↗</span></Link>)}
+          </nav>
+        </>
+      ) : null}
+      {!user && !loading ? (
+        <nav aria-label="News and editions" className="feature-navigation hidden lg:flex">
+          {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{label}<span aria-hidden="true">↗</span></Link>)}
         </nav>
+      ) : null}
+      <div className="mobile-navigation lg:hidden">
+        {!loading ? (
+          user ? (
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <nav aria-label="News and editions" className="mobile-quick-links">
+                {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+              </nav>
+              <nav aria-label="WorldBrief features" className="mobile-quick-links">
+                {featureItems.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+              </nav>
+            </div>
+          ) : (
+            <nav aria-label="News and editions" className="mobile-quick-links">
+              {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+            </nav>
+          )
+        ) : null}
         <details className="mobile-explore">
           <summary aria-label="Open WorldBrief main menu"><span className="menu-bars" aria-hidden="true">☰</span><span>Menu</span><span aria-hidden="true">⌄</span></summary>
           <div className="mobile-menu-panel">
@@ -210,7 +285,7 @@ export default function SiteHeader() {
                 <summary><span>{group.title}</span><span className="group-count">{group.items.length} sections <b>＋</b></span></summary>
                 <div className="mobile-menu-items">
                   {group.items.map(([label, href]) => (
-                    <Link key={href} href={href}>{label}<span aria-hidden="true">↗</span></Link>
+                    <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{label}<span aria-hidden="true">↗</span></Link>
                   ))}
                 </div>
               </details>
@@ -221,9 +296,24 @@ export default function SiteHeader() {
 
       <style jsx global>{`
         .mobile-navigation {
-          display:flex; align-items:center; gap:10px; position:relative;
+          display:flex; align-items:center; justify-content:flex-end; gap:10px; position:relative;
           border-top:1px solid rgba(255,255,255,.10); padding:11px 16px;
         }
+        .mobile-quick-links { margin-right:auto; }
+        .feature-navigation {
+          align-items:center; gap:8px; overflow-x:auto; scrollbar-width:none;
+          border-top:1px solid rgba(255,255,255,.10); padding:10px max(20px,calc((100vw - 1280px)/2));
+        }
+        .feature-navigation::-webkit-scrollbar { display:none; }
+        .feature-navigation a {
+          flex:0 0 auto; display:inline-flex; align-items:center; gap:7px;
+          padding:9px 13px; border:1px solid rgba(255,255,255,.16); border-radius:999px;
+          color:#eeece6; font-size:12px; font-weight:700; white-space:nowrap;
+          background:rgba(255,255,255,.035);
+        }
+        .feature-navigation a span { color:#d98b8e; }
+        .feature-navigation a:hover { border-color:#c45a5e; background:rgba(163,41,46,.18); }
+
         .mobile-quick-links {
           display:flex; align-items:center; gap:9px; min-width:0;
           overflow-x:auto; scrollbar-width:none; flex:1;
@@ -231,7 +321,7 @@ export default function SiteHeader() {
         .mobile-quick-links::-webkit-scrollbar { display:none; }
         .mobile-quick-links a {
           flex:0 0 auto; padding:10px 14px; border:1px solid rgba(255,255,255,.17);
-          border-radius:999px; color:#eeece6; font-size:14px; font-weight:650; white-space:nowrap;
+          border-radius:999px; color:#eeece6; font-size:12px; font-weight:700; white-space:nowrap;
         }
         .mobile-quick-links a:hover { background:rgba(255,255,255,.10); }
         .mobile-explore { position:relative; flex:0 0 auto; }
@@ -244,8 +334,8 @@ export default function SiteHeader() {
         .mobile-explore > summary::-webkit-details-marker { display:none; }
         .menu-bars { font-size:17px; line-height:1; }
         .mobile-menu-panel {
-          position:fixed; top:118px; right:12px; z-index:70;
-          width:min(94vw,460px); max-height:calc(100dvh - 138px); overflow-y:auto;
+          position:fixed; top:174px; right:12px; z-index:70;
+          width:min(94vw,460px); max-height:calc(100dvh - 194px); overflow-y:auto;
           padding:16px; border:1px solid #d8d4cc; border-radius:20px;
           background:#f7f5f0; color:#171717; box-shadow:0 24px 70px rgba(0,0,0,.48);
           overscroll-behavior:contain;

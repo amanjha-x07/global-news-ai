@@ -40,7 +40,9 @@ export default function LoginPage() {
       });
       if (verifyError) throw verifyError;
       if (data.user) await ensureUserProfile(data.user);
-      window.location.assign("/");
+      const requestedPath = new URLSearchParams(window.location.search).get("next");
+      const destination = requestedPath?.startsWith("/") && !requestedPath.startsWith("//") ? requestedPath : "/";
+      window.location.assign(destination);
     } catch (err) {
       setError(err instanceof Error ? err.message : "The code could not be verified.");
     } finally { setBusy(false); }

@@ -29,6 +29,7 @@ function formatDate(value: string | null, language: string) {
     dateStyle: "medium", timeStyle: "short",
   }).format(date);
 }
+
 function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
   const [imageFailed, setImageFailed] = useState(false);
   useEffect(() => { setImageFailed(false); }, [article.image_url]);
@@ -43,7 +44,18 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
   );
 }
 
-export default function NewsSection({ mode, showFutureFeatures = false }: { mode: "trending" | "newspaper"; showFutureFeatures?: boolean }) {
+const CATEGORY_ALIASES: Record<string, string[]> = {
+  india: ["india", "government & policy"],
+  world: ["world"],
+  business: ["business"],
+  technology: ["technology"],
+  science: ["science"],
+  sports: ["sports"],
+  education: ["education"],
+  entertainment: ["entertainment"],
+};
+
+export default function NewsSection({ mode, showFutureFeatures = false, category }: { mode: "trending" | "newspaper"; showFutureFeatures?: boolean; category?: string }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [publicLanguage, setPublicLanguage] = useState<"en" | "hi">("en");
   const [isPublicPreview, setIsPublicPreview] = useState(false);
@@ -182,112 +194,30 @@ export default function NewsSection({ mode, showFutureFeatures = false }: { mode
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   })();
-  const lead = articles[0];
-  const sideStories = articles.slice(1, 6);
-  const moreStories = articles.slice(6);
+  const categorySlug = category?.toLowerCase();
+  const categoryKey = categorySlug ? (CATEGORY_ALIASES[categorySlug] || [categorySlug]).map(value => value.toLowerCase()) : null;
+  const visibleArticles = categoryKey
+    ? articles.filter(article => categoryKey.includes((article.category || "").toLowerCase()))
+    : articles;
+  const lead = visibleArticles[0];
+  const sideStories = visibleArticles.slice(1, 6);
+  const moreStories = visibleArticles.slice(6);
+  const pageTitle = category ? ({
+    india: "India", world: "World", business: "Business & Economy", technology: "Technology & AI",
+    science: "Science & Research", sports: "Sports", education: "Education", entertainment: "Entertainment & Culture",
+  } as Record<string, string>)[categorySlug || ""] || category : mode === "trending" ? "Top Stories" : "The Daily Edition";
   const language = isPublicPreview ? publicLanguage : profile?.preferred_language || "en";
 
   return (
     <main className="min-h-screen bg-[#f7f5f0] text-[#171717]">
       <SiteHeader />
-      {!isPublicPreview && mode === "trending" && profile && (
-        <section className="border-b border-[#d8d4cc] bg-[#eeece6]">
-          <div className="mx-auto max-w-7xl px-5 py-7 sm:px-8 sm:py-10">
-            <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
-              <div>
-                <p className="text-[10px] font-extrabold uppercase tracking-[.24em] text-[#a3292e]">WORLDBRIEF / YOUR PERSONAL EDITION</p>
-                <h1 className="mt-3 max-w-3xl font-serif text-4xl leading-[1.05] tracking-[-.04em] sm:text-6xl">Your world.<br/><span className="text-[#a3292e]">Your perspective.</span></h1>
-                <p className="mt-3 max-w-xl text-sm leading-6 text-[#77736d]">A personal news space built around the topics you follow, the region you care about and the stories worth your time.</p>
-              </div>
-              <div className="flex flex-wrap gap-2 lg:justify-end">
-                <Link href="/profile" className="rounded-full border border-[#c9c4bb] bg-[#f7f5f0] px-4 py-2.5 text-xs font-bold hover:border-[#a3292e]">My profile ↗</Link>
-                <Link href="/preferences" className="rounded-full bg-[#a3292e] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#842126]">Personalise edition ↗</Link>
-              </div>
-            </div>
-
-            <div className="mt-7 grid gap-3 sm:grid-cols-3">
-              <a href="#for-you" className="group rounded-2xl bg-[#171717] p-5 text-[#f7f5f0] transition hover:-translate-y-0.5">
-                <span className="text-[10px] font-bold uppercase tracking-[.18em] text-[#d98b8e]">01 / PERSONAL FEED</span>
-                <span className="mt-3 block font-serif text-3xl">For You <span className="text-[#d98b8e]">↗</span></span>
-                <span className="mt-2 block text-xs leading-5 text-white/65">Your followed subjects and reading interests.</span>
-              </a>
-              <a href="#my-region" className="group rounded-2xl border border-[#d2cdc4] bg-[#f7f5f0] p-5 transition hover:-translate-y-0.5 hover:border-[#a3292e]">
-                <span className="text-[10px] font-bold uppercase tracking-[.18em] text-[#a3292e]">02 / YOUR EDITION</span>
-                <span className="mt-3 block font-serif text-3xl">My Region <span className="text-[#a3292e]">↗</span></span>
-                <span className="mt-2 block text-xs leading-5 text-[#77736d]">{profile.country_code || "Choose your country"} · {language === "hi" ? "हिन्दी" : "English"} edition</span>
-              </a>
-              <a href="#discover" className="group rounded-2xl border border-[#d2cdc4] bg-[#f7f5f0] p-5 transition hover:-translate-y-0.5 hover:border-[#a3292e]">
-                <span className="text-[10px] font-bold uppercase tracking-[.18em] text-[#a3292e]">03 / THE NEWSROOM</span>
-                <span className="mt-3 block font-serif text-3xl">Discover <span className="text-[#a3292e]">↗</span></span>
-                <span className="mt-2 block text-xs leading-5 text-[#77736d]">Explore the latest available reports from across the world.</span>
-              </a>
-            </div>
-
-            <div className="mt-5 grid gap-4 lg:grid-cols-[1.2fr_.8fr]">
-              <section id="for-you" className="scroll-mt-28 rounded-2xl border border-[#d8d4cc] bg-[#f7f5f0] p-5 sm:p-6">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#a3292e]">YOUR READING INTERESTS</p>
-                    <h2 className="mt-1 font-serif text-3xl">What matters to you.</h2>
-                  </div>
-                  <Link href="/preferences" className="text-xs font-bold text-[#a3292e] underline underline-offset-4">Edit interests ↗</Link>
-                </div>
-                {profile.interests.length ? (
-                  <div className="mt-4 flex flex-wrap gap-2">{profile.interests.slice(0,14).map(topic => <span key={topic} className="rounded-full border border-[#d8d4cc] bg-[#eeece6] px-3 py-2 text-xs font-semibold text-[#55534f]">{topic}</span>)}{profile.interests.length>14 && <span className="px-2 py-2 text-xs text-[#77736d]">+{profile.interests.length-14} more</span>}</div>
-                ) : <p className="mt-4 rounded-xl bg-[#eeece6] p-4 text-sm leading-6 text-[#77736d]">Your personal edition is ready to set up. Choose the subjects you want WorldBrief to follow.</p>}
-                <p className="mt-4 border-t border-[#e2ded6] pt-3 text-xs leading-5 text-[#77736d]">Your preferences are saved. Automatic topic-based story matching will be activated with the next news-personalisation update.</p>
-              </section>
-              <section id="my-region" className="scroll-mt-28 rounded-2xl bg-[#ded9cf] p-5 sm:p-6">
-                <p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#a3292e]">YOUR LANGUAGE & REGION</p>
-                <h2 className="mt-1 font-serif text-3xl">A closer view.</h2>
-                <p className="mt-3 text-sm font-semibold text-[#35332f]">{profile.country_code || "Country not set"} <span className="px-1 text-[#a3292e]">·</span> {language === "hi" ? "हिन्दी" : "English"}</p>
-                <Link href="/language-region" className="mt-5 inline-flex rounded-full border border-[#bcb5a9] px-4 py-2.5 text-xs font-bold hover:border-[#a3292e]">Manage edition ↗</Link>
-                <p className="mt-4 text-xs leading-5 text-[#77736d]">Choose your preferred language and country for your edition.</p>
-              </section>
-            </div>
-
-            <div className="mt-7">
-              <div className="flex items-end justify-between gap-3">
-                <div><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#a3292e]">BEYOND THE HEADLINES</p><h2 className="mt-1 font-serif text-3xl">Your WorldBrief toolkit.</h2></div>
-                <span className="hidden text-[10px] font-semibold uppercase tracking-[.15em] text-[#77736d] sm:block">Personal workspace</span>
-              </div>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <Link href="/profile" className="rounded-xl border border-[#d8d4cc] bg-[#f7f5f0] p-4 transition hover:border-[#a3292e]">
-                  <span className="text-xl">◉</span><h3 className="mt-3 font-serif text-xl">My Profile</h3><p className="mt-1 text-xs leading-5 text-[#77736d]">Your account and personal details.</p>
-                </Link>
-                <Link href="/preferences" className="rounded-xl border border-[#d8d4cc] bg-[#f7f5f0] p-4 transition hover:border-[#a3292e]">
-                  <span className="text-xl">◎</span><h3 className="mt-3 font-serif text-xl">Interests</h3><p className="mt-1 text-xs leading-5 text-[#77736d]">Shape the subjects in your edition.</p>
-                </Link>
-                <div className="rounded-xl border border-[#d8d4cc] bg-[#f7f5f0] p-4">
-                  <span className="text-xl">◷</span><h3 className="mt-3 font-serif text-xl">BriefCast</h3><p className="mt-1 text-xs leading-5 text-[#77736d]">Daily audio briefing · coming next.</p><span className="mt-3 inline-block rounded-full bg-[#eeece6] px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-[#77736d]">In development</span>
-                </div>
-                <div className="rounded-xl border border-[#d8d4cc] bg-[#f7f5f0] p-4">
-                  <span className="text-xl">✳</span><h3 className="mt-3 font-serif text-xl">Daily Quiz</h3><p className="mt-1 text-xs leading-5 text-[#77736d]">Current affairs and knowledge challenges · coming next.</p><span className="mt-3 inline-block rounded-full bg-[#eeece6] px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-[#77736d]">In development</span>
-                </div>
-                <div className="rounded-xl border border-[#d8d4cc] bg-[#f7f5f0] p-4">
-                  <span className="text-xl">⌕</span><h3 className="mt-3 font-serif text-xl">StoryLens</h3><p className="mt-1 text-xs leading-5 text-[#77736d]">Context, evidence and multiple perspectives · coming next.</p><span className="mt-3 inline-block rounded-full bg-[#eeece6] px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-[#77736d]">In development</span>
-                </div>
-                <div className="rounded-xl border border-[#d8d4cc] bg-[#f7f5f0] p-4">
-                  <span className="text-xl">▤</span><h3 className="mt-3 font-serif text-xl">Student Hub</h3><p className="mt-1 text-xs leading-5 text-[#77736d]">Campus, education and technology updates · coming next.</p><span className="mt-3 inline-block rounded-full bg-[#eeece6] px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-[#77736d]">In development</span>
-                </div>
-                <Link href="/newspaper" className="rounded-xl border border-[#d8d4cc] bg-[#f7f5f0] p-4 transition hover:border-[#a3292e]">
-                  <span className="text-xl">▥</span><h3 className="mt-3 font-serif text-xl">Daily Edition</h3><p className="mt-1 text-xs leading-5 text-[#77736d]">Browse the newspaper archive.</p>
-                </Link>
-                <Link href="/trending" className="rounded-xl border border-[#d8d4cc] bg-[#f7f5f0] p-4 transition hover:border-[#a3292e]">
-                  <span className="text-xl">↗</span><h3 className="mt-3 font-serif text-xl">Explore News</h3><p className="mt-1 text-xs leading-5 text-[#77736d]">Open the latest news desk.</p>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-      <div id="discover" className="mx-auto max-w-7xl scroll-mt-28 px-5 py-7 sm:px-8 sm:py-10">
+      <div className={`mx-auto max-w-7xl scroll-mt-28 px-5 py-7 sm:px-8 sm:py-10 `}>
         <header className="mb-7 border-b-2 border-[#171717] pb-5">
-          <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#a3292e]">WorldBrief · {mode === "trending" ? (isPublicPreview ? "Open news desk" : "Discover · Latest reports") : "Daily edition"}</p>
+          <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#a3292e]">WorldBrief · {mode === "trending" ? (isPublicPreview ? "Open news desk" : "TOP STORIES") : "Daily edition"}</p>
           <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="font-serif text-5xl tracking-[-.05em] sm:text-6xl">{mode === "trending" ? "Top Stories" : "The Daily Edition"}</h1>
-              <p className="mt-2 text-sm text-[#77736d]">{isPublicPreview ? "Open edition · " : ""}{language === "hi" ? "हिन्दी" : "English"} · Updated from available publisher metadata</p>
+              <h1 className="font-serif text-5xl tracking-[-.05em] sm:text-6xl">{pageTitle}</h1>
+              <p className="mt-2 text-sm text-[#77736d]">{isPublicPreview ? "Open edition · " : "The latest available reports · "}{language === "hi" ? "हिन्दी" : "English"} · Updated from available publisher metadata</p>
             </div>
             {mode === "newspaper" && <label className="grid gap-2 text-xs font-semibold text-[#55534f]">Choose edition date<input aria-label="Choose newspaper date" type="date" value={selectedDate} max={today} onChange={event => setSelectedDate(event.target.value)} className="min-h-11 border border-[#c9c4bb] bg-white px-3 text-sm text-[#171717]" /></label>}
           </div>
@@ -306,10 +236,11 @@ export default function NewsSection({ mode, showFutureFeatures = false }: { mode
           <Link href="/newspaper" className={`border px-4 py-2.5 ${mode === "newspaper" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>Newspaper & Archive</Link>
         </nav>
 
+
         {error && lead && <p role="status" className="mb-5 border border-[#dedbd4] bg-[#eeece6] px-4 py-3 text-xs text-[#625f59]">{error}</p>}
         {loading ? <p className="py-16 text-center text-sm text-[#77736d]">Loading the news desk…</p> :
           error && !lead ? <div role="alert" className="border border-[#d8b8b8] bg-[#f7e9e8] p-5 text-sm text-[#842126]">{error}</div> :
-          !lead ? <div className="border-y border-[#d8d4cc] py-16 text-center"><p className="font-serif text-3xl">No edition available yet.</p><p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[#77736d]">No reports are available in this language{mode === "newspaper" ? ` for ${editionDate}` : ""}. Try another date or language.</p><Link href="/language-region" className="mt-6 inline-flex border-b border-[#a3292e] pb-1 text-sm font-semibold text-[#a3292e]">Review language & region ↗</Link></div> :
+          !lead ? <div className="border-y border-[#d8d4cc] py-16 text-center"><p className="font-serif text-3xl">{category ? `No ${pageTitle} stories found yet.` : "No edition available yet."}</p><p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[#77736d]">{category ? "The current news feed has no headlines classified in this section yet. Try Top Stories for all available reports." : `No reports are available in this language${mode === "newspaper" ? ` for ${editionDate}` : ""}. Try another date or language.`}</p><Link href="/language-region" className="mt-6 inline-flex border-b border-[#a3292e] pb-1 text-sm font-semibold text-[#a3292e]">Review language & region ↗</Link></div> :
           mode === "trending" ? (
             <div className="space-y-10">
               <section className="grid gap-6 border-b border-[#d8d4cc] pb-8 lg:grid-cols-[minmax(0,1.65fr)_minmax(280px,.85fr)]">
@@ -328,7 +259,7 @@ export default function NewsSection({ mode, showFutureFeatures = false }: { mode
               </section>
 
               <section>
-                <div className="mb-5 flex items-end justify-between border-b-2 border-[#171717] pb-2"><h2 className="font-serif text-3xl">More stories</h2><span className="text-[10px] uppercase tracking-[.14em] text-[#77736d]">{articles.length} reports</span></div>
+                <div className="mb-5 flex items-end justify-between border-b-2 border-[#171717] pb-2"><h2 className="font-serif text-3xl">More stories</h2><span className="text-[10px] uppercase tracking-[.14em] text-[#77736d]">{visibleArticles.length} reports</span></div>
                 <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
                   {moreStories.map(article => <article key={article.id} className="min-w-0">
                     <a href={article.canonical_url} target="_blank" rel="noreferrer" className="group block">

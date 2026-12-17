@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { getGlobalHeadlines, getGlobalHeadlinesForRange } from "@/lib/news/provider";
 import { getArchivedHeadlines } from "@/lib/news/archive";
+import { getPibHeadlines } from "@/lib/news/pib";
 import type { WorldBriefArticle } from "@/lib/news/types";
 
 function getRequestedDateRange(request: NextRequest): { start: string; end: string } | null {
@@ -68,12 +69,16 @@ export async function GET(request: NextRequest) {
       ? getArchivedHeadlines(supabaseUrl, publishableKey, language, archiveStart, archiveEnd, token).catch(() => [])
       : Promise.resolve([] as WorldBriefArticle[]);
 
-    const [liveResult, archivedArticles] = await Promise.all([livePromise, archivePromise]);
+    const pibPromise = (!range || isCurrentEdition)
+      ? getPibHeadlines(language).catch(() => [] as WorldBriefArticle[])
+      : Promise.resolve([] as WorldBriefArticle[]);
+
+    const [liveResult, archivedArticles, pibArticles] = await Promise.all([livePromise, archivePromise, pibPromise]);
     const liveArticles = liveResult.articles;
-    if (liveResult.error && archivedArticles.length === 0) throw liveResult.error;
+    if (liveResult.error && archivedArticles.length === 0 && pibArticles.length === 0) throw liveResult.error;
     const liveByUrl = new Map(liveArticles.map((article) => [article.url, article]));
     const merged = new Map<string, WorldBriefArticle>();
-    for (const article of [...archivedArticles, ...liveArticles]) {
+    for (const article of [...archivedArticles, ...pibArticles, ...liveArticles]) {
       const live = liveByUrl.get(article.url);
       merged.set(article.url, {
         ...article,
@@ -84,7 +89,7 @@ export async function GET(request: NextRequest) {
     const articles = Array.from(merged.values()).sort((a, b) =>
       (b.publishedAt ? Date.parse(b.publishedAt) : 0) - (a.publishedAt ? Date.parse(a.publishedAt) : 0)
     );
-    return NextResponse.json({ articles, language, edition: "global", archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
+    return NextResponse.json({ articles, language, edition: "global", providers: { gdelt: liveArticles.length > 0, pib: pibArticles.length > 0, archive: archivedArticles.length > 0 }, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
       { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     const code = error instanceof Error ? error.message : "NEWS_PROVIDER_UPSTREAM_ERROR";
