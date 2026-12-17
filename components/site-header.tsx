@@ -36,6 +36,23 @@ const featureItems = [
   ["Newspaper Edition", "/newspaper-edition"],
 ] as const;
 
+const publicNewsItems = [
+  ["Top Stories", "/trending"],
+  ["Live Updates", "/live"],
+  ["India", "/india"],
+  ["World", "/world"],
+  ["City & Local News", "/city-news"],
+  ["Business & Economy", "/business"],
+  ["Technology & AI", "/technology"],
+  ["Science & Research", "/science"],
+  ["Sports", "/sports"],
+  ["Education", "/education"],
+  ["Entertainment", "/entertainment"],
+  ["Search", "/search"],
+  ["Newspaper Edition", "/newspaper-edition"],
+  ["Daily News Archive", "/newspaper"],
+] as const;
+
 const protectedPaths = new Set<string>([
   ...featureItems.map(([, href]) => href),
   "/for-you",
@@ -232,11 +249,22 @@ export default function SiteHeader() {
           {featureItems.map(([label, href]) => <Link key={href} href={href}>{label}<span aria-hidden="true">↗</span></Link>)}
         </nav>
       ) : null}
+      {!user && !loading ? (
+        <nav aria-label="News and editions" className="feature-navigation hidden lg:flex">
+          {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{label}<span aria-hidden="true">↗</span></Link>)}
+        </nav>
+      ) : null}
       <div className="mobile-navigation lg:hidden">
-        {user && !loading ? (
-          <nav aria-label="WorldBrief features" className="mobile-quick-links">
-            {featureItems.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
-          </nav>
+        {!loading ? (
+          user ? (
+            <nav aria-label="WorldBrief features" className="mobile-quick-links">
+              {featureItems.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+            </nav>
+          ) : (
+            <nav aria-label="News and editions" className="mobile-quick-links">
+              {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+            </nav>
+          )
         ) : null}
         <details className="mobile-explore">
           <summary aria-label="Open WorldBrief main menu"><span className="menu-bars" aria-hidden="true">☰</span><span>Menu</span><span aria-hidden="true">⌄</span></summary>
