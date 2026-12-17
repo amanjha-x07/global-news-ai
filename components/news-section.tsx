@@ -22,9 +22,9 @@ function publisherName(article: Article) {
   return publisher?.name || "Original publisher";
 }
 function formatDate(value: string | null, language: string) {
-  if (!value) return "Date unavailable";
+  if (!value) return "Date not supplied by publisher";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Date unavailable";
+  if (Number.isNaN(date.getTime())) return "Date not supplied by publisher";
   return new Intl.DateTimeFormat(language === "hi" ? "hi-IN" : "en-IN", {
     dateStyle: "medium", timeStyle: "short",
   }).format(date);
@@ -34,7 +34,7 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
   const [imageFailed, setImageFailed] = useState(false);
   useEffect(() => { setImageFailed(false); }, [article.image_url]);
   if (article.image_url && !imageFailed) {
-    return <img src={article.image_url} alt={article.title} loading="lazy" onError={() => setImageFailed(true)} className={`block w-full bg-[#e5e1d9] object-cover ${className}`} />;
+    return <img src={article.image_url} alt={article.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} className={`block w-full bg-[#e5e1d9] object-cover ${className}`} />;
   }
   return (
     <div className={`flex w-full flex-col justify-between bg-[linear-gradient(135deg,#252525,#6d6258)] p-4 text-white ${className}`}>
@@ -243,19 +243,21 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
           !lead ? <div className="border-y border-[#d8d4cc] py-16 text-center"><p className="font-serif text-3xl">{category ? `No ${pageTitle} stories found yet.` : "No edition available yet."}</p><p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[#77736d]">{category ? "The current news feed has no headlines classified in this section yet. Try Top Stories for all available reports." : `No reports are available in this language${mode === "newspaper" ? ` for ${editionDate}` : ""}. Try another date or language.`}</p><Link href="/language-region" className="mt-6 inline-flex border-b border-[#a3292e] pb-1 text-sm font-semibold text-[#a3292e]">Review language & region ↗</Link></div> :
           mode === "trending" ? (
             <div className="space-y-10">
-              <section className="grid gap-6 border-b border-[#d8d4cc] pb-8 lg:grid-cols-[minmax(0,1.65fr)_minmax(280px,.85fr)]">
-                <article className="min-w-0">
-                  <a href={lead.canonical_url} target="_blank" rel="noreferrer" className="group block">
-                    <NewsImage article={lead} className="aspect-[16/9]" />
+              <section className="space-y-7 border-b border-[#d8d4cc] pb-8">
+                <article className="min-w-0 w-full">
+                  <a href={lead.canonical_url} target="_blank" rel="noopener noreferrer" className="group block min-w-0">
+                    <NewsImage article={lead} className="aspect-[16/9] max-h-[560px]" />
                     <p className="mt-4 text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{lead.category || "Top Story"} · {publisherName(lead)}</p>
-                    <h2 className="mt-2 max-w-4xl font-serif text-3xl leading-tight tracking-[-.025em] group-hover:text-[#8f252a] sm:text-4xl">{lead.title}</h2>
-                    <p className="mt-3 text-xs text-[#77736d]">{formatDate(lead.published_at, language)} · Read original report ↗</p>
+                    <h2 className="mt-2 w-full break-words font-serif text-3xl leading-tight tracking-[-.025em] group-hover:text-[#8f252a] sm:text-4xl [overflow-wrap:anywhere]">{lead.title}</h2>
+                    <p className="mt-3 text-xs text-[#77736d]">{formatDate(lead.published_at, language)} · <span className="font-semibold text-[#a3292e] underline underline-offset-2">Read original report ↗</span></p>
                   </a>
                 </article>
-                <aside className="border-t-4 border-[#a3292e] bg-[#eeece6] px-5 py-4">
-                  <div className="mb-2 flex items-center justify-between"><h2 className="font-serif text-2xl">Latest updates</h2><span className="text-[9px] font-bold uppercase tracking-[.15em] text-[#a3292e]">Live desk</span></div>
-                  {sideStories.map((article, index) => <a key={article.id} href={article.canonical_url} target="_blank" rel="noreferrer" className="grid grid-cols-[28px_1fr] gap-3 border-b border-[#d5d1c9] py-3 last:border-0"><span className="font-serif text-sm text-[#a3292e]">{String(index + 1).padStart(2, "0")}</span><span><span className="block text-[9px] font-bold uppercase tracking-[.13em] text-[#77736d]">{article.category} · {publisherName(article)}</span><span className="mt-1 block font-serif text-lg leading-snug hover:text-[#a3292e]">{article.title}</span><span className="mt-1 block text-[10px] text-[#8a857d]">{formatDate(article.published_at, language)}</span></span></a>)}
-                </aside>
+                {sideStories.length > 0 && <aside className="w-full border-t-4 border-[#a3292e] bg-[#eeece6] px-4 py-4 sm:px-5">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="font-serif text-2xl">Latest updates</h2><span className="text-[9px] font-bold uppercase tracking-[.15em] text-[#a3292e]">Live desk</span></div>
+                  <div className="grid gap-x-6 sm:grid-cols-2">
+                    {sideStories.map((article, index) => <a key={article.id} href={article.canonical_url} target="_blank" rel="noopener noreferrer" className="grid min-w-0 grid-cols-[28px_minmax(0,1fr)] gap-3 border-b border-[#d5d1c9] py-3 last:border-0"><span className="font-serif text-sm text-[#a3292e]">{String(index + 1).padStart(2, "0")}</span><span className="min-w-0"><span className="block text-[9px] font-bold uppercase tracking-[.13em] text-[#77736d]">{article.category} · {publisherName(article)}</span><span className="mt-1 block break-words font-serif text-lg leading-snug hover:text-[#a3292e] [overflow-wrap:anywhere]">{article.title}</span><span className="mt-1 block text-[10px] text-[#8a857d]">{formatDate(article.published_at, language)}</span></span></a>)}
+                  </div>
+                </aside>}
               </section>
 
               <section>
@@ -265,7 +267,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
                     <a href={article.canonical_url} target="_blank" rel="noreferrer" className="group block">
                       <NewsImage article={article} className="aspect-[16/9]" />
                       <p className="mt-3 text-[9px] font-bold uppercase tracking-[.14em] text-[#a3292e]">{article.category} · {publisherName(article)}</p>
-                      <h3 className="mt-2 font-serif text-2xl leading-tight group-hover:text-[#8f252a]">{article.title}</h3>
+                      <h3 className="mt-2 break-words font-serif text-2xl leading-tight group-hover:text-[#8f252a] [overflow-wrap:anywhere]">{article.title}</h3>
                       <p className="mt-2 text-[10px] text-[#88837b]">{formatDate(article.published_at, language)}</p>
                     </a>
                   </article>)}
@@ -284,7 +286,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
               {Object.entries(grouped).map(([category, rows]) => <section key={category}>
                 <div className="mb-4 flex items-end justify-between border-b-2 border-[#171717] pb-2"><h2 className="font-serif text-3xl">{category}</h2><span className="text-[10px] uppercase tracking-[.13em] text-[#a3292e]">{rows.length} stories</span></div>
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {rows.map(article => <article key={article.id} className="min-w-0"><a href={article.canonical_url} target="_blank" rel="noreferrer" className="group block"><NewsImage article={article} className="aspect-[16/9]" /><p className="mt-3 text-[9px] font-bold uppercase tracking-[.14em] text-[#a3292e]">{publisherName(article)} · {formatDate(article.published_at, language)}</p><h3 className="mt-2 font-serif text-2xl leading-tight group-hover:text-[#8f252a]">{article.title}</h3></a></article>)}
+                  {rows.map(article => <article key={article.id} className="min-w-0"><a href={article.canonical_url} target="_blank" rel="noreferrer" className="group block"><NewsImage article={article} className="aspect-[16/9]" /><p className="mt-3 text-[9px] font-bold uppercase tracking-[.14em] text-[#a3292e]">{publisherName(article)} · {formatDate(article.published_at, language)}</p><h3 className="mt-2 break-words font-serif text-2xl leading-tight group-hover:text-[#8f252a] [overflow-wrap:anywhere]">{article.title}</h3></a></article>)}
                 </div>
               </section>)}
             </div>

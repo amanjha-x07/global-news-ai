@@ -296,10 +296,10 @@ export default function SiteHeader() {
 
       <style jsx global>{`
         .mobile-navigation {
-          display:flex; align-items:center; justify-content:flex-end; gap:10px; position:relative;
+          display:flex; flex-direction:column; align-items:stretch; gap:10px; position:relative;
           border-top:1px solid rgba(255,255,255,.10); padding:11px 16px;
         }
-        .mobile-quick-links { margin-right:auto; }
+        .mobile-quick-links { width:100%; margin:0; }
         .feature-navigation {
           align-items:center; gap:8px; overflow-x:auto; scrollbar-width:none;
           border-top:1px solid rgba(255,255,255,.10); padding:10px max(20px,calc((100vw - 1280px)/2));
@@ -315,8 +315,8 @@ export default function SiteHeader() {
         .feature-navigation a:hover { border-color:#c45a5e; background:rgba(163,41,46,.18); }
 
         .mobile-quick-links {
-          display:flex; align-items:center; gap:9px; min-width:0;
-          overflow-x:auto; scrollbar-width:none; flex:1;
+          display:flex; align-items:center; gap:9px; width:100%; min-width:0;
+          overflow-x:auto; scrollbar-width:none; flex:0 0 auto;
         }
         .mobile-quick-links::-webkit-scrollbar { display:none; }
         .mobile-quick-links a {
@@ -324,7 +324,7 @@ export default function SiteHeader() {
           border-radius:999px; color:#eeece6; font-size:12px; font-weight:700; white-space:nowrap;
         }
         .mobile-quick-links a:hover { background:rgba(255,255,255,.10); }
-        .mobile-explore { position:relative; flex:0 0 auto; }
+        .mobile-explore { position:relative; flex:0 0 auto; align-self:flex-end; }
         .mobile-explore > summary {
           display:flex; align-items:center; gap:8px; cursor:pointer; list-style:none;
           white-space:nowrap; border-radius:13px; padding:12px 16px;
@@ -432,7 +432,7 @@ export default function SiteHeader() {
           .dropdown-panel { right:-4px; width:340px; max-height:78vh; }
         }
         @media (max-width:360px) {
-          .mobile-navigation { gap:6px; padding-inline:8px; }
+          .mobile-navigation { gap:8px; padding-inline:8px; }
           .mobile-quick-links { gap:6px; }
           .mobile-quick-links a { padding:9px 10px; font-size:12px; }
           .mobile-explore > summary { gap:6px; padding:11px 12px; font-size:14px; }
