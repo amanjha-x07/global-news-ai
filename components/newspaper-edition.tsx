@@ -25,6 +25,7 @@ export default function NewspaperEdition() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [updated, setUpdated] = useState("");
+  const [openedStory, setOpenedStory] = useState("");
 
   useEffect(() => {
     const selected = publishers.find(item => item.id === publisherId);
@@ -74,12 +75,13 @@ export default function NewspaperEdition() {
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#77736d]"><span>{selected?.language} edition · Latest available headlines</span><span>{updated ? `Checked ${new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(updated))}` : "Preparing today's edition"}</span></div>
         </section>
 
+        {openedStory && <div role="status" aria-live="polite" className="mt-6 flex flex-col gap-2 border-l-4 border-[#a3292e] bg-[#f7e9e8] px-4 py-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-[9px] font-bold uppercase tracking-[.16em] text-[#a3292e]">You selected this newspaper story</p><p className="mt-1 text-sm font-semibold text-[#171717]">{openedStory}</p><p className="mt-1 text-xs text-[#625f59]">The original publisher is opening in a new tab.</p></div><button type="button" onClick={() => setOpenedStory("")} className="self-start text-xs font-semibold text-[#a3292e] underline underline-offset-2">Dismiss</button></div>}
         <div className="mt-8 border-b-2 border-[#171717] pb-3"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a3292e]">Selected publication</p><h2 className="mt-2 font-serif text-4xl sm:text-5xl">{publisherName}</h2><p className="mt-2 text-xs text-[#77736d]">WorldBrief daily selection · Original publisher attribution retained</p></div>
 
         {loading ? <p className="py-20 text-center text-sm text-[#77736d]">Gathering the latest headlines from {selected?.name}…</p> : error ? <div role="status" className="mt-7 border border-[#d8b8b8] bg-[#f7e9e8] p-5 text-sm text-[#842126]">{error}</div> : articles.length === 0 ? <p className="py-16 text-center text-sm text-[#77736d]">No stories available.</p> : (
           <div className="mt-7 grid gap-x-7 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
             {articles.map((article, index) => <article key={article.id} className={index === 0 ? "sm:col-span-2 lg:col-span-3" : ""}>
-              <a href={article.url} target="_blank" rel="noopener noreferrer" className="group block">
+              <a href={article.url} target="_blank" rel="noopener noreferrer" onClick={() => setOpenedStory(`${publisherName} — ${article.title}`)} className="group block">
                 {article.imageUrl ? <img src={article.imageUrl} alt="" loading="lazy" className={index === 0 ? "aspect-[16/8] w-full bg-[#e5e1d9] object-cover" : "aspect-[16/9] w-full bg-[#e5e1d9] object-cover"} /> : <div className={index === 0 ? "aspect-[16/8] bg-[#ded9cf]" : "aspect-[16/9] bg-[#ded9cf]"} />}
                 <p className="mt-3 text-[9px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{publisherName} · {article.category}</p>
                 <h3 className={index === 0 ? "mt-2 max-w-5xl font-serif text-3xl leading-tight tracking-[-.025em] group-hover:text-[#8f252a] sm:text-5xl" : "mt-2 font-serif text-2xl leading-tight group-hover:text-[#8f252a]"}>{article.title}</h3>
