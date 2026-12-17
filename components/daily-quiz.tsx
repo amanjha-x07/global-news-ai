@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type Question = {
   id: number;
@@ -133,6 +133,7 @@ export default function DailyQuiz() {
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
   const [started, setStarted] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(0);
 
   const available = useMemo(() => BANK.filter(q =>
     (topic === "All current-affairs topics" || q.topic === topic) &&
@@ -146,6 +147,17 @@ export default function DailyQuiz() {
   const score = correct * rule.positive - wrong * rule.negative;
   const maxScore = questions.length * rule.positive;
 
+  useEffect(() => {
+    if (!started || submitted) return;
+    if (timeLeft <= 0) { setSubmitted(true); return; }
+    const timer = setInterval(() => setTimeLeft(value => value - 1), 1000);
+    return () => clearInterval(timer);
+  }, [started, submitted, timeLeft]);
+
+  useEffect(() => {
+    if (!started && available.length > 0 && count > available.length) setCount(available.length);
+  }, [available.length, count, started]);
+
   function startQuiz() {
     const paper = shuffled(available).slice(0, Math.min(count, available.length)).map(q => {
       const reordered = shuffled(q.options.map((option, index) => ({ option, index })));
@@ -158,6 +170,7 @@ export default function DailyQuiz() {
     setQuestions(paper);
     setAnswers({});
     setSubmitted(false);
+    setTimeLeft(rule.minutes * 60);
     setStarted(true);
   }
 
@@ -213,7 +226,7 @@ export default function DailyQuiz() {
         ) : (
           <>
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border border-[#d8d4cc] bg-[#eeece6] p-4">
-              <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{exam} · Current Affairs</p><p className="mt-1 text-sm text-[#625f59]">{questions.length} questions · {rule.minutes} min · +{rule.positive} / −{rule.negative}</p></div>
+              <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{exam} · Current Affairs</p><p className="mt-1 text-sm text-[#625f59]">{questions.length} questions · {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, "0")} remaining · +{rule.positive} / −{rule.negative}</p></div>
               {!submitted && <button onClick={() => { setStarted(false); setSubmitted(false); }} className="border border-[#171717] px-4 py-2 text-xs font-bold">Exit paper</button>}
             </div>
             <div className="mt-5 flex items-center justify-between text-xs text-[#77736d]"><span>{submitted ? "Paper evaluated" : "Complete paper · answers revealed after submission"}</span><span>{attempted}/{questions.length} attempted</span></div>
