@@ -11,6 +11,9 @@ type Question = {
   options: string[];
   answer: number;
   explanation: string;
+  sourceUrl?: string;
+  sourcePublisher?: string;
+  sourceDate?: string;
 };
 
 const BANK: Question[] = [
@@ -253,10 +256,19 @@ export default function DailyQuiz() {
           setCountryCode(nextCountry);
           setPreferredLanguage(nextLanguage);
           const nextExams = getExamsForCountry(nextCountry);
-          setExam(current => nextExams.includes(current) ? current : nextExams[0]);\n          const { data: sessionData } = await supabase.auth.getSession();\n          const accessToken = sessionData.session?.access_token;\n          if (!accessToken) throw new Error("Your sign-in session could not be verified.");\n          setGenerationStatus("Generating questions from this country’s latest news…");\n          const response = await fetch("/api/quiz", { headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store" });\n          const payload = await response.json();\n          if (!response.ok) throw new Error(payload.error || "Country quiz generation is temporarily unavailable.");\n          if (active) { setGeneratedBank(Array.isArray(payload.questions) ? payload.questions : []); setGenerationStatus(""); }
+          setExam(current => nextExams.includes(current) ? current : nextExams[0]);
+          const { data: sessionData } = await supabase.auth.getSession();
+          const accessToken = sessionData.session?.access_token;
+          if (!accessToken) throw new Error("Your sign-in session could not be verified.");
+          setGenerationStatus("Generating questions from this country’s latest news…");
+          const response = await fetch("/api/quiz", { headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store" });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.error || "Country quiz generation is temporarily unavailable.");
+          if (active) { setGeneratedBank(Array.isArray(payload.questions) ? payload.questions : []); setGenerationStatus(""); }
         }
       } catch (error) {
-        console.error("Could not load country quiz questions", error);\n        if (active) setGenerationStatus(error instanceof Error ? error.message : "Country quiz generation is temporarily unavailable.");
+        console.error("Could not load country quiz questions", error);
+        if (active) setGenerationStatus(error instanceof Error ? error.message : "Country quiz generation is temporarily unavailable.");
       } finally {
         if (active) setProfileLoading(false);
       }
