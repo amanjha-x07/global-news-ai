@@ -80,7 +80,7 @@ const getCachedGlobalHeadlines = unstable_cache(
       query: sourceCountry ? `(government OR economy OR business OR technology OR science OR sports OR climate OR education OR health OR court OR policy OR parliament OR market OR company OR research OR university OR national OR local) sourcecountry:${sourceCountry}` : SEARCH_TERMS,
       mode: "artlist",
       format: "json",
-      maxrecords: sourceCountry ? "250" : "75",
+      maxrecords: sourceCountry ? "75" : "75",
       sort: "datedesc",
     });
     if (startDateTime && endDateTime) {
