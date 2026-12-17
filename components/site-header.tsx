@@ -315,8 +315,8 @@ export default function SiteHeader() {
         .feature-navigation a:hover { border-color:#c45a5e; background:rgba(163,41,46,.18); }
 
         .mobile-quick-links {
-          display:flex; align-items:center; gap:9px; min-width:0;
-          overflow-x:auto; scrollbar-width:none; flex:1;
+          display:flex; align-items:center; gap:9px; width:100%; min-width:0;
+          overflow-x:auto; scrollbar-width:none; flex:0 0 auto;
         }
         .mobile-quick-links::-webkit-scrollbar { display:none; }
         .mobile-quick-links a {
