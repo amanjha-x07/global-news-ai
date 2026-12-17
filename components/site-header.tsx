@@ -36,7 +36,17 @@ const featureItems = [
   ["Newspaper Edition", "/newspaper-edition"],
 ] as const;
 
-const protectedPaths = new Set(featureItems.map(([, href]) => href).concat(["/for-you", "/my-region", "/saved", "/history", "/notifications", "/preferences", "/language-region", "/profile"]));
+const protectedPaths = new Set<string>([
+  ...featureItems.map(([, href]) => href),
+  "/for-you",
+  "/my-region",
+  "/saved",
+  "/history",
+  "/notifications",
+  "/preferences",
+  "/language-region",
+  "/profile",
+]);
 
 const accountItems = [
   { symbol: "⬡", title: "Privacy & Security", description: "Manage your account privacy" },
