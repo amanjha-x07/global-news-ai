@@ -68,7 +68,7 @@ export async function getPibHeadlines(language: NewsLanguage): Promise<WorldBrie
     const title = tagValue(item, "title");
     const url = safeUrl(linkValue(item));
     if (!title || !url) return null;
-    const dateText = tagValue(item, "pubDate") || tagValue(item, "published") || tagValue(item, "updated");
+    const dateText = tagValue(item, "pubDate") || tagValue(item, "published") || tagValue(item, "updated") || tagValue(item, "date");
     const date = dateText ? new Date(dateText) : null;
     return {
       id: url,
