@@ -238,6 +238,7 @@ export default function DailyQuiz() {
   const [questions, setQuestions] = useState<PaperQuestion[]>([]);
   const [generatedBank, setGeneratedBank] = useState<Question[]>([]);
   const [generationStatus, setGenerationStatus] = useState("Loading country current affairs…");
+  const [reloadKey, setReloadKey] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
   const [started, setStarted] = useState(false);
@@ -249,7 +250,7 @@ export default function DailyQuiz() {
       try {
         const supabase = getSupabaseBrowserClient();
         const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return;
+        if (!user) { if (active) setGenerationStatus("Please sign in to load your country’s current-affairs quiz."); return; }
         const { data, error } = await supabase.from("profiles").select("country_code,preferred_language").eq("id", user.id).maybeSingle();
         if (error) throw error;
         if (active && data) {
@@ -276,7 +277,7 @@ export default function DailyQuiz() {
       }
     })();
     return () => { active = false; };
-  }, []);
+  }, [reloadKey]);
 
   const countryFilteredBank = useMemo(() => [
     ...(countryCode === "IN" ? BANK.map(q => ({
@@ -409,7 +410,7 @@ export default function DailyQuiz() {
               {preferredLanguage !== "en" && preferredLanguage !== "hi" && <p className="mt-2 text-xs leading-5 text-[#a3292e]">This quiz currently supports English and Hindi interface text only. Your saved preference is {preferredLanguage}; English will be used until that language is supported.</p>}
               {preferredLanguage === "hi" && <p className="mt-2 text-xs leading-5 text-[#77736d]">{ui.languageLimit}</p>}
               <a href="/language-region" className="mt-2 inline-block text-xs font-semibold text-[#a3292e] underline">{ui.change} ↗</a>
-              {generationStatus && <p className="mt-3 border-l-2 border-[#a3292e] pl-3 text-xs leading-5 text-[#a3292e]">{generationStatus}</p>}
+              {generationStatus && <div className="mt-3 border-l-2 border-[#a3292e] pl-3 text-xs leading-5 text-[#a3292e]"><p>{generationStatus}</p><button type="button" onClick={() => { setGenerationStatus("Retrying country news and question generation…"); setReloadKey(value => value + 1); }} className="mt-2 font-bold underline">Retry loading questions</button></div>}
               
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#e2ded6] pt-4">
                 <p className="text-xs leading-5 text-[#77736d]">{available.length} {ui.available} for these filters. {count > available.length ? `Your requested ${count}-question paper is not available yet. Reduce the count to ${available.length} or fewer.` : ""}</p>
