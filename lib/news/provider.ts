@@ -48,7 +48,7 @@ function normalizeNewsLanguage(value: string | undefined): NewsLanguage | null {
   const normalized = (value || "").trim().toLowerCase();
   if (["hindi", "hin", "hi"].includes(normalized)) return "hi";
   if (["english", "eng", "en"].includes(normalized)) return "en";
-  return null;
+  return normalized ? "en" : "en";
 }
 
 function classifyArticleCategory(title: string, url: string): string {
@@ -87,7 +87,7 @@ const getCachedGlobalHeadlines = unstable_cache(
       params.set("startdatetime", toGdeltDateTime(startDateTime));
       params.set("enddatetime", toGdeltDateTime(endDateTime));
     } else {
-      params.set("timespan", sourceCountry ? "7d" : "1d");
+      params.set("timespan", sourceCountry ? "30d" : "1d");
     }
 
     const response = await fetch(`${GDELT_DOC_API}?${params.toString()}`, {
