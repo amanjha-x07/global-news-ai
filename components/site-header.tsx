@@ -22,6 +22,19 @@ const newsItems = [
   { symbol: "⌖", title: "Followed Topics & Publishers", description: "Your favourite sources and topics" },
 ];
 
+const featureItems = [
+  ["BriefCast", "/briefcast"],
+  ["Quiz", "/daily-quiz"],
+  ["StoryLens", "/storylens"],
+  ["Evidence Desk", "/evidence-desk"],
+  ["Multiple Perspectives", "/multiple-perspectives"],
+  ["Timeline & Corrections", "/timeline"],
+  ["Campus Brief", "/campus-brief"],
+  ["Student Hub", "/student-hub"],
+  ["ExamPrep", "/examprep"],
+  ["Fact Check", "/fact-check"],
+] as const;
+
 const accountItems = [
   { symbol: "⬡", title: "Privacy & Security", description: "Manage your account privacy" },
   { symbol: "⚙", title: "Settings", description: "Manage your preferences" },
@@ -155,6 +168,10 @@ export default function SiteHeader() {
           </details>
         </nav>
 
+        <nav aria-label="WorldBrief features" className="feature-navigation hidden lg:flex">
+          {featureItems.map(([label, href]) => <Link key={href} href={href}>{label}<span aria-hidden="true">↗</span></Link>)}
+        </nav>
+
         {loading ? (
           <span className="rounded-full bg-[#292929] px-5 py-2.5 text-sm text-[#c8c3ba]">Checking…</span>
         ) : user ? (
@@ -195,11 +212,8 @@ export default function SiteHeader() {
         )}
       </div>
       <div className="mobile-navigation lg:hidden">
-        <nav aria-label="Quick navigation" className="mobile-quick-links">
-          <Link href="/trending">Top Stories</Link>
-          <Link href="/india">India</Link>
-          <Link href="/world">World</Link>
-          <Link href="/newspaper">Newspaper</Link>
+        <nav aria-label="WorldBrief features" className="mobile-quick-links">
+          {featureItems.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
         </nav>
         <details className="mobile-explore">
           <summary aria-label="Open WorldBrief main menu"><span className="menu-bars" aria-hidden="true">☰</span><span>Menu</span><span aria-hidden="true">⌄</span></summary>
@@ -224,6 +238,20 @@ export default function SiteHeader() {
           display:flex; align-items:center; gap:10px; position:relative;
           border-top:1px solid rgba(255,255,255,.10); padding:11px 16px;
         }
+        .feature-navigation {
+          align-items:center; gap:8px; overflow-x:auto; scrollbar-width:none;
+          border-top:1px solid rgba(255,255,255,.10); padding:10px max(20px,calc((100vw - 1280px)/2));
+        }
+        .feature-navigation::-webkit-scrollbar { display:none; }
+        .feature-navigation a {
+          flex:0 0 auto; display:inline-flex; align-items:center; gap:7px;
+          padding:9px 13px; border:1px solid rgba(255,255,255,.16); border-radius:999px;
+          color:#eeece6; font-size:12px; font-weight:700; white-space:nowrap;
+          background:rgba(255,255,255,.035);
+        }
+        .feature-navigation a span { color:#d98b8e; }
+        .feature-navigation a:hover { border-color:#c45a5e; background:rgba(163,41,46,.18); }
+
         .mobile-quick-links {
           display:flex; align-items:center; gap:9px; min-width:0;
           overflow-x:auto; scrollbar-width:none; flex:1;
@@ -231,7 +259,7 @@ export default function SiteHeader() {
         .mobile-quick-links::-webkit-scrollbar { display:none; }
         .mobile-quick-links a {
           flex:0 0 auto; padding:10px 14px; border:1px solid rgba(255,255,255,.17);
-          border-radius:999px; color:#eeece6; font-size:14px; font-weight:650; white-space:nowrap;
+          border-radius:999px; color:#eeece6; font-size:12px; font-weight:700; white-space:nowrap;
         }
         .mobile-quick-links a:hover { background:rgba(255,255,255,.10); }
         .mobile-explore { position:relative; flex:0 0 auto; }
@@ -244,8 +272,8 @@ export default function SiteHeader() {
         .mobile-explore > summary::-webkit-details-marker { display:none; }
         .menu-bars { font-size:17px; line-height:1; }
         .mobile-menu-panel {
-          position:fixed; top:118px; right:12px; z-index:70;
-          width:min(94vw,460px); max-height:calc(100dvh - 138px); overflow-y:auto;
+          position:fixed; top:174px; right:12px; z-index:70;
+          width:min(94vw,460px); max-height:calc(100dvh - 194px); overflow-y:auto;
           padding:16px; border:1px solid #d8d4cc; border-radius:20px;
           background:#f7f5f0; color:#171717; box-shadow:0 24px 70px rgba(0,0,0,.48);
           overscroll-behavior:contain;
