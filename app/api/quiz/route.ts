@@ -86,13 +86,13 @@ export async function GET(request: Request) {
       id: index + 1, title: article.title, publisher: article.publisherName,
       date: article.publishedAt, url: article.url, category: article.category
     }));
-    const prompt = `Create a current-affairs MCQ bank for country edition ${countryCode}. Use ONLY the supplied news headlines and metadata. Do not use outside knowledge, invent facts, or infer details not explicitly stated. Each question must test a concrete fact stated in its source headline. Create up to 100 distinct questions across available topics with a balanced Easy, Medium and Hard mix. Do not force 25 per topic if source coverage does not support it. Exactly 4 options and one correct answer. Distractors must be plausible and clearly incorrect. Use only these topics: ${ALLOWED_TOPICS.join(", ")}. Each sourceUrl must exactly match one supplied article URL, and the correct answer must be supported by that headline. Return ONLY JSON: {"questions":[{"topic":"...","difficulty":"Easy|Medium|Hard","question":"...","options":["...","...","...","..."],"answer":0,"explanation":"...","sourceUrl":"..."}]}.\n\nNEWS SOURCES:\n${JSON.stringify(sourceArticles)}`;
+    const prompt = `Create a current-affairs MCQ bank for country edition ${countryCode}. Use ONLY the supplied news headlines and metadata. Do not use outside knowledge, invent facts, or infer details not explicitly stated. Each question must test a concrete fact stated in its source headline. Create up to 250 distinct questions across available topics. Aim for 25 questions per available topic and at least 50 Easy, 50 Medium and 50 Hard questions when the supplied source coverage supports it. Do not invent or pad questions when the sources do not support those counts. Exactly 4 options and one correct answer. Distractors must be plausible and clearly incorrect. Use only these topics: ${ALLOWED_TOPICS.join(", ")}. Each sourceUrl must exactly match one supplied article URL, and the correct answer must be supported by that headline. Return ONLY JSON: {"questions":[{"topic":"...","difficulty":"Easy|Medium|Hard","question":"...","options":["...","...","...","..."],"answer":0,"explanation":"...","sourceUrl":"..."}]}.\n\nNEWS SOURCES:\n${JSON.stringify(sourceArticles)}`;
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.2, maxOutputTokens: 16000 }
+        generationConfig: { responseMimeType: "application/json", temperature: 0.2, maxOutputTokens: 24000 }
       }),
       signal: AbortSignal.timeout(50000)
     });
