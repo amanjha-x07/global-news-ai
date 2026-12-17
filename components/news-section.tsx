@@ -194,7 +194,8 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   })();
-  const categoryKey = category ? (CATEGORY_ALIASES[category] || [category]).map(value => value.toLowerCase()) : null;
+  const categorySlug = category?.toLowerCase();
+  const categoryKey = categorySlug ? (CATEGORY_ALIASES[categorySlug] || [categorySlug]).map(value => value.toLowerCase()) : null;
   const visibleArticles = categoryKey
     ? articles.filter(article => categoryKey.includes((article.category || "").toLowerCase()))
     : articles;
@@ -204,7 +205,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
   const pageTitle = category ? ({
     india: "India", world: "World", business: "Business & Economy", technology: "Technology & AI",
     science: "Science & Research", sports: "Sports", education: "Education", entertainment: "Entertainment & Culture",
-  } as Record<string, string>)[category] || category : mode === "trending" ? "Top Stories" : "The Daily Edition";
+  } as Record<string, string>)[categorySlug || ""] || category : mode === "trending" ? "Top Stories" : "The Daily Edition";
   const language = isPublicPreview ? publicLanguage : profile?.preferred_language || "en";
 
   return (
