@@ -29,6 +29,17 @@ function formatDate(value: string | null, language: string) {
     dateStyle: "medium", timeStyle: "short",
   }).format(date);
 }
+
+function matchesInterest(article: Article, interests: string[]) {
+  const haystack = (article.title + " " + (article.category || "")).toLocaleLowerCase();
+  return interests.some((interest) => {
+    const topic = interest.trim().toLocaleLowerCase();
+    if (!topic) return false;
+    if (haystack.includes(topic)) return true;
+    const words = topic.split(/\s+/).filter((word) => word.length > 2);
+    return words.length > 0 && words.every((word) => haystack.includes(word));
+  });
+}
 function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
   const [imageFailed, setImageFailed] = useState(false);
   useEffect(() => { setImageFailed(false); }, [article.image_url]);
@@ -186,6 +197,12 @@ export default function NewsSection({ mode, showFutureFeatures = false }: { mode
   const sideStories = articles.slice(1, 6);
   const moreStories = articles.slice(6);
   const language = isPublicPreview ? publicLanguage : profile?.preferred_language || "en";
+  const personalisedArticles = useMemo(
+    () => profile ? articles.filter((article) => matchesInterest(article, profile.interests)).slice(0, 4) : [],
+    [articles, profile],
+  );
+  const greeting = new Intl.DateTimeFormat("en", { hour: "numeric", hour12: false }).format(new Date());
+  const greetingLabel = Number(greeting) < 12 ? "Good morning" : Number(greeting) < 17 ? "Good afternoon" : "Good evening";
 
   return (
     <main className="min-h-screen bg-[#f7f5f0] text-[#171717]">
@@ -196,8 +213,9 @@ export default function NewsSection({ mode, showFutureFeatures = false }: { mode
             <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
               <div>
                 <p className="text-[10px] font-extrabold uppercase tracking-[.24em] text-[#a3292e]">WORLDBRIEF / YOUR PERSONAL EDITION</p>
-                <h1 className="mt-3 max-w-3xl font-serif text-4xl leading-[1.05] tracking-[-.04em] sm:text-6xl">Your world.<br/><span className="text-[#a3292e]">Your perspective.</span></h1>
-                <p className="mt-3 max-w-xl text-sm leading-6 text-[#77736d]">A personal news space built around the topics you follow, the region you care about and the stories worth your time.</p>
+                <p className="mt-3 text-xs font-bold uppercase tracking-[.12em] text-[#77736d]">{greetingLabel}{profile.display_name ? `, ${profile.display_name}` : ""}</p>
+                <h1 className="mt-2 max-w-3xl font-serif text-4xl leading-[1.05] tracking-[-.04em] sm:text-6xl">Your world.<br/><span className="text-[#a3292e]">Your perspective.</span></h1>
+                <p className="mt-3 max-w-xl text-sm leading-6 text-[#77736d]">Your daily briefing starts here — shaped by your interests, your language and the stories you choose to follow.</p>
               </div>
               <div className="flex flex-wrap gap-2 lg:justify-end">
                 <Link href="/profile" className="rounded-full border border-[#c9c4bb] bg-[#f7f5f0] px-4 py-2.5 text-xs font-bold hover:border-[#a3292e]">My profile ↗</Link>
@@ -235,7 +253,10 @@ export default function NewsSection({ mode, showFutureFeatures = false }: { mode
                 {profile.interests.length ? (
                   <div className="mt-4 flex flex-wrap gap-2">{profile.interests.slice(0,14).map(topic => <span key={topic} className="rounded-full border border-[#d8d4cc] bg-[#eeece6] px-3 py-2 text-xs font-semibold text-[#55534f]">{topic}</span>)}{profile.interests.length>14 && <span className="px-2 py-2 text-xs text-[#77736d]">+{profile.interests.length-14} more</span>}</div>
                 ) : <p className="mt-4 rounded-xl bg-[#eeece6] p-4 text-sm leading-6 text-[#77736d]">Your personal edition is ready to set up. Choose the subjects you want WorldBrief to follow.</p>}
-                <p className="mt-4 border-t border-[#e2ded6] pt-3 text-xs leading-5 text-[#77736d]">Your preferences are saved. Automatic topic-based story matching will be activated with the next news-personalisation update.</p>
+                <div className="mt-5 border-t border-[#e2ded6] pt-4">
+                  <div className="flex items-center justify-between gap-3"><h3 className="font-serif text-2xl">Picked for your interests</h3><span className="text-[10px] font-bold uppercase tracking-wider text-[#a3292e]">{personalisedArticles.length} matches</span></div>
+                  {personalisedArticles.length ? <div className="mt-3 divide-y divide-[#e2ded6]">{personalisedArticles.map((article) => <a key={article.id} href={article.canonical_url} target="_blank" rel="noreferrer" className="grid gap-3 py-3 sm:grid-cols-[88px_1fr]"><NewsImage article={article} className="aspect-[4/3] rounded-lg" /><span><span className="text-[9px] font-bold uppercase tracking-wider text-[#a3292e]">{article.category || "Latest"} · {publisherName(article)}</span><span className="mt-1 block font-serif text-lg leading-snug hover:text-[#a3292e]">{article.title}</span><span className="mt-1 block text-[10px] text-[#77736d]">{formatDate(article.published_at, language)}</span></span></a>)}</div> : <p className="mt-3 rounded-xl bg-[#eeece6] p-4 text-xs leading-5 text-[#77736d]">No exact topic matches were found in the latest available headlines. Your interests are saved; this preview uses headline and category matching, not AI ranking yet.</p>}
+                </div>
               </section>
               <section id="my-region" className="scroll-mt-28 rounded-2xl bg-[#ded9cf] p-5 sm:p-6">
                 <p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#a3292e]">YOUR LANGUAGE & REGION</p>
@@ -286,8 +307,8 @@ export default function NewsSection({ mode, showFutureFeatures = false }: { mode
           <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#a3292e]">WorldBrief · {mode === "trending" ? (isPublicPreview ? "Open news desk" : "Discover · Latest reports") : "Daily edition"}</p>
           <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="font-serif text-5xl tracking-[-.05em] sm:text-6xl">{mode === "trending" ? "Top Stories" : "The Daily Edition"}</h1>
-              <p className="mt-2 text-sm text-[#77736d]">{isPublicPreview ? "Open edition · " : ""}{language === "hi" ? "हिन्दी" : "English"} · Updated from available publisher metadata</p>
+              <h1 className="font-serif text-5xl tracking-[-.05em] sm:text-6xl">{mode === "trending" ? (isPublicPreview ? "Top Stories" : "Discover") : "The Daily Edition"}</h1>
+              <p className="mt-2 text-sm text-[#77736d]">{isPublicPreview ? "Open edition · " : "The wider world, beyond your personal feed · "}{language === "hi" ? "हिन्दी" : "English"} · Updated from available publisher metadata</p>
             </div>
             {mode === "newspaper" && <label className="grid gap-2 text-xs font-semibold text-[#55534f]">Choose edition date<input aria-label="Choose newspaper date" type="date" value={selectedDate} max={today} onChange={event => setSelectedDate(event.target.value)} className="min-h-11 border border-[#c9c4bb] bg-white px-3 text-sm text-[#171717]" /></label>}
           </div>
