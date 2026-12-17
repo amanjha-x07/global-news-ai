@@ -68,9 +68,9 @@ export async function GET(request: NextRequest) {
       (error: unknown) => ({ articles: [] as WorldBriefArticle[], error }),
     );
 
-    const archivePromise = supabaseUrl && publishableKey
-      ? getArchivedHeadlines(supabaseUrl, publishableKey, language === "en" ? "en" : "en", archiveStart, archiveEnd, token).catch(() => [])
-      : Promise.resolve([] as WorldBriefArticle[]);
+    // The archive table does not yet store a country code. Do not mix
+    // unfiltered worldwide archive rows into a user's country edition.
+    const archivePromise = Promise.resolve([] as WorldBriefArticle[]);
 
     const pibPromise = countryCode === "IN" && (!range || isCurrentEdition)
       ? getPibHeadlines(language === "hi" ? "hi" : "en").catch(() => [] as WorldBriefArticle[])
