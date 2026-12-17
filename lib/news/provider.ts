@@ -146,17 +146,8 @@ const getCachedGlobalHeadlines = unstable_cache(
 );
 
 export async function getGlobalHeadlines(language: NewsLanguage, countryCode?: string): Promise<WorldBriefArticle[]> {
-  let sourceCountry: string | undefined;
-  if (countryCode) {
-    try {
-      const countryName = new Intl.DisplayNames(["en"], { type: "region" }).of(countryCode.toUpperCase());
-      if (countryName && countryName !== countryCode.toUpperCase()) {
-        sourceCountry = countryName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z]/g, "").toLowerCase();
-      }
-    } catch {
-      // Fall back to global headlines if the country code is not recognised.
-    }
-  }
+  const normalizedCountryCode = (countryCode || "").trim().toUpperCase();
+  const sourceCountry = /^[A-Z]{2}$/.test(normalizedCountryCode) ? normalizedCountryCode : undefined;
   const articles = await getCachedGlobalHeadlines(undefined, undefined, sourceCountry);
   return articles.filter((article) => article.languageCode === language);
 }
