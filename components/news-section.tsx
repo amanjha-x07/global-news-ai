@@ -222,7 +222,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
               <h1 className="font-serif text-5xl tracking-[-.05em] sm:text-6xl">{pageTitle}</h1>
               <p className="mt-2 text-sm text-[#77736d]">{isPublicPreview ? `${t("Open edition")} · ` : `${t("The latest available reports")} · `}{new Intl.DisplayNames([language], { type: "language" }).of(language) || language} · {t("Country edition")} · {t("Updated from available publisher metadata")}</p>
             </div>
-            {mode === "newspaper" && <label className="grid gap-2 text-xs font-semibold text-[#55534f]">Choose edition date<input aria-label="Choose newspaper date" type="date" value={selectedDate} max={today} onChange={event => setSelectedDate(event.target.value)} className="min-h-11 border border-[#c9c4bb] bg-white px-3 text-sm text-[#171717]" /></label>}
+            {mode === "newspaper" && <label className="grid gap-2 text-xs font-semibold text-[#55534f]">{t("Choose edition date")}<input aria-label="Choose newspaper date" type="date" value={selectedDate} max={today} onChange={event => setSelectedDate(event.target.value)} className="min-h-11 border border-[#c9c4bb] bg-white px-3 text-sm text-[#171717]" /></label>}
           </div>
           {mode === "newspaper" && <p className="mt-3 max-w-3xl text-xs leading-5 text-[#77736d]">{t("Select a previous date to search the available historical news and stored editions. The archive grows only when daily ingestion succeeds.")}</p>}
           {mode === "trending" && <p className="mt-3 max-w-3xl text-xs leading-5 text-[#77736d]">{t("A curated front-page layout of the latest available reports, with original publisher links. Popularity ranking will be shown only when reader engagement data is available.")}</p>}
@@ -245,7 +245,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
         {error && lead && <p role="status" className="mb-5 border border-[#dedbd4] bg-[#eeece6] px-4 py-3 text-xs text-[#625f59]">{t(error)}</p>}
         {loading ? <p className="py-16 text-center text-sm text-[#77736d]">{t("Loading the news desk…")}</p> :
           error && !lead ? <div role="alert" className="border border-[#d8b8b8] bg-[#f7e9e8] p-5 text-sm text-[#842126]">{t(error)}</div> :
-          !lead ? <div className="border-y border-[#d8d4cc] py-16 text-center"><p className="font-serif text-3xl">{category ? `No ${pageTitle} stories found yet.` : "No edition available yet."}</p><p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[#77736d]">{category ? "The current news feed has no headlines classified in this section yet. Try Top Stories for all available reports." : `No reports are available in this language${mode === "newspaper" ? ` for ${editionDate}` : ""}. Try another date or language.`}</p><Link href="/language-region" className="mt-6 inline-flex border-b border-[#a3292e] pb-1 text-sm font-semibold text-[#a3292e]">{t("Review language & region")} ↗</Link></div> :
+          !lead ? <div className="border-y border-[#d8d4cc] py-16 text-center"><p className="font-serif text-3xl">{category ? `${t("No")} ${pageTitle} ${t("stories found yet.")}` : t("No edition available yet.")}</p><p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[#77736d]">{category ? t("The current news feed has no headlines classified in this section yet. Try Top Stories for all available reports.") : `${t("No reports are available in this language")}${mode === "newspaper" ? ` ${editionDate} के लिए` : ""}। ${t("Try another date or language.")}`}</p><Link href="/language-region" className="mt-6 inline-flex border-b border-[#a3292e] pb-1 text-sm font-semibold text-[#a3292e]">{t("Review language & region")} ↗</Link></div> :
           mode === "trending" ? (
             <div className="space-y-10">
               <section className="space-y-7 border-b border-[#d8d4cc] pb-8">
@@ -282,14 +282,14 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
           ) : (
             <div className="space-y-10">
               <section className="border-b-2 border-[#171717] pb-8">
-                <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a3292e]">Front page · {editionDate}</p>
+                <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a3292e]">{t("Front page")} · {editionDate}</p>
                 <a href={lead.canonical_url} target="_blank" rel="noreferrer" onClick={() => setOpenedStory(`${publisherName(lead)} — ${lead.title}`)} className="group mt-4 grid gap-5 lg:grid-cols-[1.2fr_.8fr]">
                   <NewsImage article={lead} className="aspect-[16/9]" />
-                  <div className="flex flex-col justify-center"><p className="text-[10px] font-bold uppercase tracking-[.15em] text-[#a3292e]">{lead.category} · {publisherName(lead)}</p><h2 className="mt-3 font-serif text-3xl leading-tight tracking-[-.025em] group-hover:text-[#8f252a] sm:text-4xl">{lead.title}</h2><p className="mt-3 text-xs text-[#77736d]">{formatDate(lead.published_at, language)} · Read original report ↗</p></div>
+                  <div className="flex flex-col justify-center"><p className="text-[10px] font-bold uppercase tracking-[.15em] text-[#a3292e]">{lead.category} · {publisherName(lead)}</p><h2 className="mt-3 font-serif text-3xl leading-tight tracking-[-.025em] group-hover:text-[#8f252a] sm:text-4xl">{lead.title}</h2><p className="mt-3 text-xs text-[#77736d]">{formatDate(lead.published_at, language)} · {t("Read original report")} ↗</p></div>
                 </a>
               </section>
               {Object.entries(grouped).map(([category, rows]) => <section key={category}>
-                <div className="mb-4 flex items-end justify-between border-b-2 border-[#171717] pb-2"><h2 className="font-serif text-3xl">{category}</h2><span className="text-[10px] uppercase tracking-[.13em] text-[#a3292e]">{rows.length} stories</span></div>
+                <div className="mb-4 flex items-end justify-between border-b-2 border-[#171717] pb-2"><h2 className="font-serif text-3xl">{t(category || "")}</h2><span className="text-[10px] uppercase tracking-[.13em] text-[#a3292e]">{rows.length} {t("stories")}</span></div>
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {rows.map(article => <article key={article.id} className="min-w-0"><a href={article.canonical_url} target="_blank" rel="noreferrer" onClick={() => setOpenedStory(`${publisherName(article)} — ${article.title}`)} className="group block"><NewsImage article={article} className="aspect-[16/9]" /><p className="mt-3 text-[9px] font-bold uppercase tracking-[.14em] text-[#a3292e]">{publisherName(article)} · {formatDate(article.published_at, language)}</p><h3 className="mt-2 break-words font-serif text-2xl leading-tight group-hover:text-[#8f252a] [overflow-wrap:anywhere]">{article.title}</h3></a></article>)}
                 </div>
@@ -300,7 +300,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
 
       {showFutureFeatures && <section id="experiences" className="border-t border-[#d8d4cc] bg-[#eeece6]">
         <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-14">
-          <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a3292e]">Beyond the news desk</p>
+          <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a3292e]">{t("Beyond the news desk")}</p>
           <h2 className="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">{t("More ways to understand the world.")}</h2>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-[#77736d]">{t("These are planned WorldBrief experiences. They will appear here as each one becomes ready; they are not presented as live features yet.")}</p>
           <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -311,11 +311,11 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
               ["StoryLens","Background, evidence, timelines and multiple perspectives"],
               ["News Quiz","Current-affairs questions with explanations and sources"],
               ["Your WorldBrief","Personalised country, language and topic-based editions"],
-            ].map(([name,description]) => <article key={name} className="border border-[#d8d4cc] bg-[#f7f5f0] p-5"><h3 className="font-serif text-2xl">{name}</h3><p className="mt-2 text-sm leading-6 text-[#77736d]">{description}</p><span className="mt-4 inline-block text-[9px] font-bold uppercase tracking-[.15em] text-[#a3292e]">{t("Planned experience")}</span></article>)}
+            ].map(([name,description]) => <article key={name} className="border border-[#d8d4cc] bg-[#f7f5f0] p-5"><h3 className="font-serif text-2xl">{t(name)}</h3><p className="mt-2 text-sm leading-6 text-[#77736d]">{t(description)}</p><span className="mt-4 inline-block text-[9px] font-bold uppercase tracking-[.15em] text-[#a3292e]">{t("Planned experience")}</span></article>)}
           </div>
         </div>
       </section>}
-      <footer className="border-t border-[#d8d4cc] px-5 py-7 text-center text-xs text-[#77736d]"><p>WorldBrief · The world is moving. Stay informed.</p><p className="mt-2">Headline metadata via <a href="https://www.gdeltproject.org/" target="_blank" rel="noreferrer" className="underline underline-offset-2">GDELT Project</a>. Original reporting and media remain with their respective publishers.</p></footer>
+      <footer className="border-t border-[#d8d4cc] px-5 py-7 text-center text-xs text-[#77736d]"><p>{t("The world is moving. Stay informed.")}</p><p className="mt-2">Headline metadata via <a href="https://www.gdeltproject.org/" target="_blank" rel="noreferrer" className="underline underline-offset-2">GDELT Project</a>. Original reporting and media remain with their respective publishers.</p></footer>
     </main>
   );
 }
