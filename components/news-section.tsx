@@ -30,16 +30,6 @@ function formatDate(value: string | null, language: string) {
   }).format(date);
 }
 
-function matchesInterest(article: Article, interests: string[]) {
-  const haystack = (article.title + " " + (article.category || "")).toLocaleLowerCase();
-  return interests.some((interest) => {
-    const topic = interest.trim().toLocaleLowerCase();
-    if (!topic) return false;
-    if (haystack.includes(topic)) return true;
-    const words = topic.split(/\s+/).filter((word) => word.length > 2);
-    return words.length > 0 && words.every((word) => haystack.includes(word));
-  });
-}
 function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
   const [imageFailed, setImageFailed] = useState(false);
   useEffect(() => { setImageFailed(false); }, [article.image_url]);
@@ -196,16 +186,14 @@ export default function NewsSection({ mode, showFutureFeatures = false }: { mode
   const lead = articles[0];
   const sideStories = articles.slice(1, 6);
   const moreStories = articles.slice(6);
-  const language = isPublicPreview ? publicLanguage : profile?.preferred_language || "en";  const personalizedArticles = !isPublicPreview && profile?.interests?.length
-    ? articles.filter(article => matchesInterest(article, profile.interests)).slice(0, 4)
-    : [];
+  const language = isPublicPreview ? publicLanguage : profile?.preferred_language || "en";
 
   return (
     <main className="min-h-screen bg-[#f7f5f0] text-[#171717]">
       <SiteHeader />
-      <div className={`mx-auto max-w-7xl scroll-mt-28 px-5 py-7 sm:px-8 sm:py-10 ${!isPublicPreview && mode === "trending" ? "border-t-4 border-[#e8b86d] bg-[#f0eee8]" : ""}`}>
+      <div className={`mx-auto max-w-7xl scroll-mt-28 px-5 py-7 sm:px-8 sm:py-10 `}>
         <header className="mb-7 border-b-2 border-[#171717] pb-5">
-          <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#a3292e]">WorldBrief · {mode === "trending" ? (isPublicPreview ? "Open news desk" : "YOUR PERSONAL NEWSROOM / DISCOVER") : "Daily edition"}</p>
+          <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#a3292e]">WorldBrief · {mode === "trending" ? (isPublicPreview ? "Open news desk" : "TOP STORIES") : "Daily edition"}</p>
           <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h1 className="font-serif text-5xl tracking-[-.05em] sm:text-6xl">{mode === "trending" ? (isPublicPreview ? "Top Stories" : "Top Stories") : "The Daily Edition"}</h1>
@@ -228,46 +216,6 @@ export default function NewsSection({ mode, showFutureFeatures = false }: { mode
           <Link href="/newspaper" className={`border px-4 py-2.5 ${mode === "newspaper" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>Newspaper & Archive</Link>
         </nav>
 
-        {!isPublicPreview && mode === "trending" && profile && (
-          <section aria-labelledby="personal-edition-heading" className="mb-10 border-y-2 border-[#171717] py-6">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a3292e]">Your personal edition</p>
-                <h2 id="personal-edition-heading" className="mt-2 font-serif text-3xl sm:text-4xl">
-                  {profile.display_name ? `Stories for ${profile.display_name}` : "Stories picked for you"}
-                </h2>
-                <p className="mt-2 max-w-2xl text-xs leading-5 text-[#77736d]">
-                  Matched against the interests saved in your profile. This is a transparent first-pass topic match, not an AI ranking.
-                </p>
-              </div>
-              <Link href="/preferences" className="text-xs font-bold text-[#a3292e] underline underline-offset-4">Edit interests ↗</Link>
-            </div>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {profile.interests.slice(0, 8).map(topic => (
-                <span key={topic} className="border border-[#d8d4cc] bg-[#eeece6] px-3 py-1.5 text-[10px] font-semibold text-[#625f59]">{topic}</span>
-              ))}
-              {profile.interests.length > 8 && <span className="px-2 py-1.5 text-[10px] text-[#77736d]">+{profile.interests.length - 8} more</span>}
-            </div>
-            {personalizedArticles.length > 0 ? (
-              <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                {personalizedArticles.map(article => (
-                  <article key={article.id} className="min-w-0">
-                    <a href={article.canonical_url} target="_blank" rel="noreferrer" className="group block">
-                      <NewsImage article={article} className="aspect-[16/10]" />
-                      <p className="mt-3 text-[9px] font-bold uppercase tracking-[.13em] text-[#a3292e]">{article.category} · {publisherName(article)}</p>
-                      <h3 className="mt-2 font-serif text-xl leading-snug group-hover:text-[#8f252a]">{article.title}</h3>
-                      <p className="mt-2 text-[10px] text-[#88837b]">{formatDate(article.published_at, language)}</p>
-                    </a>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <p className="mt-5 border border-[#d8d4cc] bg-[#eeece6] p-4 text-sm leading-6 text-[#625f59]">
-                No direct headline matches were found for your selected interests in this edition. Your interests are saved; the latest available reports are shown below so you do not miss important stories.
-              </p>
-            )}
-          </section>
-        )}
 
         {error && lead && <p role="status" className="mb-5 border border-[#dedbd4] bg-[#eeece6] px-4 py-3 text-xs text-[#625f59]">{error}</p>}
         {loading ? <p className="py-16 text-center text-sm text-[#77736d]">Loading the news desk…</p> :
