@@ -3,13 +3,20 @@ import DailyQuiz from "@/components/daily-quiz";
 import IndiaRegionSelector from "@/components/india-region-selector";
 import NewspaperEdition from "@/components/newspaper-edition";
 import SiteHeader from "@/components/site-header";
+import NewsSection from "@/components/news-section";
 import { SITE_SECTIONS, type SiteSection } from "@/lib/site-sections";
 
 function FeatureCard({ title, description }: { title: string; description: string }) {
   return <div className="border border-[#d8d4cc] bg-white p-5"><span className="text-xs font-bold uppercase tracking-[.16em] text-[#a3292e]">WorldBrief</span><h3 className="mt-3 font-serif text-xl">{title}</h3><p className="mt-2 text-sm leading-6 text-[#77736d]">{description}</p></div>;
 }
 
+const NEWS_DESKS: Record<string, string> = {
+  india: "India", world: "World", business: "Business", technology: "Technology",
+  science: "Science", sports: "Sports", education: "Education", entertainment: "Entertainment",
+};
+
 export default function FeaturePage({ section }: { section: SiteSection }) {
+  if (NEWS_DESKS[section.slug]) return <NewsSection mode="trending" category={NEWS_DESKS[section.slug]} />;
   if (section.slug === "daily-quiz") return <><SiteHeader /><DailyQuiz /></>;
   if (section.slug === "newspaper-edition") return <NewspaperEdition />;
   const related = SITE_SECTIONS.filter(item => item.slug !== section.slug).slice(0, 6);
