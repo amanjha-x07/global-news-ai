@@ -45,7 +45,7 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
 }
 
 const CATEGORY_ALIASES: Record<string, string[]> = {
-  india: ["india"],
+  india: ["india", "government & policy"],
   world: ["world"],
   business: ["business"],
   technology: ["technology"],
