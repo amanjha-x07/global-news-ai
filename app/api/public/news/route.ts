@@ -92,6 +92,7 @@ export async function GET(request: NextRequest) {
       merged.set(article.url, {
         ...article,
         imageUrl: article.imageUrl || live?.imageUrl || null,
+        publishedAt: article.publishedAt || live?.publishedAt || null,
         category: article.category || live?.category || "Top Stories",
       });
     }
