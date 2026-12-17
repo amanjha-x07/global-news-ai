@@ -1,4 +1,5 @@
 import Link from "next/link";
+import DailyQuiz from "@/components/daily-quiz";
 import SiteHeader from "@/components/site-header";
 import { SITE_SECTIONS, type SiteSection } from "@/lib/site-sections";
 
@@ -7,6 +8,7 @@ function FeatureCard({ title, description }: { title: string; description: strin
 }
 
 export default function FeaturePage({ section }: { section: SiteSection }) {
+  if (section.slug === "daily-quiz") return <><SiteHeader /><DailyQuiz /></>;
   const related = SITE_SECTIONS.filter(item => item.slug !== section.slug).slice(0, 6);
   return <main className="min-h-screen bg-[#f7f5f0] text-[#171717]">
     <SiteHeader />
