@@ -258,7 +258,7 @@ export default function SiteHeader() {
       {user && !loading ? (
         <>
           <nav aria-label="News and editions" className="feature-navigation hidden lg:flex">
-            {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{href === "/india" ? selectedCountryName : label}<span aria-hidden="true">↗</span></Link>)}
+            {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}<span aria-hidden="true">↗</span></Link>)}
           </nav>
           <nav aria-label="WorldBrief features" className="feature-navigation hidden lg:flex">
             {featureItems.map(([label, href]) => <Link key={href} href={href}>{uiText(preferredLanguage, label)}<span aria-hidden="true">↗</span></Link>)}
@@ -267,7 +267,7 @@ export default function SiteHeader() {
       ) : null}
       {!user && !loading ? (
         <nav aria-label="News and editions" className="feature-navigation hidden lg:flex">
-          {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{href === "/india" ? selectedCountryName : label}<span aria-hidden="true">↗</span></Link>)}
+          {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}<span aria-hidden="true">↗</span></Link>)}
         </nav>
       ) : null}
       <div className="mobile-navigation lg:hidden">
@@ -275,7 +275,7 @@ export default function SiteHeader() {
           user ? (
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <nav aria-label="News and editions" className="mobile-quick-links">
-                {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{href === "/india" ? selectedCountryName : label}</Link>)}
+                {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}</Link>)}
               </nav>
               <nav aria-label="WorldBrief features" className="mobile-quick-links">
                 {featureItems.map(([label, href]) => <Link key={href} href={href}>{uiText(preferredLanguage, label)}</Link>)}
@@ -283,7 +283,7 @@ export default function SiteHeader() {
             </div>
           ) : (
             <nav aria-label="News and editions" className="mobile-quick-links">
-              {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{href === "/india" ? selectedCountryName : label}</Link>)}
+              {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}</Link>)}
             </nav>
           )
         ) : null}
@@ -293,10 +293,10 @@ export default function SiteHeader() {
             <div className="mobile-menu-heading"><div><p>WORLDBRIEF</p><h2>{uiText(preferredLanguage, "Everything in one place")}</h2></div><span>☰</span></div>
             {NAV_GROUPS.map(group => (
               <details className="mobile-menu-group" key={group.title}>
-                <summary><span>{group.title}</span><span className="group-count">{group.items.length} {preferredLanguage === "hi" ? "विभाग" : preferredLanguage === "es" ? "secciones" : "sections"} <b>＋</b></span></summary>
+                <summary><span>{uiText(preferredLanguage, group.title)}</span><span className="group-count">{group.items.length} {preferredLanguage === "hi" ? "विभाग" : preferredLanguage === "es" ? "secciones" : "sections"} <b>＋</b></span></summary>
                 <div className="mobile-menu-items">
                   {group.items.map(([label, href]) => (
-                    <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{href === "/india" ? selectedCountryName : label}<span aria-hidden="true">↗</span></Link>
+                    <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}<span aria-hidden="true">↗</span></Link>
                   ))}
                 </div>
               </details>
