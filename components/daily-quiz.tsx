@@ -235,7 +235,9 @@ export default function DailyQuiz() {
   const [topic, setTopic] = useState("All current-affairs topics");
   const [difficulty, setDifficulty] = useState("All levels");
   const [count, setCount] = useState(100);
-  const [questions, setQuestions] = useState<PaperQuestion[]>([]);\n  const [generatedBank, setGeneratedBank] = useState<Question[]>([]);\n  const [generationStatus, setGenerationStatus] = useState("Loading country current affairs…");
+  const [questions, setQuestions] = useState<PaperQuestion[]>([]);
+  const [generatedBank, setGeneratedBank] = useState<Question[]>([]);
+  const [generationStatus, setGenerationStatus] = useState("Loading country current affairs…");
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
   const [started, setStarted] = useState(false);
