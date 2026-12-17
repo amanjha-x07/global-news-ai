@@ -60,8 +60,8 @@ export async function GET(request: NextRequest) {
     // does not delay the database fallback unnecessarily.
     const isCurrentEdition = Boolean(range && Date.now() >= Date.parse(range.start) && Date.now() < Date.parse(range.end));
     const livePromise = (range && !isCurrentEdition
-      ? getGlobalHeadlinesForRange(language === "hi" ? "hi" : "en", range.start, range.end)
-      : getGlobalHeadlines(language)
+      ? getGlobalHeadlinesForRange(language === "hi" ? "hi" : "en", range.start, range.end, countryCode)
+      : getGlobalHeadlines(language === "hi" ? "hi" : "en", countryCode)
     ).then(
       (articles) => ({ articles, error: null as unknown }),
       (error: unknown) => ({ articles: [] as WorldBriefArticle[], error }),
@@ -71,8 +71,8 @@ export async function GET(request: NextRequest) {
       ? getArchivedHeadlines(supabaseUrl, publishableKey, language, archiveStart, archiveEnd, token).catch(() => [])
       : Promise.resolve([] as WorldBriefArticle[]);
 
-    const pibPromise = (!range || isCurrentEdition)
-      ? getPibHeadlines(language).catch(() => [] as WorldBriefArticle[])
+    const pibPromise = countryCode === "IN" && (!range || isCurrentEdition)
+      ? getPibHeadlines(language === "hi" ? "hi" : "en").catch(() => [] as WorldBriefArticle[])
       : Promise.resolve([] as WorldBriefArticle[]);
 
     const [liveResult, archivedArticles, pibArticles] = await Promise.all([livePromise, archivePromise, pibPromise]);
@@ -102,6 +102,8 @@ export async function GET(request: NextRequest) {
     const code = error instanceof Error ? error.message : "NEWS_PROVIDER_UPSTREAM_ERROR";
     if (code === "INVALID_DATE") return NextResponse.json({ error: "Choose a valid edition date." }, { status: 400 });
     if (code === "DATE_OUT_OF_RANGE") return NextResponse.json({ error: "The searchable news archive currently covers the most recent 90 days." }, { status: 422 });
+    if (code === "NEWS_TRANSLATION_NOT_CONFIGURED") return NextResponse.json({ error: "Headline translation is not configured. Add GEMINI_API_KEY in Vercel and redeploy." }, { status: 503 });
+    if (code === "NEWS_TRANSLATION_FAILED" || code === "NEWS_TRANSLATION_INVALID_RESPONSE") return NextResponse.json({ error: "Headlines could not be translated into your selected language. Please retry shortly." }, { status: 502 });
     if (code === "NEWS_PROVIDER_NOT_CONFIGURED") return NextResponse.json({ error: "The live news provider is not connected yet." }, { status: 503 });
     if (code === "NEWS_PROVIDER_RATE_LIMIT") return NextResponse.json({ error: "The news provider rate limit has been reached. Please try again later." }, { status: 429 });
     return NextResponse.json({ error: "Live news is temporarily unavailable." }, { status: 502 });
