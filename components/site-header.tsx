@@ -265,7 +265,7 @@ export default function SiteHeader() {
       ) : null}
       {!user && !loading ? (
         <nav aria-label="News and editions" className="feature-navigation hidden lg:flex">
-          {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{label}<span aria-hidden="true">↗</span></Link>)}
+          {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{href === "/india" ? selectedCountryName : label}<span aria-hidden="true">↗</span></Link>)}
         </nav>
       ) : null}
       <div className="mobile-navigation lg:hidden">
@@ -273,7 +273,7 @@ export default function SiteHeader() {
           user ? (
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <nav aria-label="News and editions" className="mobile-quick-links">
-                {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+                {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{href === "/india" ? selectedCountryName : label}</Link>)}
               </nav>
               <nav aria-label="WorldBrief features" className="mobile-quick-links">
                 {featureItems.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
@@ -281,7 +281,7 @@ export default function SiteHeader() {
             </div>
           ) : (
             <nav aria-label="News and editions" className="mobile-quick-links">
-              {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+              {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{href === "/india" ? selectedCountryName : label}</Link>)}
             </nav>
           )
         ) : null}
