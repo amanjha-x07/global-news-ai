@@ -72,7 +72,7 @@ const BANK: Question[] = [
   { id: 82, topic: "Government Schemes", difficulty: "Hard", question: "Which combination correctly describes the Prime Minister Dhan-Dhaanya Krishi Yojana?", options: ["100 districts; agriculture and allied sectors; convergence of existing schemes", "500 cities; urban transport; metro expansion", "50 districts; coastal tourism; port development", "All districts; school education; digital classrooms"], answer: 0, explanation: "The scheme targets 100 districts with agricultural challenges and converges existing programmes to improve productivity, crop diversification, storage, irrigation and credit access." }
 ];
 
-const EXAMS = [
+const EXAMS: string[] = [
   "General Current Affairs",
   "UPSC Civil Services",
   "State PSC",
