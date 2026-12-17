@@ -167,7 +167,7 @@ export default function DailyQuiz() {
   const [exam, setExam] = useState(EXAMS[0]);
   const [topic, setTopic] = useState("All current-affairs topics");
   const [difficulty, setDifficulty] = useState("All levels");
-  const [count, setCount] = useState(EXAM_RULES[EXAMS[0]].questions);
+  const [count, setCount] = useState(100);
   const [questions, setQuestions] = useState<PaperQuestion[]>([]);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -179,6 +179,7 @@ export default function DailyQuiz() {
     (difficulty === "All levels" || q.difficulty === difficulty)
   ), [topic, difficulty]);
   const rule = EXAM_RULES[exam];
+  const maxQuestions = topic === "All current-affairs topics" ? 100 : 25;
   const attempted = Object.keys(answers).length;
   const correct = questions.filter(q => answers[q.id] !== undefined && answers[q.id] === q.correctDisplayIndex).length;
   const wrong = attempted - correct;
@@ -224,12 +225,12 @@ export default function DailyQuiz() {
               <h2 className="mt-2 font-serif text-2xl sm:text-3xl">Choose your exam. Know the rules.</h2>
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
                 <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">Select exam
-                  <select value={exam} onChange={e => { setExam(e.target.value); setCount(EXAM_RULES[e.target.value].questions); }} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
+                  <select value={exam} onChange={e => setExam(e.target.value)} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
                     {EXAMS.map(item => <option key={item}>{item}</option>)}
                   </select>
                 </label>
                 <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">Current-affairs topic
-                  <select value={topic} onChange={e => setTopic(e.target.value)} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
+                  <select value={topic} onChange={e => { const nextTopic = e.target.value; setTopic(nextTopic); setCount(nextTopic === "All current-affairs topics" ? 100 : 25); }} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
                     <option>All current-affairs topics</option>
                     {Array.from(new Set(BANK.map(q => q.topic))).sort().map(item => <option key={item}>{item}</option>)}
                   </select>
@@ -240,8 +241,8 @@ export default function DailyQuiz() {
                   </select>
                 </label>
                 <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">Questions in this paper
-                  <input type="number" inputMode="numeric" min={1} max={250} value={count} onChange={e => setCount(Math.max(1, Number(e.target.value) || 1))} className="h-12 w-full border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]" />
-                  <span className="text-[11px] font-normal normal-case tracking-normal text-[#77736d]">Exam preset: {rule.questions}. Matching questions available: {available.length}.</span>
+                  <input type="number" inputMode="numeric" min={1} max={maxQuestions} value={count} onChange={e => setCount(e.target.value === "" ? 0 : Math.min(maxQuestions, Math.max(0, Number(e.target.value) || 0)))} className="h-12 w-full border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]" />
+                  <span className="text-[11px] font-normal normal-case tracking-normal text-[#77736d]">You can enter 1–{maxQuestions} questions. Matching questions available: {available.length}.</span>
                 </label>
               </div>
               <div className="mt-5 grid gap-3 border-t border-[#e2ded6] pt-4 sm:grid-cols-4">
@@ -252,8 +253,8 @@ export default function DailyQuiz() {
               </div>
               <p className="mt-3 text-xs leading-5 text-[#77736d]">{rule.note}</p>
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#e2ded6] pt-4">
-                <p className="text-xs leading-5 text-[#77736d]">{available.length} questions currently available for these filters. {count > available.length ? `Your requested ${count}-question paper needs more questions; currently it will use ${available.length}.` : ""}</p>
-                <button onClick={startQuiz} disabled={!available.length || count < 1} className="bg-[#a3292e] px-6 py-3 text-sm font-bold text-white disabled:opacity-40">Generate full paper →</button>
+                <p className="text-xs leading-5 text-[#77736d]">{available.length} questions currently available for these filters. {count > available.length ? `Your requested ${count}-question paper is not available yet. Reduce the count to ${available.length} or fewer.` : ""}</p>
+                <button onClick={startQuiz} disabled={!available.length || count < 1 || count > available.length || count > maxQuestions} className="bg-[#a3292e] px-6 py-3 text-sm font-bold text-white disabled:opacity-40">Generate full paper →</button>
               </div>
             </section>
             <section className="mt-4 border border-[#d8d4cc] bg-[#eeece6] p-4 text-xs leading-5 text-[#625f59]"><strong className="text-[#171717]">Important:</strong> This is a current-affairs-only practice paper, not the complete exam. Rules can vary by exam year, tier, post and state; check the latest official notification. JEE Main, NEET and GATE are excluded. Questions are practice material, not official PYQs.</section>
