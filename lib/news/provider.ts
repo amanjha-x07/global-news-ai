@@ -48,7 +48,7 @@ function normalizeNewsLanguage(value: string | undefined): NewsLanguage | null {
   const normalized = (value || "").trim().toLowerCase();
   if (["hindi", "hin", "hi"].includes(normalized)) return "hi";
   if (["english", "eng", "en"].includes(normalized)) return "en";
-  return normalized ? "en" : "en";
+  return "en";
 }
 
 function classifyArticleCategory(title: string, url: string): string {
