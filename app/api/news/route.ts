@@ -27,6 +27,7 @@ function getRequestedDateRange(request: NextRequest): { start: string; end: stri
 
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function GET(request: NextRequest) {
   const authorization = request.headers.get("authorization") || "";
@@ -60,15 +61,15 @@ export async function GET(request: NextRequest) {
     // does not delay the database fallback unnecessarily.
     const isCurrentEdition = Boolean(range && Date.now() >= Date.parse(range.start) && Date.now() < Date.parse(range.end));
     const livePromise = (range && !isCurrentEdition
-      ? getGlobalHeadlinesForRange(language === "hi" ? "hi" : "en", range.start, range.end, countryCode)
-      : getGlobalHeadlines(language === "hi" ? "hi" : "en", countryCode)
+      ? getGlobalHeadlinesForRange("en", range.start, range.end, countryCode)
+      : getGlobalHeadlines("en", countryCode)
     ).then(
       (articles) => ({ articles, error: null as unknown }),
       (error: unknown) => ({ articles: [] as WorldBriefArticle[], error }),
     );
 
     const archivePromise = supabaseUrl && publishableKey
-      ? getArchivedHeadlines(supabaseUrl, publishableKey, language, archiveStart, archiveEnd, token).catch(() => [])
+      ? getArchivedHeadlines(supabaseUrl, publishableKey, language === "en" ? "en" : "en", archiveStart, archiveEnd, token).catch(() => [])
       : Promise.resolve([] as WorldBriefArticle[]);
 
     const pibPromise = countryCode === "IN" && (!range || isCurrentEdition)
@@ -92,7 +93,7 @@ export async function GET(request: NextRequest) {
     let articles = Array.from(merged.values()).sort((a, b) =>
       (b.publishedAt ? Date.parse(b.publishedAt) : 0) - (a.publishedAt ? Date.parse(a.publishedAt) : 0)
     );
-    if (language !== "en" && language !== "hi") {
+    if (language !== "en") {
       const { translateNewsTitles } = await import("@/lib/news/translate");
       articles = await translateNewsTitles(articles, language);
     }
