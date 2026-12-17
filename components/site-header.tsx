@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { User } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { NAV_GROUPS } from "@/lib/site-sections";
 
 const personalItems = [
   { symbol: "◎", title: "My Profile", description: "Personal information", href: "/profile", ready: true },
@@ -35,7 +36,15 @@ export default function SiteHeader() {
   const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
-    const supabase = getSupabaseBrowserClient();
+    let supabase: ReturnType<typeof getSupabaseBrowserClient>;
+    try {
+      supabase = getSupabaseBrowserClient();
+    } catch {
+      // Preview deployments may not have Supabase Preview environment variables.
+      // Keep the public news edition usable instead of crashing the whole page.
+      setLoading(false);
+      return;
+    }
     let active = true;
 
     async function refreshProfile(currentUser: User | null) {
@@ -128,18 +137,22 @@ export default function SiteHeader() {
   return (
     <header className="sticky top-0 z-20 border-b border-[#292929] bg-[#171717]/95 text-white backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
-        <Link href="/" className="text-xl font-black tracking-tight">
-          WorldBrief<span className="text-[#a3292e]">.</span>
+        <Link href="/" aria-label="WorldBrief home" className="shrink-0 text-[25px] font-black leading-none tracking-[-0.055em] sm:text-[29px] lg:text-[30px]">
+          <span className="text-[#f7f5f0]">World</span><span className="text-[#c45a5e]">Brief</span><span className="text-[#d8d4cc]">.</span>
         </Link>
 
-        <nav aria-label="Main navigation" className="hidden items-center gap-5 text-xs font-medium text-[#eeece6] lg:flex">
-          <Link href="/trending">News</Link>
-          <Link href="/newspaper">Newspaper</Link>
-          <Link href="/#experiences">BriefCast</Link>
-          <Link href="/#experiences">Student Hub</Link>
-          <Link href="/#experiences">ExamPrep</Link>
-          <Link href="/#experiences">StoryLens</Link>
-          <Link href="/#about">About</Link>
+        <nav aria-label="Main navigation" className="hidden items-center gap-5 text-sm font-semibold text-[#eeece6] lg:flex">
+          <Link href="/trending">Top Stories</Link>
+          <Link href="/india">India</Link>
+          <Link href="/world">World</Link>
+          <Link href="/business">Business</Link>
+          <Link href="/technology">Technology</Link>
+          <details className="relative">
+            <summary className="cursor-pointer list-none rounded-full border border-white/25 px-4 py-3 text-sm font-bold hover:border-white/50 hover:bg-white/10">Explore all <span aria-hidden="true">⌄</span></summary>
+            <div className="desktop-menu-panel absolute right-0 top-12 z-50 grid w-[min(92vw,900px)] grid-cols-3 gap-x-7 gap-y-6 rounded-2xl border border-[#d8d4cc] bg-[#f7f5f0] p-7 text-[#171717] shadow-2xl">
+              {NAV_GROUPS.map(group => <section key={group.title}><h2 className="mb-3 border-b border-[#d8d4cc] pb-2 text-xs font-extrabold uppercase tracking-[.13em] text-[#a3292e]">{group.title}</h2><div className="grid gap-1">{group.items.map(([label,href]) => <Link key={href} href={href} className="rounded-lg px-3 py-3 text-[14px] font-semibold leading-snug hover:bg-[#eeece6]">{label}<span className="float-right text-[#a3292e]">↗</span></Link>)}</div></section>)}
+            </div>
+          </details>
         </nav>
 
         {loading ? (
@@ -181,92 +194,159 @@ export default function SiteHeader() {
           </Link>
         )}
       </div>
-      <nav aria-label="Mobile navigation" className="flex gap-5 overflow-x-auto border-t border-white/10 px-5 py-3 text-xs font-medium text-[#eeece6] lg:hidden">
-        <Link className="shrink-0" href="/trending">News</Link>
-        <Link className="shrink-0" href="/newspaper">Newspaper</Link>
-        <Link className="shrink-0" href="/#experiences">BriefCast</Link>
-        <Link className="shrink-0" href="/#experiences">Student Hub</Link>
-        <Link className="shrink-0" href="/#experiences">ExamPrep</Link>
-        <Link className="shrink-0" href="/#experiences">StoryLens</Link>
-      </nav>
+      <div className="mobile-navigation lg:hidden">
+        <nav aria-label="Quick navigation" className="mobile-quick-links">
+          <Link href="/trending">Top Stories</Link>
+          <Link href="/india">India</Link>
+          <Link href="/world">World</Link>
+          <Link href="/newspaper">Newspaper</Link>
+        </nav>
+        <details className="mobile-explore">
+          <summary aria-label="Open WorldBrief main menu"><span className="menu-bars" aria-hidden="true">☰</span><span>Menu</span><span aria-hidden="true">⌄</span></summary>
+          <div className="mobile-menu-panel">
+            <div className="mobile-menu-heading"><div><p>EXPLORE WORLDBRIEF</p><h2>Everything in one place</h2></div><span>☰</span></div>
+            {NAV_GROUPS.map(group => (
+              <details className="mobile-menu-group" key={group.title}>
+                <summary><span>{group.title}</span><span className="group-count">{group.items.length} sections <b>＋</b></span></summary>
+                <div className="mobile-menu-items">
+                  {group.items.map(([label, href]) => (
+                    <Link key={href} href={href}>{label}<span aria-hidden="true">↗</span></Link>
+                  ))}
+                </div>
+              </details>
+            ))}
+          </div>
+        </details>
+      </div>
 
       <style jsx global>{`
-        .account-menu { position: relative; }
+        .mobile-navigation {
+          display:flex; align-items:center; gap:10px; position:relative;
+          border-top:1px solid rgba(255,255,255,.10); padding:11px 16px;
+        }
+        .mobile-quick-links {
+          display:flex; align-items:center; gap:9px; min-width:0;
+          overflow-x:auto; scrollbar-width:none; flex:1;
+        }
+        .mobile-quick-links::-webkit-scrollbar { display:none; }
+        .mobile-quick-links a {
+          flex:0 0 auto; padding:10px 14px; border:1px solid rgba(255,255,255,.17);
+          border-radius:999px; color:#eeece6; font-size:14px; font-weight:650; white-space:nowrap;
+        }
+        .mobile-quick-links a:hover { background:rgba(255,255,255,.10); }
+        .mobile-explore { position:relative; flex:0 0 auto; }
+        .mobile-explore > summary {
+          display:flex; align-items:center; gap:8px; cursor:pointer; list-style:none;
+          white-space:nowrap; border-radius:13px; padding:12px 16px;
+          background:#a3292e; color:white; font-size:15px; font-weight:800;
+          box-shadow:0 4px 14px rgba(163,41,46,.28);
+        }
+        .mobile-explore > summary::-webkit-details-marker { display:none; }
+        .menu-bars { font-size:17px; line-height:1; }
+        .mobile-menu-panel {
+          position:fixed; top:118px; right:12px; z-index:70;
+          width:min(94vw,460px); max-height:calc(100dvh - 138px); overflow-y:auto;
+          padding:16px; border:1px solid #d8d4cc; border-radius:20px;
+          background:#f7f5f0; color:#171717; box-shadow:0 24px 70px rgba(0,0,0,.48);
+          overscroll-behavior:contain;
+        }
+        .mobile-menu-heading {
+          display:flex; align-items:center; justify-content:space-between; gap:12px;
+          padding:7px 6px 16px; margin-bottom:8px; border-bottom:1px solid #d8d4cc;
+        }
+        .mobile-menu-heading p { margin:0 0 5px; color:#a3292e; font-size:10px; font-weight:850; letter-spacing:.15em; }
+        .mobile-menu-heading h2 { margin:0; color:#171717; font-size:20px; font-weight:850; letter-spacing:-.03em; }
+        .mobile-menu-heading > span { display:grid; place-items:center; width:42px; height:42px; border-radius:13px; background:#eeece6; color:#a3292e; font-size:21px; }
+        .mobile-menu-group { border-bottom:1px solid #e2ded6; }
+        .mobile-menu-group > summary {
+          display:flex; align-items:center; justify-content:space-between; gap:10px;
+          min-height:58px; padding:12px 8px; cursor:pointer; list-style:none;
+          color:#171717; font-size:15px; font-weight:800;
+        }
+        .mobile-menu-group > summary::-webkit-details-marker { display:none; }
+        .group-count { display:flex; align-items:center; gap:9px; color:#77736d; font-size:11px; font-weight:600; }
+        .group-count b { color:#a3292e; font-size:19px; }
+        .mobile-menu-group[open] .group-count b { transform:rotate(45deg); }
+        .mobile-menu-items { display:grid; grid-template-columns:1fr 1fr; gap:5px; padding:0 2px 13px; }
+        .mobile-menu-items a {
+          display:flex; align-items:center; justify-content:space-between; gap:7px;
+          min-height:46px; padding:10px 11px; border:1px solid #e5e1d9;
+          border-radius:11px; background:#fffdfa; color:#171717;
+          font-size:13px; font-weight:650; line-height:1.3;
+        }
+        .mobile-menu-items a:hover { background:#eeece6; border-color:#d8d4cc; }
+        .mobile-menu-items a span { flex:0 0 auto; color:#a3292e; }
+        .desktop-menu-panel { max-height:min(78vh,760px); overflow-y:auto; }
+        .account-menu { position:relative; }
         .avatar-trigger {
-          display: flex; align-items: center; gap: 9px; padding: 4px;
-          list-style: none; cursor: pointer; border-radius: 999px;
-          transition: background .18s ease;
+          display:flex; align-items:center; gap:9px; padding:4px; list-style:none;
+          cursor:pointer; border-radius:999px; transition:background .18s ease;
         }
-        .avatar-trigger::-webkit-details-marker { display: none; }
-        .avatar-trigger:hover { background: #1e293b; }
+        .avatar-trigger::-webkit-details-marker { display:none; }
+        .avatar-trigger:hover { background:#1e293b; }
         .avatar-letter, .profile-avatar {
-          display: grid; place-items: center; flex: 0 0 auto;
-          border: 1px solid rgba(255,255,255,.16);
-          border-radius: 50%; color: white; font-weight: 750;
-          background: linear-gradient(145deg,#a3292e,#842126);
+          display:grid; place-items:center; flex:0 0 auto; border:1px solid rgba(255,255,255,.16);
+          border-radius:50%; color:white; font-weight:750; background:linear-gradient(145deg,#a3292e,#842126);
         }
-        .avatar-letter { width: 38px; height: 38px; font-size: 14px; }
-        .chevron { width: 16px; height: 16px; color: #77736d; transition: transform .18s ease; }
+        .avatar-letter { width:38px; height:38px; font-size:14px; }
+        .chevron { width:16px; height:16px; color:#77736d; transition:transform .18s ease; }
         .dropdown-panel {
-          position: absolute; top: calc(100% + 13px); right: 0; z-index: 50;
-          width: 356px; max-width: calc(100vw - 24px);
-          max-height: min(76vh, 690px); overflow-y: auto;
-          padding: 10px; border: 1px solid #d8d4cc; border-radius: 20px;
-          background: #f7f5f0; color: #171717;
-          box-shadow: 0 22px 60px rgba(0,0,0,.48);
-          animation: menu-in .16s ease-out;
+          position:absolute; top:calc(100% + 13px); right:0; z-index:50;
+          width:356px; max-width:calc(100vw - 24px); max-height:min(76vh,690px);
+          overflow-y:auto; padding:10px; border:1px solid #d8d4cc; border-radius:20px;
+          background:#f7f5f0; color:#171717; box-shadow:0 22px 60px rgba(0,0,0,.48);
+          animation:menu-in .16s ease-out;
         }
-        @keyframes menu-in { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes menu-in { from { opacity:0; transform:translateY(-5px); } to { opacity:1; transform:translateY(0); } }
         .profile-card {
-          display: flex; align-items: center; gap: 12px;
-          padding: 13px 12px 16px; margin-bottom: 5px;
-          border-bottom: 1px solid #d8d4cc;
-          background: linear-gradient(110deg,rgba(163,41,46,.10),transparent 70%);
-          border-radius: 13px 13px 0 0;
+          display:flex; align-items:center; gap:12px; padding:13px 12px 16px;
+          margin-bottom:5px; border-bottom:1px solid #d8d4cc;
+          background:linear-gradient(110deg,rgba(163,41,46,.10),transparent 70%); border-radius:13px 13px 0 0;
         }
-        .profile-avatar { width: 46px; height: 46px; font-size: 17px; }
-        .profile-identity { min-width: 0; }
-        .profile-name { margin: 0; overflow: hidden; color: #171717; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-        .profile-email { margin: 3px 0 6px; overflow: hidden; color: #77736d; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-        .signed-in { display: inline-flex; align-items: center; gap: 6px; color: #52785a; font-size: 10px; font-weight: 600; }
-        .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #52785a; }
-        .menu-section { padding: 10px 0; border-bottom: 1px solid #d8d4cc; }
-        .section-title { margin: 0 8px 7px; color: #77736d; font-size: 9px; font-weight: 800; letter-spacing: .17em; text-transform: uppercase; }
-        .section-items { display: grid; gap: 3px; }
+        .profile-avatar { width:46px; height:46px; font-size:17px; }
+        .profile-identity { min-width:0; }
+        .profile-name { margin:0; overflow:hidden; color:#171717; font-size:14px; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
+        .profile-email { margin:3px 0 6px; overflow:hidden; color:#77736d; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+        .signed-in { display:inline-flex; align-items:center; gap:6px; color:#52785a; font-size:10px; font-weight:600; }
+        .status-dot { width:6px; height:6px; border-radius:50%; background:#52785a; }
+        .menu-section { padding:10px 0; border-bottom:1px solid #d8d4cc; }
+        .section-title { margin:0 8px 7px; color:#77736d; font-size:9px; font-weight:800; letter-spacing:.17em; text-transform:uppercase; }
+        .section-items { display:grid; gap:3px; }
         .menu-item {
-          display: flex; align-items: center; gap: 11px; min-height: 54px;
-          padding: 7px 9px; border-radius: 12px; color: #171717;
-          text-decoration: none; transition: background .16s ease, border-color .16s ease;
-          border: 1px solid transparent;
+          display:flex; align-items:center; gap:11px; min-height:54px; padding:7px 9px;
+          border:1px solid transparent; border-radius:12px; color:#171717; text-decoration:none;
+          transition:background .16s ease,border-color .16s ease;
         }
-        a.menu-item:hover { background: #eeece6; border-color: #d8d4cc; }
+        a.menu-item:hover { background:#eeece6; border-color:#d8d4cc; }
         .item-icon {
-          display: grid; place-items: center; width: 34px; height: 34px;
-          flex: 0 0 auto; border: 1px solid #d8d4cc; border-radius: 10px;
-          background: #eeece6; color: #a3292e; font-size: 17px;
+          display:grid; place-items:center; width:34px; height:34px; flex:0 0 auto;
+          border:1px solid #d8d4cc; border-radius:10px; background:#eeece6; color:#a3292e; font-size:17px;
         }
-        .item-copy { display: grid; gap: 3px; min-width: 0; flex: 1; }
-        .item-title { color: #171717; font-size: 12px; font-weight: 650; line-height: 1.25; }
-        .item-description { color: #77736d; font-size: 10px; line-height: 1.3; }
-        .item-arrow { color: #77736d; font-size: 22px; line-height: 1; }
-        .soon-badge {
-          flex: 0 0 auto; padding: 4px 7px; border: 1px solid #d8d4cc;
-          border-radius: 999px; background: #eeece6; color: #77736d;
-          font-size: 9px; font-weight: 700; letter-spacing: .02em;
-        }
-        .menu-item-muted { opacity: .72; cursor: default; }
-        .signout-area { padding: 10px 2px 2px; }
+        .item-copy { display:grid; gap:3px; min-width:0; flex:1; }
+        .item-title { color:#171717; font-size:12px; font-weight:650; line-height:1.25; }
+        .item-description { color:#77736d; font-size:10px; line-height:1.3; }
+        .item-arrow { color:#77736d; font-size:22px; line-height:1; }
+        .soon-badge { flex:0 0 auto; padding:4px 7px; border:1px solid #d8d4cc; border-radius:999px; background:#eeece6; color:#77736d; font-size:9px; font-weight:700; }
+        .menu-item-muted { opacity:.72; cursor:default; }
+        .signout-area { padding:10px 2px 2px; }
         .signout-button {
-          display: flex; align-items: center; gap: 10px; width: 100%;
-          padding: 11px 12px; border: 1px solid rgba(163,41,46,.22);
-          border-radius: 12px; background: rgba(163,41,46,.08);
-          color: #a3292e; font-size: 12px; font-weight: 700; text-align: left;
-          transition: background .16s ease;
+          display:flex; align-items:center; gap:10px; width:100%; padding:11px 12px;
+          border:1px solid rgba(163,41,46,.22); border-radius:12px; background:rgba(163,41,46,.08);
+          color:#a3292e; font-size:12px; font-weight:700; text-align:left;
         }
-        .signout-button:hover { background: rgba(163,41,46,.14); }
-        .signout-button:disabled { opacity: .6; }
-        @media (max-width: 480px) {
-          .dropdown-panel { right: -4px; width: 340px; max-height: 78vh; }
+        .signout-button:hover { background:rgba(163,41,46,.14); }
+        .signout-button:disabled { opacity:.6; }
+        @media (max-width:480px) {
+          .mobile-menu-panel { top:112px; right:8px; width:calc(100vw - 16px); max-height:calc(100dvh - 128px); padding:13px; }
+          .mobile-menu-items a { font-size:13px; }
+          .dropdown-panel { right:-4px; width:340px; max-height:78vh; }
+        }
+        @media (max-width:360px) {
+          .mobile-navigation { gap:6px; padding-inline:8px; }
+          .mobile-quick-links { gap:6px; }
+          .mobile-quick-links a { padding:9px 10px; font-size:12px; }
+          .mobile-explore > summary { gap:6px; padding:11px 12px; font-size:14px; }
+          .mobile-menu-items { grid-template-columns:1fr; }
         }
       `}</style>
     </header>
