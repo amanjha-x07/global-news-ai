@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { User } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { NAV_GROUPS } from "@/lib/site-sections";
+import { uiText } from "@/lib/ui-translations";
 
 const personalItems = [
   { symbol: "◎", title: "My Profile", description: "Personal information", href: "/profile", ready: true },
@@ -96,6 +97,7 @@ export default function SiteHeader() {
       setUser(currentUser);
       if (!currentUser) {
         setProfileName("");
+        setPreferredLanguage("en");
         setCountryCode("IN");
         setPreferredLanguage("en");
         return;
@@ -172,8 +174,8 @@ export default function SiteHeader() {
               <>
                 <span className="item-icon" aria-hidden="true">{item.symbol}</span>
                 <span className="item-copy">
-                  <span className="item-title">{item.title}</span>
-                  <span className="item-description">{item.description}</span>
+                  <span className="item-title">{uiText(preferredLanguage, item.title)}</span>
+                  <span className="item-description">{uiText(preferredLanguage, item.description)}</span>
                 </span>
                 {"ready" in item && item.ready ? (
                   <span className="item-arrow" aria-hidden="true">›</span>
@@ -201,15 +203,15 @@ export default function SiteHeader() {
         </Link>
 
         <nav aria-label="Main navigation" className="hidden items-center gap-5 text-sm font-semibold text-[#eeece6] lg:flex">
-          <Link href="/trending">Top Stories</Link>
+          <Link href="/trending">{uiText(preferredLanguage, "Top Stories")}</Link>
           <Link href="/india">{selectedCountryName}</Link>
-          <Link href="/world">World</Link>
-          <Link href="/business">Business</Link>
-          <Link href="/technology">Technology</Link>
+          <Link href="/world">{uiText(preferredLanguage, "World")}</Link>
+          <Link href="/business">{uiText(preferredLanguage, "Business & Economy")}</Link>
+          <Link href="/technology">{uiText(preferredLanguage, "Technology & AI")}</Link>
           <details className="relative">
-            <summary className="cursor-pointer list-none rounded-full border border-white/25 px-4 py-3 text-sm font-bold hover:border-white/50 hover:bg-white/10">Explore all <span aria-hidden="true">⌄</span></summary>
+            <summary className="cursor-pointer list-none rounded-full border border-white/25 px-4 py-3 text-sm font-bold hover:border-white/50 hover:bg-white/10">{uiText(preferredLanguage, "Explore all")} <span aria-hidden="true">⌄</span></summary>
             <div className="desktop-menu-panel absolute right-0 top-12 z-50 grid w-[min(92vw,900px)] grid-cols-3 gap-x-7 gap-y-6 rounded-2xl border border-[#d8d4cc] bg-[#f7f5f0] p-7 text-[#171717] shadow-2xl">
-              {NAV_GROUPS.map(group => <section key={group.title}><h2 className="mb-3 border-b border-[#d8d4cc] pb-2 text-xs font-extrabold uppercase tracking-[.13em] text-[#a3292e]">{group.title}</h2><div className="grid gap-1">{group.items.map(([label,href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)} className="rounded-lg px-3 py-3 text-[14px] font-semibold leading-snug hover:bg-[#eeece6]">{href === "/india" ? selectedCountryName : label}<span className="float-right text-[#a3292e]">↗</span></Link>)}</div></section>)}
+              {NAV_GROUPS.map(group => <section key={group.title}><h2 className="mb-3 border-b border-[#d8d4cc] pb-2 text-xs font-extrabold uppercase tracking-[.13em] text-[#a3292e]">{uiText(preferredLanguage, group.title)}</h2><div className="grid gap-1">{group.items.map(([label,href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)} className="rounded-lg px-3 py-3 text-[14px] font-semibold leading-snug hover:bg-[#eeece6]">{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}<span className="float-right text-[#a3292e]">↗</span></Link>)}</div></section>)}
             </div>
           </details>
         </nav>
@@ -231,18 +233,18 @@ export default function SiteHeader() {
                 <div className="profile-identity">
                   <p className="profile-name">{displayName}</p>
                   <p className="profile-email">{user.email}</p>
-                  <span className="signed-in"><span className="status-dot" /> Signed in</span>
+                  <span className="signed-in"><span className="status-dot" /> {uiText(preferredLanguage, "Signed in")}</span>
                 </div>
               </div>
 
-              {renderMenuSection("Personal", personalItems)}
-              {renderMenuSection("Your News", newsItems)}
-              {renderMenuSection("Account & Support", accountItems)}
+              {renderMenuSection(uiText(preferredLanguage, "Personal"), personalItems)}
+              {renderMenuSection(uiText(preferredLanguage, "Your News"), newsItems)}
+              {renderMenuSection(uiText(preferredLanguage, "Account & Support"), accountItems)}
 
               <div className="signout-area">
                 <button type="button" onClick={handleSignOut} disabled={signingOut} className="signout-button">
                   <span aria-hidden="true">↪</span>
-                  {signingOut ? "Signing out…" : "Sign out"}
+                  {signingOut ? "…" : uiText(preferredLanguage, "Sign out")}
                 </button>
               </div>
             </div>
@@ -259,7 +261,7 @@ export default function SiteHeader() {
             {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{href === "/india" ? selectedCountryName : label}<span aria-hidden="true">↗</span></Link>)}
           </nav>
           <nav aria-label="WorldBrief features" className="feature-navigation hidden lg:flex">
-            {featureItems.map(([label, href]) => <Link key={href} href={href}>{label}<span aria-hidden="true">↗</span></Link>)}
+            {featureItems.map(([label, href]) => <Link key={href} href={href}>{uiText(preferredLanguage, label)}<span aria-hidden="true">↗</span></Link>)}
           </nav>
         </>
       ) : null}
@@ -276,7 +278,7 @@ export default function SiteHeader() {
                 {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{href === "/india" ? selectedCountryName : label}</Link>)}
               </nav>
               <nav aria-label="WorldBrief features" className="mobile-quick-links">
-                {featureItems.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+                {featureItems.map(([label, href]) => <Link key={href} href={href}>{uiText(preferredLanguage, label)}</Link>)}
               </nav>
             </div>
           ) : (
@@ -286,12 +288,12 @@ export default function SiteHeader() {
           )
         ) : null}
         <details className="mobile-explore">
-          <summary aria-label="Open WorldBrief main menu"><span className="menu-bars" aria-hidden="true">☰</span><span>Menu</span><span aria-hidden="true">⌄</span></summary>
+          <summary aria-label="Open WorldBrief main menu"><span className="menu-bars" aria-hidden="true">☰</span><span>{uiText(preferredLanguage, "Menu")}</span><span aria-hidden="true">⌄</span></summary>
           <div className="mobile-menu-panel">
-            <div className="mobile-menu-heading"><div><p>EXPLORE WORLDBRIEF</p><h2>Everything in one place</h2></div><span>☰</span></div>
+            <div className="mobile-menu-heading"><div><p>WORLDBRIEF</p><h2>{uiText(preferredLanguage, "Everything in one place")}</h2></div><span>☰</span></div>
             {NAV_GROUPS.map(group => (
               <details className="mobile-menu-group" key={group.title}>
-                <summary><span>{group.title}</span><span className="group-count">{group.items.length} sections <b>＋</b></span></summary>
+                <summary><span>{group.title}</span><span className="group-count">{group.items.length} {preferredLanguage === "hi" ? "विभाग" : preferredLanguage === "es" ? "secciones" : "sections"} <b>＋</b></span></summary>
                 <div className="mobile-menu-items">
                   {group.items.map(([label, href]) => (
                     <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{href === "/india" ? selectedCountryName : label}<span aria-hidden="true">↗</span></Link>
