@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
       ? getArchivedHeadlines(supabaseUrl, publishableKey, language, archiveStart, archiveEnd, token).catch(() => [])
       : Promise.resolve([] as WorldBriefArticle[]);
 
-    const pibPromise = isCurrentEdition
+    const pibPromise = (!range || isCurrentEdition)
       ? getPibHeadlines(language).catch(() => [] as WorldBriefArticle[])
       : Promise.resolve([] as WorldBriefArticle[]);
 
