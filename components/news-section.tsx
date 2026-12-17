@@ -208,34 +208,34 @@ export default function NewsSection({ mode, showFutureFeatures = false }: { mode
     <main className="min-h-screen bg-[#f7f5f0] text-[#171717]">
       <SiteHeader />
       {!isPublicPreview && mode === "trending" && profile && (
-        <section className="border-b border-[#d8d4cc] bg-[#eeece6]">
-          <div className="mx-auto max-w-7xl px-5 py-7 sm:px-8 sm:py-10">
+        <section className="relative overflow-hidden border-b border-[#26384a] bg-[#101a26] text-white">
+          <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12">
             <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
               <div>
-                <p className="text-[10px] font-extrabold uppercase tracking-[.24em] text-[#a3292e]">WORLDBRIEF / YOUR PERSONAL EDITION</p>
-                <p className="mt-3 text-xs font-bold uppercase tracking-[.12em] text-[#77736d]">{greetingLabel}{profile.display_name ? `, ${profile.display_name}` : ""}</p>
-                <h1 className="mt-2 max-w-3xl font-serif text-4xl leading-[1.05] tracking-[-.04em] sm:text-6xl">Your world.<br/><span className="text-[#a3292e]">Your perspective.</span></h1>
-                <p className="mt-3 max-w-xl text-sm leading-6 text-[#77736d]">Your daily briefing starts here — shaped by your interests, your language and the stories you choose to follow.</p>
+                <p className="text-[10px] font-extrabold uppercase tracking-[.24em] text-[#e8b86d]">WORLDBRIEF / YOUR PERSONAL COMMAND CENTER</p>
+                <p className="mt-3 text-xs font-bold uppercase tracking-[.12em] text-[#aebdca]">{greetingLabel}{profile.display_name ? `, ${profile.display_name}` : ""}</p>
+                <h1 className="mt-2 max-w-3xl font-serif text-4xl leading-[1.05] tracking-[-.04em] sm:text-6xl">Your briefing.<br/><span className="text-[#e8b86d]">Your world.</span></h1>
+                <p className="mt-3 max-w-xl text-sm leading-6 text-[#c0cbd5]">A personal space for the subjects you follow, the stories you save and the perspectives you want to explore.</p>
               </div>
               <div className="flex flex-wrap gap-2 lg:justify-end">
-                <Link href="/profile" className="rounded-full border border-[#c9c4bb] bg-[#f7f5f0] px-4 py-2.5 text-xs font-bold hover:border-[#a3292e]">My profile ↗</Link>
-                <Link href="/preferences" className="rounded-full bg-[#a3292e] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#842126]">Personalise edition ↗</Link>
+                <Link href="/profile" className="rounded-full border border-[#536273] bg-[#1b2a39] px-4 py-2.5 text-xs font-bold text-white hover:border-[#e8b86d]">My profile ↗</Link>
+                <Link href="/preferences" className="rounded-full bg-[#e8b86d] px-4 py-2.5 text-xs font-bold text-[#101a26] hover:bg-[#f2cc8c]">Personalise edition ↗</Link>
               </div>
             </div>
 
             <div className="mt-7 grid gap-3 sm:grid-cols-3">
               <a href="#for-you" className="group rounded-2xl bg-[#171717] p-5 text-[#f7f5f0] transition hover:-translate-y-0.5">
-                <span className="text-[10px] font-bold uppercase tracking-[.18em] text-[#d98b8e]">01 / PERSONAL FEED</span>
+                <span className="text-[10px] font-bold uppercase tracking-[.18em] text-[#e8b86d]">01 / PERSONAL FEED</span>
                 <span className="mt-3 block font-serif text-3xl">For You <span className="text-[#d98b8e]">↗</span></span>
                 <span className="mt-2 block text-xs leading-5 text-white/65">Your followed subjects and reading interests.</span>
               </a>
               <a href="#my-region" className="group rounded-2xl border border-[#d2cdc4] bg-[#f7f5f0] p-5 transition hover:-translate-y-0.5 hover:border-[#a3292e]">
-                <span className="text-[10px] font-bold uppercase tracking-[.18em] text-[#a3292e]">02 / YOUR EDITION</span>
+                <span className="text-[10px] font-bold uppercase tracking-[.18em] text-[#e8b86d]">02 / YOUR EDITION</span>
                 <span className="mt-3 block font-serif text-3xl">My Region <span className="text-[#a3292e]">↗</span></span>
                 <span className="mt-2 block text-xs leading-5 text-[#77736d]">{profile.country_code || "Choose your country"} · {language === "hi" ? "हिन्दी" : "English"} edition</span>
               </a>
               <a href="#discover" className="group rounded-2xl border border-[#d2cdc4] bg-[#f7f5f0] p-5 transition hover:-translate-y-0.5 hover:border-[#a3292e]">
-                <span className="text-[10px] font-bold uppercase tracking-[.18em] text-[#a3292e]">03 / THE NEWSROOM</span>
+                <span className="text-[10px] font-bold uppercase tracking-[.18em] text-[#e8b86d]">03 / THE NEWSROOM</span>
                 <span className="mt-3 block font-serif text-3xl">Discover <span className="text-[#a3292e]">↗</span></span>
                 <span className="mt-2 block text-xs leading-5 text-[#77736d]">Explore the latest available reports from across the world.</span>
               </a>
@@ -302,12 +302,12 @@ export default function NewsSection({ mode, showFutureFeatures = false }: { mode
           </div>
         </section>
       )}
-      <div id="discover" className="mx-auto max-w-7xl scroll-mt-28 px-5 py-7 sm:px-8 sm:py-10">
+      <div id="discover" className={`mx-auto max-w-7xl scroll-mt-28 px-5 py-7 sm:px-8 sm:py-10 ${!isPublicPreview && mode === "trending" ? "border-t-4 border-[#e8b86d] bg-[#f0eee8]" : ""}`}>
         <header className="mb-7 border-b-2 border-[#171717] pb-5">
-          <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#a3292e]">WorldBrief · {mode === "trending" ? (isPublicPreview ? "Open news desk" : "Discover · Latest reports") : "Daily edition"}</p>
+          <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#a3292e]">WorldBrief · {mode === "trending" ? (isPublicPreview ? "Open news desk" : "YOUR PERSONAL NEWSROOM / DISCOVER") : "Daily edition"}</p>
           <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="font-serif text-5xl tracking-[-.05em] sm:text-6xl">{mode === "trending" ? (isPublicPreview ? "Top Stories" : "Discover") : "The Daily Edition"}</h1>
+              <h1 className="font-serif text-5xl tracking-[-.05em] sm:text-6xl">{mode === "trending" ? (isPublicPreview ? "Top Stories" : "Explore beyond your feed") : "The Daily Edition"}</h1>
               <p className="mt-2 text-sm text-[#77736d]">{isPublicPreview ? "Open edition · " : "The wider world, beyond your personal feed · "}{language === "hi" ? "हिन्दी" : "English"} · Updated from available publisher metadata</p>
             </div>
             {mode === "newspaper" && <label className="grid gap-2 text-xs font-semibold text-[#55534f]">Choose edition date<input aria-label="Choose newspaper date" type="date" value={selectedDate} max={today} onChange={event => setSelectedDate(event.target.value)} className="min-h-11 border border-[#c9c4bb] bg-white px-3 text-sm text-[#171717]" /></label>}
