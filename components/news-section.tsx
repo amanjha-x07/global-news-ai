@@ -25,7 +25,7 @@ function formatDate(value: string | null, language: string) {
   if (!value) return "Date not supplied by publisher";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Date not supplied by publisher";
-  return new Intl.DateTimeFormat(language === "hi" ? "hi-IN" : "en-IN", {
+  return new Intl.DateTimeFormat(language || "en", {
     dateStyle: "medium", timeStyle: "short",
   }).format(date);
 }
@@ -107,7 +107,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
     if (!profile) return;
     const preferredLanguage = isPublicPreview ? publicLanguage : profile.preferred_language;
     let active = true;
-    const cacheKey = `worldbrief:news:${mode}:${preferredLanguage}:${mode === "newspaper" ? selectedDate : "latest"}`;
+    const cacheKey = `worldbrief:news:${mode}:${isPublicPreview ? "public" : profile.country_code || "unknown"}:${preferredLanguage}:${mode === "newspaper" ? selectedDate : "latest"}`;
     let hasCachedEdition = false;
     try {
       const cached = window.localStorage.getItem(cacheKey);
@@ -196,7 +196,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   })();
   const categorySlug = category?.toLowerCase();
-  const categoryKey = categorySlug ? (CATEGORY_ALIASES[categorySlug] || [categorySlug]).map(value => value.toLowerCase()) : null;
+  const categoryKey = categorySlug && categorySlug !== "india" ? (CATEGORY_ALIASES[categorySlug] || [categorySlug]).map(value => value.toLowerCase()) : null;
   const visibleArticles = categoryKey
     ? articles.filter(article => categoryKey.includes((article.category || "").toLowerCase()))
     : articles;
@@ -204,7 +204,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
   const sideStories = visibleArticles.slice(1, 6);
   const moreStories = visibleArticles.slice(6);
   const pageTitle = category ? ({
-    india: "India", world: "World", business: "Business & Economy", technology: "Technology & AI",
+    india: profile?.country_code ? (new Intl.DisplayNames([language || "en"], { type: "region" }).of(profile.country_code) || "My Country") : "My Country", world: "World", business: "Business & Economy", technology: "Technology & AI",
     science: "Science & Research", sports: "Sports", education: "Education", entertainment: "Entertainment & Culture",
   } as Record<string, string>)[categorySlug || ""] || category : mode === "trending" ? "Top Stories" : "The Daily Edition";
   const language = isPublicPreview ? publicLanguage : profile?.preferred_language || "en";
