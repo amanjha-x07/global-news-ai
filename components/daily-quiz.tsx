@@ -145,6 +145,21 @@ function getExamsForCountry(countryCode: string) {
   return COUNTRY_EXAMS[countryCode] || ["General Current Affairs"];
 }
 
+const EXAM_STANDARDS: Record<string, string> = {
+  "General Current Affairs": "Broad, balanced questions on major national and international developments.",
+  "UPSC Civil Services": "Higher-order questions emphasising context, causes, implications, institutions and links across subjects.",
+  "State PSC": "State-aware general studies questions alongside national and international developments. State-specific coverage requires a state selection and verified question bank.",
+  "SSC CGL": "Mostly direct, concise General Awareness questions with clear factual recall.",
+  "SSC CHSL": "Foundation-level, direct General Awareness questions and essential current events.",
+  "Banking (IBPS / SBI)": "Economy, banking, finance, policy and important national/international updates.",
+  "Railway (RRB)": "Direct factual General Awareness questions across major current events and general knowledge.",
+  "CLAT": "Current-affairs and legal-context awareness. This MCQ drill does not reproduce CLAT's passage-based format.",
+  "NDA": "General-knowledge and national/international awareness at the GAT practice level.",
+  "CDS": "General Knowledge-style questions on major events, institutions, science and society.",
+  "CUET General Test": "Direct general-awareness questions on current events and broad knowledge.",
+  "CSS Current Affairs (MCQ practice)": "Analytical global-affairs and Pakistan-context standard. The official CSS Current Affairs paper is primarily descriptive; this is only an MCQ supplement."
+};
+
 function shuffled<T,>(items: T[]) {
   const result = [...items];
   for (let i = result.length - 1; i > 0; i--) {
@@ -181,7 +196,7 @@ EXAM_RULES["CSS Current Affairs (MCQ practice)"] = {
 type PaperQuestion = Question & { displayOptions: string[]; correctDisplayIndex: number };
 
 export default function DailyQuiz() {
-  const [countryCode, setCountryCode] = useState("IN");
+  const [countryCode, setCountryCode] = useState("");
   const [profileLoading, setProfileLoading] = useState(true);
   const exams = useMemo(() => getExamsForCountry(countryCode), [countryCode]);
   const [exam, setExam] = useState("General Current Affairs");
@@ -221,7 +236,8 @@ export default function DailyQuiz() {
     (topic === "All current-affairs topics" || q.topic === topic) &&
     (difficulty === "All levels" || q.difficulty === difficulty)
   ), [topic, difficulty]);
-  const rule = EXAM_RULES[exam];
+  const rule = EXAM_RULES[exam] || EXAM_RULES["General Current Affairs"];
+  const examStandard = EXAM_STANDARDS[exam] || EXAM_STANDARDS["General Current Affairs"];
   const maxQuestions = topic === "All current-affairs topics" ? 100 : 25;
   const attempted = Object.keys(answers).length;
   const correct = questions.filter(q => answers[q.id] !== undefined && answers[q.id] === q.correctDisplayIndex).length;
@@ -296,6 +312,7 @@ export default function DailyQuiz() {
                 <div><p className="text-[10px] uppercase tracking-wider text-[#77736d]">Unattempted</p><p className="mt-1 text-lg font-bold">0 marks</p></div>
               </div>
               <p className="mt-3 text-xs leading-5 text-[#77736d]">{rule.note}</p>
+              <p className="mt-2 text-xs leading-5 text-[#625f59]"><strong>Question standard:</strong> {examStandard}</p>
               {countryCode !== "IN" && countryCode !== "PK" && <p className="mt-2 text-xs leading-5 text-[#77736d]">No verified country-specific current-affairs exam catalogue is connected for this country yet. General Current Affairs is available as a universal practice option.</p>}
               {countryCode === "PK" && <p className="mt-2 text-xs leading-5 text-[#77736d]">Pakistan CSS option is based on the FPSC Current Affairs syllabus. The available question bank is currently global-focused; Pakistan-specific questions will be added only after a verified local bank is connected.</p>}
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#e2ded6] pt-4">
