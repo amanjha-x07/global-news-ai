@@ -196,9 +196,38 @@ EXAM_RULES["CSS Current Affairs (MCQ practice)"] = {
 type PaperQuestion = Question & { displayOptions: string[]; correctDisplayIndex: number };
 
 export default function DailyQuiz() {
-  const [countryCode, setCountryCode] = useState("");
+  const [countryCode, setCountryCode] = useState("IN");
+  const [preferredLanguage, setPreferredLanguage] = useState("en");
   const [profileLoading, setProfileLoading] = useState(true);
   const exams = useMemo(() => getExamsForCountry(countryCode), [countryCode]);
+  const countryName = useMemo(() => {
+    try { return new Intl.DisplayNames(["en"], { type: "region" }).of(countryCode) || countryCode; }
+    catch { return countryCode; }
+  }, [countryCode]);
+  const isHindiUi = preferredLanguage === "hi";
+  const ui = isHindiUi ? {
+    daily: "डेली क्विज़", intro: "परीक्षा के अनुसार करेंट अफेयर्स मॉक पेपर। पूरा पेपर हल करें और अंत में जमा करें।",
+    configure: "अपना पेपर तैयार करें", choose: "अपनी परीक्षा चुनें। नियम जानें।", exam: "परीक्षा चुनें",
+    topic: "करेंट अफेयर्स विषय", allTopics: "सभी करेंट-अफेयर्स विषय", difficulty: "कठिनाई",
+    allLevels: "सभी स्तर", easy: "आसान", medium: "मध्यम", hard: "कठिन",
+    count: "इस पेपर में प्रश्न", time: "समय सीमा", correct: "सही", wrong: "गलत", unattempted: "अनुत्तरित",
+    loading: "आपके अकाउंट की जानकारी लोड हो रही है…", edition: "देश का संस्करण",
+    available: "उपलब्ध प्रश्न", generate: "पूरा पेपर बनाएँ", questionStandard: "प्रश्नों का स्तर",
+    change: "देश और भाषा बदलें",
+    globalOnly: "इस देश के लिए स्थानीय करेंट-अफेयर्स प्रश्न बैंक अभी उपलब्ध नहीं है। फिलहाल वैश्विक करेंट अफेयर्स उपलब्ध हैं।",
+    languageLimit: "क्विज़ के निर्देश हिंदी में हैं; प्रश्न और व्याख्याएँ अभी अंग्रेज़ी में उपलब्ध हैं।",
+  } : {
+    daily: "Daily Quiz", intro: "Exam-wise current-affairs mock papers. Attempt the complete paper, then submit once for evaluation.",
+    configure: "Configure your exam paper", choose: "Choose your exam. Know the rules.", exam: "Select exam",
+    topic: "Current-affairs topic", allTopics: "All current-affairs topics", difficulty: "Difficulty",
+    allLevels: "All levels", easy: "Easy", medium: "Medium", hard: "Hard",
+    count: "Questions in this paper", time: "Time limit", correct: "Correct", wrong: "Wrong", unattempted: "Unattempted",
+    loading: "Loading your account preferences…", edition: "Country edition",
+    available: "matching questions available", generate: "Generate full paper", questionStandard: "Question standard",
+    change: "Change country & language",
+    globalOnly: "A verified local current-affairs question bank is not connected for this country yet. Global current affairs is available for now.",
+    languageLimit: "Quiz instructions follow your Hindi preference; question text and explanations are currently available in English.",
+  };
   const [exam, setExam] = useState("General Current Affairs");
   const [topic, setTopic] = useState("All current-affairs topics");
   const [difficulty, setDifficulty] = useState("All levels");
@@ -216,12 +245,15 @@ export default function DailyQuiz() {
         const supabase = getSupabaseBrowserClient();
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
-        const { data } = await supabase.from("profiles").select("country_code").eq("id", user.id).maybeSingle();
-        if (active && data?.country_code) {
-          const nextCountry = String(data.country_code).toUpperCase();
+        const { data, error } = await supabase.from("profiles").select("country_code,preferred_language").eq("id", user.id).maybeSingle();
+        if (error) throw error;
+        if (active && data) {
+          const nextCountry = String(data.country_code || "IN").toUpperCase();
+          const nextLanguage = String(data.preferred_language || "en").toLowerCase();
           setCountryCode(nextCountry);
+          setPreferredLanguage(nextLanguage);
           const nextExams = getExamsForCountry(nextCountry);
-          setExam(nextExams[0]);
+          setExam(current => nextExams.includes(current) ? current : nextExams[0]);
         }
       } catch (error) {
         console.error("Could not load quiz country preference", error);
@@ -232,10 +264,16 @@ export default function DailyQuiz() {
     return () => { active = false; };
   }, []);
 
-  const available = useMemo(() => BANK.filter(q =>
+  const countryFilteredBank = useMemo(() => BANK.filter(q => {
+    if (countryCode === "IN") return true;
+    const indiaSpecificTopics = new Set(["India", "India & States", "Government & Polity", "Economy", "Economy & Banking", "Appointments & Institutions", "Defence & Security", "Reports & Indexes"]);
+    return !indiaSpecificTopics.has(q.topic);
+  }), [countryCode]);
+  const topicOptions = useMemo(() => Array.from(new Set(countryFilteredBank.map(q => q.topic))).sort(), [countryFilteredBank]);
+  const available = useMemo(() => countryFilteredBank.filter(q =>
     (topic === "All current-affairs topics" || q.topic === topic) &&
     (difficulty === "All levels" || q.difficulty === difficulty)
-  ), [topic, difficulty]);
+  ), [countryFilteredBank, topic, difficulty]);
   const rule = EXAM_RULES[exam] || EXAM_RULES["General Current Affairs"];
   const examStandard = EXAM_STANDARDS[exam] || EXAM_STANDARDS["General Current Affairs"];
   const maxQuestions = topic === "All current-affairs topics" ? 100 : 25;
@@ -274,50 +312,53 @@ export default function DailyQuiz() {
       <div className="mx-auto max-w-5xl px-5 py-9 sm:px-8 sm:py-12">
         <header className="border-b-2 border-[#171717] pb-6">
           <p className="text-[10px] font-bold uppercase tracking-[.22em] text-[#a3292e]">WorldBrief · Learn with the news</p>
-          <h1 className="mt-3 font-serif text-5xl tracking-[-.05em] sm:text-6xl">Daily Quiz</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-[#77736d]">Exam-wise current-affairs mock papers. Attempt the complete paper, then submit once for evaluation.</p>
+          <h1 className="mt-3 font-serif text-5xl tracking-[-.05em] sm:text-6xl">{ui.daily}</h1>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-[#77736d]">{ui.intro}</p>
         </header>
         {!started ? (
           <>
             <section className="mt-7 border border-[#d8d4cc] bg-white p-5 sm:p-7">
-              <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#a3292e]">Configure your exam paper</p>
-              <h2 className="mt-2 font-serif text-2xl sm:text-3xl">Choose your exam. Know the rules.</h2>
+              <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#a3292e]">{ui.configure}</p>
+              <h2 className="mt-2 font-serif text-2xl sm:text-3xl">{ui.choose}</h2>
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">Select exam
+                <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">{ui.exam}
                   <select value={exam} onChange={e => setExam(e.target.value)} disabled={profileLoading} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717] disabled:opacity-60">
                     {exams.map(item => <option key={item}>{item}</option>)}
                   </select>
-                  <span className="text-[11px] font-normal normal-case tracking-normal text-[#77736d]">{profileLoading ? "Loading your account country…" : `Country edition: ${countryCode}`}</span>
+                  <span className="text-[11px] font-normal normal-case tracking-normal text-[#77736d]">{profileLoading ? ui.loading : `${ui.edition}: ${countryName}`}</span>
                 </label>
-                <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">Current-affairs topic
+                <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">{ui.topic}
                   <select value={topic} onChange={e => { const nextTopic = e.target.value; setTopic(nextTopic); setCount(nextTopic === "All current-affairs topics" ? 100 : 25); }} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
-                    <option>All current-affairs topics</option>
-                    {Array.from(new Set(BANK.map(q => q.topic))).sort().map(item => <option key={item}>{item}</option>)}
+                    <option value="All current-affairs topics">{ui.allTopics}</option>
+                    {topicOptions.map(item => <option key={item}>{item}</option>)}
                   </select>
                 </label>
-                <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">Difficulty
+                <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">{ui.difficulty}
                   <select value={difficulty} onChange={e => setDifficulty(e.target.value)} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
-                    <option>All levels</option><option>Easy</option><option>Medium</option><option>Hard</option>
+                    <option value="All levels">{ui.allLevels}</option><option value="Easy">{ui.easy}</option><option value="Medium">{ui.medium}</option><option value="Hard">{ui.hard}</option>
                   </select>
                 </label>
-                <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">Questions in this paper
+                <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">{ui.count}
                   <input type="number" inputMode="numeric" min={1} max={maxQuestions} value={count} onChange={e => setCount(e.target.value === "" ? 0 : Math.min(maxQuestions, Math.max(0, Number(e.target.value) || 0)))} className="h-12 w-full border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]" />
                   <span className="text-[11px] font-normal normal-case tracking-normal text-[#77736d]">You can enter 1–{maxQuestions} questions. Matching questions available: {available.length}.</span>
                 </label>
               </div>
               <div className="mt-5 grid gap-3 border-t border-[#e2ded6] pt-4 sm:grid-cols-4">
-                <div><p className="text-[10px] uppercase tracking-wider text-[#77736d]">Time limit</p><p className="mt-1 text-lg font-bold">{rule.minutes} min</p></div>
-                <div><p className="text-[10px] uppercase tracking-wider text-[#77736d]">Correct</p><p className="mt-1 text-lg font-bold">+{rule.positive}</p></div>
-                <div><p className="text-[10px] uppercase tracking-wider text-[#77736d]">Wrong</p><p className="mt-1 text-lg font-bold">−{rule.negative}</p></div>
-                <div><p className="text-[10px] uppercase tracking-wider text-[#77736d]">Unattempted</p><p className="mt-1 text-lg font-bold">0 marks</p></div>
+                <div><p className="text-[10px] uppercase tracking-wider text-[#77736d]">{ui.time}</p><p className="mt-1 text-lg font-bold">{rule.minutes} min</p></div>
+                <div><p className="text-[10px] uppercase tracking-wider text-[#77736d]">{ui.correct}</p><p className="mt-1 text-lg font-bold">+{rule.positive}</p></div>
+                <div><p className="text-[10px] uppercase tracking-wider text-[#77736d]">{ui.wrong}</p><p className="mt-1 text-lg font-bold">−{rule.negative}</p></div>
+                <div><p className="text-[10px] uppercase tracking-wider text-[#77736d]">{ui.unattempted}</p><p className="mt-1 text-lg font-bold">0 marks</p></div>
               </div>
               <p className="mt-3 text-xs leading-5 text-[#77736d]">{rule.note}</p>
-              <p className="mt-2 text-xs leading-5 text-[#625f59]"><strong>Question standard:</strong> {examStandard}</p>
-              {countryCode !== "IN" && countryCode !== "PK" && <p className="mt-2 text-xs leading-5 text-[#77736d]">No verified country-specific current-affairs exam catalogue is connected for this country yet. General Current Affairs is available as a universal practice option.</p>}
-              {countryCode === "PK" && <p className="mt-2 text-xs leading-5 text-[#77736d]">Pakistan CSS option is based on the FPSC Current Affairs syllabus. The available question bank is currently global-focused; Pakistan-specific questions will be added only after a verified local bank is connected.</p>}
+              <p className="mt-2 text-xs leading-5 text-[#625f59]"><strong>{ui.questionStandard}:</strong> {examStandard}</p>
+              {preferredLanguage !== "en" && preferredLanguage !== "hi" && <p className="mt-2 text-xs leading-5 text-[#a3292e]">This quiz currently supports English and Hindi interface text only. Your saved preference is {preferredLanguage}; English will be used until that language is supported.</p>}
+              {preferredLanguage === "hi" && <p className="mt-2 text-xs leading-5 text-[#77736d]">{ui.languageLimit}</p>}
+              <a href="/language-region" className="mt-2 inline-block text-xs font-semibold text-[#a3292e] underline">{ui.change} ↗</a>
+              {countryCode !== "IN" && <p className="mt-2 text-xs leading-5 text-[#77736d]">{ui.globalOnly}</p>}
+              
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#e2ded6] pt-4">
-                <p className="text-xs leading-5 text-[#77736d]">{available.length} questions currently available for these filters. {count > available.length ? `Your requested ${count}-question paper is not available yet. Reduce the count to ${available.length} or fewer.` : ""}</p>
-                <button onClick={startQuiz} disabled={!available.length || count < 1 || count > available.length || count > maxQuestions} className="bg-[#a3292e] px-6 py-3 text-sm font-bold text-white disabled:opacity-40">Generate full paper →</button>
+                <p className="text-xs leading-5 text-[#77736d]">{available.length} {ui.available} for these filters. {count > available.length ? `Your requested ${count}-question paper is not available yet. Reduce the count to ${available.length} or fewer.` : ""}</p>
+                <button onClick={startQuiz} disabled={!available.length || count < 1 || count > available.length || count > maxQuestions} className="bg-[#a3292e] px-6 py-3 text-sm font-bold text-white disabled:opacity-40">{ui.generate} →</button>
               </div>
             </section>
             <section className="mt-4 border border-[#d8d4cc] bg-[#eeece6] p-4 text-xs leading-5 text-[#625f59]"><strong className="text-[#171717]">Important:</strong> This is a current-affairs-only practice paper, not the complete exam. Rules can vary by exam year, tier, post and state; check the latest official notification. JEE Main, NEET and GATE are excluded. Questions are practice material, not official PYQs.</section>
