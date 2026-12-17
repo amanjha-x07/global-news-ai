@@ -334,8 +334,8 @@ export default function SiteHeader() {
         .mobile-explore > summary::-webkit-details-marker { display:none; }
         .menu-bars { font-size:17px; line-height:1; }
         .mobile-menu-panel {
-          position:fixed; top:174px; right:12px; z-index:70;
-          width:min(94vw,460px); max-height:calc(100dvh - 194px); overflow-y:auto;
+          position:absolute; top:calc(100% + 8px); right:0; z-index:70;
+          width:min(94vw,460px); max-height:calc(100dvh - 220px); overflow-y:auto;
           padding:16px; border:1px solid #d8d4cc; border-radius:20px;
           background:#f7f5f0; color:#171717; box-shadow:0 24px 70px rgba(0,0,0,.48);
           overscroll-behavior:contain;
@@ -427,7 +427,7 @@ export default function SiteHeader() {
         .signout-button:hover { background:rgba(163,41,46,.14); }
         .signout-button:disabled { opacity:.6; }
         @media (max-width:480px) {
-          .mobile-menu-panel { top:112px; right:8px; width:calc(100vw - 16px); max-height:calc(100dvh - 128px); padding:13px; }
+          .mobile-menu-panel { right:-8px; width:calc(100vw - 16px); max-height:calc(100dvh - 220px); padding:13px; }
           .mobile-menu-items a { font-size:13px; }
           .dropdown-panel { right:-4px; width:340px; max-height:78vh; }
         }
