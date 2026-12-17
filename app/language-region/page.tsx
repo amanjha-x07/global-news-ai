@@ -22,6 +22,8 @@ export default function LanguageRegionPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [countryOpen, setCountryOpen] = useState(false);
+  const [languageOpen, setLanguageOpen] = useState(false);
   const filteredCountries = useMemo(() => COUNTRIES.filter(([code,name]) => `${name} ${code}`.toLowerCase().includes(countrySearch.toLowerCase())), [countrySearch]);
   const filteredLanguages = useMemo(() => LANGUAGES.filter(([code,name]) => `${name} ${code}`.toLowerCase().includes(languageSearch.toLowerCase())), [languageSearch]);
 
@@ -44,7 +46,9 @@ export default function LanguageRegionPage() {
     if (!user) { setSaving(false); router.replace("/login"); return; }
     const { error } = await supabase.from("profiles").update({ country_code: country, preferred_language: language }).eq("id", user.id);
     setSaving(false);
-    setMessage(error ? "Could not save your region settings. Please try again." : "Your language and region settings have been saved.");
+    if (error) { setMessage("Could not save your region settings. Please try again."); return; }
+    setMessage("Saved successfully. Returning to WorldBrief…");
+    window.setTimeout(() => router.replace("/"), 650);
   }
 
   if (loading) return <main className="min-h-screen bg-[#f7f5f0] p-8 text-slate-900">Loading language and region…</main>;
@@ -58,21 +62,48 @@ export default function LanguageRegionPage() {
           <p className="mt-3 max-w-xl text-sm leading-6 text-stone-600">Choose any supported country or territory and your preferred reading language. Your choices belong to your account, not just this device.</p>
         </header>
         <form onSubmit={save} className="space-y-6 py-8">
-          <label className="block text-sm font-semibold">Country or territory
-            <input value={countrySearch} onChange={e=>setCountrySearch(e.target.value)} placeholder="Search country or region…" className="mt-2 block w-full rounded-xl border border-stone-300 bg-[#eeece6] px-4 py-3 font-normal" />
-            <select value={country} onChange={e=>setCountry(e.target.value)} size={Math.min(8, Math.max(4, filteredCountries.length))} className="mt-2 block w-full rounded-xl border border-stone-300 bg-[#eeece6] px-4 py-3">
-              {filteredCountries.map(([code,name])=><option key={code} value={code}>{name}</option>)}
-            </select>
-          </label>
-          <label className="block text-sm font-semibold">Preferred language
-            <input value={languageSearch} onChange={e=>setLanguageSearch(e.target.value)} placeholder="Search language…" className="mt-2 block w-full rounded-xl border border-stone-300 bg-[#eeece6] px-4 py-3 font-normal" />
-            <select value={language} onChange={e=>setLanguage(e.target.value)} size={Math.min(8, Math.max(4, filteredLanguages.length))} className="mt-2 block w-full rounded-xl border border-stone-300 bg-[#eeece6] px-4 py-3">
-              {filteredLanguages.map(([code,name])=><option key={code} value={code}>{name}</option>)}
-            </select>
-          </label>
-          <p className="rounded-xl border border-stone-300 bg-[#eeece6] p-4 text-sm leading-6 text-stone-600">The country setting selects your edition; the language setting records your reading preference. Translating every page and providing news in every listed language still depends on the product’s translation and publisher-content integrations.</p>
-          {message&&<p role="status" className="rounded-lg bg-[#eeece6] p-3 text-sm">{message}</p>}
-          <button disabled={saving} className="w-full rounded-full bg-[#a3292e] px-6 py-3 font-semibold text-white hover:bg-[#842126] disabled:opacity-60">{saving?"Saving…":"Save changes"}</button>
+          <section className="rounded-2xl border border-stone-300 bg-white p-5 shadow-sm sm:p-7">
+            <div className="flex items-start justify-between gap-4">
+              <div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#a3292e]">01 · Your edition</p><h2 className="mt-1 font-serif text-2xl">Where should your news come from?</h2><p className="mt-1 text-sm text-stone-500">Choose the country or territory you want WorldBrief to focus on.</p></div>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f7e9e8] text-lg">🌍</span>
+            </div>
+            <div className="mt-5">
+              <label htmlFor="country-search" className="text-sm font-semibold">Country or territory</label>
+              <button type="button" onClick={() => { setCountryOpen(!countryOpen); setLanguageOpen(false); }} className="mt-2 flex min-h-14 w-full items-center justify-between rounded-xl border border-stone-300 bg-[#faf9f6] px-4 text-left hover:border-[#a3292e]">
+                <span><span className="block text-[10px] uppercase tracking-wider text-stone-500">Selected country</span><span className="font-semibold">{COUNTRIES.find(([code])=>code===country)?.[1] || country}</span></span><span className="text-xl text-[#a3292e]">{countryOpen ? "⌃" : "⌄"}</span>
+              </button>
+              {countryOpen && <div className="mt-2 rounded-xl border border-stone-300 bg-[#faf9f6] p-3">
+                <input id="country-search" autoFocus value={countrySearch} onChange={e=>setCountrySearch(e.target.value)} placeholder="Type to find a country…" className="w-full rounded-lg border border-stone-300 bg-white px-3 py-3 text-sm outline-none focus:border-[#a3292e]" />
+                <div role="listbox" aria-label="Countries" className="mt-2 max-h-56 overflow-y-auto">
+                  {filteredCountries.map(([code,name])=><button type="button" role="option" aria-selected={country===code} key={code} onClick={()=>{setCountry(code);setCountrySearch("");setCountryOpen(false);}} className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm hover:bg-[#eeece6] ${country===code?"bg-[#f7e9e8] font-bold text-[#8f252a]":""}`}><span>{name}</span>{country===code&&<span>✓</span>}</button>)}
+                  {filteredCountries.length===0&&<p className="px-3 py-4 text-sm text-stone-500">No matching country found.</p>}
+                </div>
+              </div>}
+            </div>
+          </section>
+          <section className="rounded-2xl border border-stone-300 bg-white p-5 shadow-sm sm:p-7">
+            <div className="flex items-start justify-between gap-4">
+              <div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#a3292e]">02 · Reading preference</p><h2 className="mt-1 font-serif text-2xl">Choose your language</h2><p className="mt-1 text-sm text-stone-500">This saves your preferred reading language. Full translation coverage depends on available integrations.</p></div>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f7e9e8] text-lg">文</span>
+            </div>
+            <div className="mt-5">
+              <label className="text-sm font-semibold">Preferred language</label>
+              <button type="button" onClick={() => { setLanguageOpen(!languageOpen); setCountryOpen(false); }} className="mt-2 flex min-h-14 w-full items-center justify-between rounded-xl border border-stone-300 bg-[#faf9f6] px-4 text-left hover:border-[#a3292e]">
+                <span><span className="block text-[10px] uppercase tracking-wider text-stone-500">Selected language</span><span className="font-semibold">{LANGUAGES.find(([code])=>code===language)?.[1] || language}</span></span><span className="text-xl text-[#a3292e]">{languageOpen ? "⌃" : "⌄"}</span>
+              </button>
+              {languageOpen && <div className="mt-2 rounded-xl border border-stone-300 bg-[#faf9f6] p-3">
+                <input autoFocus value={languageSearch} onChange={e=>setLanguageSearch(e.target.value)} placeholder="Search 80+ languages…" className="w-full rounded-lg border border-stone-300 bg-white px-3 py-3 text-sm outline-none focus:border-[#a3292e]" />
+                <div role="listbox" aria-label="Languages" className="mt-2 max-h-56 overflow-y-auto">
+                  {filteredLanguages.map(([code,name])=><button type="button" role="option" aria-selected={language===code} key={code} onClick={()=>{setLanguage(code);setLanguageSearch("");setLanguageOpen(false);}} className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm hover:bg-[#eeece6] ${language===code?"bg-[#f7e9e8] font-bold text-[#8f252a]":""}`}><span>{name}</span>{language===code&&<span>✓</span>}</button>)}
+                  {filteredLanguages.length===0&&<p className="px-3 py-4 text-sm text-stone-500">No matching language found.</p>}
+                </div>
+              </div>}
+            </div>
+          </section>
+          <div className="rounded-xl border border-[#d8d4cc] bg-[#eeece6] p-4 text-sm leading-6 text-stone-600"><strong className="text-stone-800">Good to know</strong><p className="mt-1">Your country selects the edition; your language is saved as a reading preference. Not every publisher currently provides content in every language.</p></div>
+          {message&&<p role="status" className={`rounded-lg p-3 text-sm ${message.startsWith("Saved")?"bg-emerald-50 text-emerald-800":"bg-[#f7e9e8] text-[#842126]"}`}>{message}</p>}
+          <button disabled={saving} className="w-full rounded-full bg-[#a3292e] px-6 py-4 font-semibold text-white shadow-sm transition hover:bg-[#842126] disabled:opacity-60">{saving?"Saving your preferences…":"Save preferences & return to WorldBrief →"}</button>
+          <p className="text-center text-xs text-stone-500">Your changes are saved to your account and apply across devices.</p>
         </form>
       </section>
     </main>
