@@ -18,11 +18,15 @@ const BANK: Question[] = [
   {id:12,topic:"Civics",difficulty:"Medium",question:"Who is the constitutional head of the Union Executive in India?",options:["Prime Minister","President","Chief Justice of India","Speaker of Lok Sabha"],answer:1,explanation:"The President is the constitutional head of the Union Executive; the Council of Ministers headed by the Prime Minister aids and advises the President."}
 ];
 
-const EXAMS = ["General Knowledge", "UPSC", "SSC", "Banking", "Railway"];
-const COUNTS = [5, 10, 20, 30, 50, 100];
+const EXAMS = ["General Knowledge", "UPSC Civil Services", "State PSC", "SSC CGL", "SSC CHSL", "Banking (IBPS / SBI)", "Railway (RRB)", "GATE CSE", "GATE Data Science & AI", "JEE Main", "NEET", "CUET", "CAT", "CLAT", "NDA", "CDS"];
 
 function shuffled<T,>(items: T[]) {
-  return [...items].sort(() => Math.random() - 0.5);
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
 }
 
 export default function DailyQuiz() {
@@ -86,18 +90,17 @@ export default function DailyQuiz() {
               </select>
             </label>
             <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">Number of questions
-              <select value={count} onChange={e=>setCount(Number(e.target.value))} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
-                {COUNTS.filter(n=>n<=maxAvailable).map(n=><option key={n} value={n}>{n} questions</option>)}
-              </select>
+              <input type="number" inputMode="numeric" min={1} max={maxAvailable} step={1} value={count} onChange={e=>setCount(Math.max(1, Math.min(maxAvailable || 1, Number(e.target.value) || 1)))} className="h-12 w-full border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]" />
+              <span className="text-[11px] font-normal normal-case tracking-normal text-[#77736d]">Choose any number from 1 to {maxAvailable} available questions.</span>
             </label>
           </div>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#e2ded6] pt-4">
             <p className="text-xs leading-5 text-[#77736d]">{maxAvailable} questions currently available for this topic and difficulty.</p>
-            <button onClick={startQuiz} disabled={maxAvailable<5} className="bg-[#a3292e] px-6 py-3 text-sm font-bold text-white disabled:opacity-40">Start quiz →</button>
+            <button onClick={startQuiz} disabled={maxAvailable<1 || count<1 || count>maxAvailable} className="bg-[#a3292e] px-6 py-3 text-sm font-bold text-white disabled:opacity-40">Start quiz →</button>
           </div>
         </section>
         <section className="mt-4 border border-[#d8d4cc] bg-[#eeece6] p-4 text-xs leading-5 text-[#625f59]">
-          <strong className="text-[#171717]">Question-bank status:</strong> This is the initial curated General Awareness pack. It can be used for foundational practice across the selected exam categories, but it is not a complete exam-specific mock test. Larger question counts become selectable as verified questions are added. GATE-specific technical questions are not included yet.
+          <strong className="text-[#171717]">Question-bank status:</strong> Exam choices are prepared for the quiz catalogue, but the currently connected pack contains only 12 curated General Awareness questions. Selecting an exam here does not yet mean its official syllabus, exam pattern or PYQs are connected. Exam-specific verified banks, including GATE technical subjects, must be populated before those mock tests can be represented as authentic.
         </section>
       </> : <>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border border-[#d8d4cc] bg-[#eeece6] p-4">
@@ -118,7 +121,7 @@ export default function DailyQuiz() {
           <button onClick={backToSetup} className="mt-5 border border-[#171717] px-5 py-3 text-sm font-bold">Create another quiz</button>
         </section>}
       </>}
-      <footer className="mt-10 border-t border-[#d8d4cc] pt-5 text-xs leading-5 text-[#77736d]">Question packs are curated and limited to the questions currently available. Current-affairs auto-generation, official exam-specific PYQs, account-saved scores, streaks and weekly reports are not connected yet. No unsupported or fabricated questions are presented as official exam material.</footer>
+      <footer className="mt-10 border-t border-[#d8d4cc] pt-5 text-xs leading-5 text-[#77736d]">The quiz interface supports exam, topic, difficulty and a user-entered question count, while each round is strictly limited to verified questions currently in the selected bank. Official exam-wise syllabus mapping, verified PYQ imports, current-affairs generation, persistent account history, streaks and weekly reports still require their data and backend services. No unverified question is labelled as an official PYQ.</footer>
     </div>
   </main>;
 }
