@@ -33,6 +33,7 @@ const featureItems = [
   ["Student Hub", "/student-hub"],
   ["ExamPrep", "/examprep"],
   ["Fact Check", "/fact-check"],
+  ["Newspaper Edition", "/newspaper-edition"],
 ] as const;
 
 const protectedPaths = new Set(featureItems.map(([, href]) => href).concat(["/for-you", "/my-region", "/saved", "/history", "/notifications", "/preferences", "/language-region", "/profile"]));
