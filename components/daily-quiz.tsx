@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Question = {
   id: number;
@@ -121,7 +122,7 @@ const BANK: Question[] = [
   { id: 131, topic: "Sports", difficulty: "Hard", question: "Which franchise won the 2025 Pro Kabaddi League season?", options: ["Dabang Delhi K.C.", "Patna Pirates", "Haryana Steelers", "Puneri Paltan"], answer: 0, explanation: "Dabang Delhi K.C. won the 2024 season, while the 2025 season result should be checked against the official league record before using it in a live question bank." }
 ];
 
-const EXAMS: string[] = [
+const INDIA_EXAMS = [
   "General Current Affairs",
   "UPSC Civil Services",
   "State PSC",
@@ -133,8 +134,16 @@ const EXAMS: string[] = [
   "NDA",
   "CDS",
   "CUET General Test"
-
 ];
+
+const COUNTRY_EXAMS: Record<string, string[]> = {
+  IN: INDIA_EXAMS,
+  PK: ["General Current Affairs", "CSS Current Affairs (MCQ practice)"]
+};
+
+function getExamsForCountry(countryCode: string) {
+  return COUNTRY_EXAMS[countryCode] || ["General Current Affairs"];
+}
 
 function shuffled<T,>(items: T[]) {
   const result = [...items];
@@ -161,10 +170,21 @@ const EXAM_RULES: Record<string, ExamRule> = {
   "CUET General Test": { questions: 25, minutes: 20, positive: 5, negative: 1, note: "Common CUET General Test scoring preset; check the current information bulletin." }
 };
 
+EXAM_RULES["CSS Current Affairs (MCQ practice)"] = {
+  questions: 20,
+  minutes: 30,
+  positive: 1,
+  negative: 0,
+  note: "Practice-only MCQ drill. Pakistan CSS Current Affairs is primarily a 100-mark written paper; this quiz does not reproduce the descriptive paper or its full official format."
+};
+
 type PaperQuestion = Question & { displayOptions: string[]; correctDisplayIndex: number };
 
 export default function DailyQuiz() {
-  const [exam, setExam] = useState(EXAMS[0]);
+  const [countryCode, setCountryCode] = useState("IN");
+  const [profileLoading, setProfileLoading] = useState(true);
+  const exams = useMemo(() => getExamsForCountry(countryCode), [countryCode]);
+  const [exam, setExam] = useState("General Current Affairs");
   const [topic, setTopic] = useState("All current-affairs topics");
   const [difficulty, setDifficulty] = useState("All levels");
   const [count, setCount] = useState(100);
@@ -173,6 +193,29 @@ export default function DailyQuiz() {
   const [submitted, setSubmitted] = useState(false);
   const [started, setStarted] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const supabase = getSupabaseBrowserClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+        const { data } = await supabase.from("profiles").select("country_code").eq("id", user.id).maybeSingle();
+        if (active && data?.country_code) {
+          const nextCountry = String(data.country_code).toUpperCase();
+          setCountryCode(nextCountry);
+          const nextExams = getExamsForCountry(nextCountry);
+          setExam(nextExams[0]);
+        }
+      } catch (error) {
+        console.error("Could not load quiz country preference", error);
+      } finally {
+        if (active) setProfileLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, []);
 
   const available = useMemo(() => BANK.filter(q =>
     (topic === "All current-affairs topics" || q.topic === topic) &&
@@ -225,9 +268,10 @@ export default function DailyQuiz() {
               <h2 className="mt-2 font-serif text-2xl sm:text-3xl">Choose your exam. Know the rules.</h2>
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
                 <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">Select exam
-                  <select value={exam} onChange={e => setExam(e.target.value)} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
-                    {EXAMS.map(item => <option key={item}>{item}</option>)}
+                  <select value={exam} onChange={e => setExam(e.target.value)} disabled={profileLoading} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717] disabled:opacity-60">
+                    {exams.map(item => <option key={item}>{item}</option>)}
                   </select>
+                  <span className="text-[11px] font-normal normal-case tracking-normal text-[#77736d]">{profileLoading ? "Loading your account country…" : `Country edition: ${countryCode}`}</span>
                 </label>
                 <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">Current-affairs topic
                   <select value={topic} onChange={e => { const nextTopic = e.target.value; setTopic(nextTopic); setCount(nextTopic === "All current-affairs topics" ? 100 : 25); }} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
@@ -252,6 +296,8 @@ export default function DailyQuiz() {
                 <div><p className="text-[10px] uppercase tracking-wider text-[#77736d]">Unattempted</p><p className="mt-1 text-lg font-bold">0 marks</p></div>
               </div>
               <p className="mt-3 text-xs leading-5 text-[#77736d]">{rule.note}</p>
+              {countryCode !== "IN" && countryCode !== "PK" && <p className="mt-2 text-xs leading-5 text-[#77736d]">No verified country-specific current-affairs exam catalogue is connected for this country yet. General Current Affairs is available as a universal practice option.</p>}
+              {countryCode === "PK" && <p className="mt-2 text-xs leading-5 text-[#77736d]">Pakistan CSS option is based on the FPSC Current Affairs syllabus. The available question bank is currently global-focused; Pakistan-specific questions will be added only after a verified local bank is connected.</p>}
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#e2ded6] pt-4">
                 <p className="text-xs leading-5 text-[#77736d]">{available.length} questions currently available for these filters. {count > available.length ? `Your requested ${count}-question paper is not available yet. Reduce the count to ${available.length} or fewer.` : ""}</p>
                 <button onClick={startQuiz} disabled={!available.length || count < 1 || count > available.length || count > maxQuestions} className="bg-[#a3292e] px-6 py-3 text-sm font-bold text-white disabled:opacity-40">Generate full paper →</button>
