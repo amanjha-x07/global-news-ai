@@ -264,16 +264,32 @@ export default function DailyQuiz() {
     return () => { active = false; };
   }, []);
 
-  const countryFilteredBank = useMemo(() => BANK.filter(q => {
-    if (countryCode === "IN") return true;
-    const indiaSpecificTopics = new Set(["India", "India & States", "Government & Polity", "Economy", "Economy & Banking", "Appointments & Institutions", "Defence & Security", "Reports & Indexes"]);
-    return !indiaSpecificTopics.has(q.topic);
-  }), [countryCode]);
+  const countryFilteredBank = useMemo(() => BANK
+    .filter(q => {
+      if (countryCode === "IN") return true;
+      const indiaSpecificTopics = new Set(["India", "India & States", "Government & Polity", "Economy", "Economy & Banking", "Appointments & Institutions", "Defence & Security", "Reports & Indexes", "Government Schemes"]);
+      return !indiaSpecificTopics.has(q.topic);
+    })
+    .map(q => ({
+      ...q,
+      topic: ({
+        "Space & Science": "Science & Technology",
+        "International": "International Relations",
+        "Environment": "Environment & Climate",
+        "India": "India & States",
+        "Economy": "Economy & Banking",
+      } as Record<string, string>)[q.topic] || q.topic,
+    })), [countryCode]);
   const topicOptions = useMemo(() => Array.from(new Set(countryFilteredBank.map(q => q.topic))).sort(), [countryFilteredBank]);
   const available = useMemo(() => countryFilteredBank.filter(q =>
     (topic === "All current-affairs topics" || q.topic === topic) &&
     (difficulty === "All levels" || q.difficulty === difficulty)
   ), [countryFilteredBank, topic, difficulty]);
+  const difficultyCounts = useMemo(() => ({
+    easy: available.filter(q => q.difficulty === "Easy").length,
+    medium: available.filter(q => q.difficulty === "Medium").length,
+    hard: available.filter(q => q.difficulty === "Hard").length,
+  }), [available]);
 
   useEffect(() => {
     if (topic !== "All current-affairs topics" && !topicOptions.includes(topic)) {
@@ -299,7 +315,28 @@ export default function DailyQuiz() {
   }, [started, submitted, timeLeft]);
 
   function startQuiz() {
-    const paper = shuffled(available).slice(0, Math.min(count, available.length)).map(q => {
+    // When "All levels" is selected, rotate through Easy, Medium and Hard
+    // so a paper is not accidentally dominated by one difficulty.
+    const selectedPool = difficulty === "All levels"
+      ? (() => {
+          const groups = {
+            Easy: shuffled(available.filter(q => q.difficulty === "Easy")),
+            Medium: shuffled(available.filter(q => q.difficulty === "Medium")),
+            Hard: shuffled(available.filter(q => q.difficulty === "Hard")),
+          };
+          const balanced: Question[] = [];
+          while (balanced.length < Math.min(count, available.length)) {
+            let added = false;
+            for (const level of ["Easy", "Medium", "Hard"] as const) {
+              const next = groups[level].shift();
+              if (next) { balanced.push(next); added = true; }
+            }
+            if (!added) break;
+          }
+          return balanced;
+        })()
+      : shuffled(available);
+    const paper = selectedPool.slice(0, Math.min(count, available.length)).map(q => {
       const reordered = shuffled(q.options.map((option, index) => ({ option, index })));
       return {
         ...q,
@@ -347,7 +384,7 @@ export default function DailyQuiz() {
                 </label>
                 <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">{ui.count}
                   <input type="number" inputMode="numeric" min={1} max={maxQuestions} value={count} onChange={e => setCount(e.target.value === "" ? 0 : Math.min(maxQuestions, Math.max(0, Number(e.target.value) || 0)))} className="h-12 w-full border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]" />
-                  <span className="text-[11px] font-normal normal-case tracking-normal text-[#77736d]">You can enter 1–{maxQuestions} questions. Matching questions available: {available.length}.</span>
+                  <span className="text-[11px] font-normal normal-case tracking-normal text-[#77736d]">You can enter 1–{maxQuestions} questions. Matching questions available: {available.length} (Easy {difficultyCounts.easy} · Medium {difficultyCounts.medium} · Hard {difficultyCounts.hard}).</span>
                 </label>
               </div>
               <div className="mt-5 grid gap-3 border-t border-[#e2ded6] pt-4 sm:grid-cols-4">
