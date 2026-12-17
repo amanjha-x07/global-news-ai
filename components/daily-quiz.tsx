@@ -308,7 +308,7 @@ export default function DailyQuiz() {
   }, [topic, topicOptions]);
   const rule = EXAM_RULES[exam] || EXAM_RULES["General Current Affairs"];
   const examStandard = EXAM_STANDARDS[exam] || EXAM_STANDARDS["General Current Affairs"];
-  const maxQuestions = topic === "All current-affairs topics" ? 100 : 25;
+  const maxQuestions = topic === "All current-affairs topics" ? (difficulty === "All levels" ? 100 : 50) : 25;
   const attempted = Object.keys(answers).length;
   const correct = questions.filter(q => answers[q.id] !== undefined && answers[q.id] === q.correctDisplayIndex).length;
   const wrong = attempted - correct;
@@ -381,13 +381,13 @@ export default function DailyQuiz() {
                   <span className="text-[11px] font-normal normal-case tracking-normal text-[#77736d]">{profileLoading ? ui.loading : `${ui.edition}: ${countryName}`}</span>
                 </label>
                 <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">{ui.topic}
-                  <select value={topic} onChange={e => { const nextTopic = e.target.value; setTopic(nextTopic); setCount(nextTopic === "All current-affairs topics" ? 100 : 25); }} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
+                  <select value={topic} onChange={e => { const nextTopic = e.target.value; setTopic(nextTopic); setCount(nextTopic === "All current-affairs topics" ? (difficulty === "All levels" ? 100 : 50) : 25); }} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
                     <option value="All current-affairs topics">{ui.allTopics}</option>
                     {topicOptions.map(item => <option key={item}>{item}</option>)}
                   </select>
                 </label>
                 <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">{ui.difficulty}
-                  <select value={difficulty} onChange={e => setDifficulty(e.target.value)} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
+                  <select value={difficulty} onChange={e => { const nextDifficulty = e.target.value; setDifficulty(nextDifficulty); setCount(topic === "All current-affairs topics" ? (nextDifficulty === "All levels" ? 100 : 50) : 25); }} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
                     <option value="All levels">{ui.allLevels}</option><option value="Easy">{ui.easy}</option><option value="Medium">{ui.medium}</option><option value="Hard">{ui.hard}</option>
                   </select>
                 </label>
