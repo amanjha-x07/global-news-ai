@@ -77,7 +77,7 @@ function classifyArticleCategory(title: string, url: string): string {
 const getCachedGlobalHeadlines = unstable_cache(
   async (startDateTime?: string, endDateTime?: string, sourceCountry?: string): Promise<WorldBriefArticle[]> => {
     const params = new URLSearchParams({
-      query: sourceCountry ? `${SEARCH_TERMS} sourcecountry:${sourceCountry}` : SEARCH_TERMS,
+      query: sourceCountry ? `(government OR economy OR business OR technology OR science OR sports OR climate OR education OR health OR court OR policy OR parliament OR market OR company OR research OR university OR national OR local) sourcecountry:${sourceCountry}` : SEARCH_TERMS,
       mode: "artlist",
       format: "json",
       maxrecords: sourceCountry ? "250" : "75",
@@ -87,7 +87,7 @@ const getCachedGlobalHeadlines = unstable_cache(
       params.set("startdatetime", toGdeltDateTime(startDateTime));
       params.set("enddatetime", toGdeltDateTime(endDateTime));
     } else {
-      params.set("timespan", "1d");
+      params.set("timespan", sourceCountry ? "7d" : "1d");
     }
 
     const response = await fetch(`${GDELT_DOC_API}?${params.toString()}`, {
