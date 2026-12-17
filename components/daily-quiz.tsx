@@ -265,22 +265,16 @@ export default function DailyQuiz() {
   }, []);
 
   const countryFilteredBank = useMemo(() => [
-    ...BANK
-      .filter(q => {
-        if (countryCode === "IN") return true;
-        const indiaSpecificTopics = new Set(["India", "India & States", "Government & Polity", "Economy", "Economy & Banking", "Appointments & Institutions", "Defence & Security", "Reports & Indexes", "Government Schemes"]);
-        return !indiaSpecificTopics.has(q.topic);
-      })
-      .map(q => ({
-        ...q,
-        topic: ({
-          "Space & Science": "Science & Technology",
-          "International": "International Relations",
-          "Environment": "Environment & Climate",
-          "India": "India & States",
-          "Economy": "Economy & Banking",
-        } as Record<string, string>)[q.topic] || q.topic,
-      })),
+    ...(countryCode === "IN" ? BANK.map(q => ({
+      ...q,
+      topic: ({
+        "Space & Science": "Science & Technology",
+        "International": "International Relations",
+        "Environment": "Environment & Climate",
+        "India": "India & States",
+        "Economy": "Economy & Banking",
+      } as Record<string, string>)[q.topic] || q.topic,
+    })) : []),
     ...generatedBank,
   ], [countryCode, generatedBank]);
   const topicOptions = useMemo(() => Array.from(new Set(countryFilteredBank.map(q => q.topic))).sort(), [countryFilteredBank]);
