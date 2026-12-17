@@ -79,7 +79,8 @@ export default function PreferencesPage() {
     const { error: saveError } = await supabase.from("profiles").update({ interests: topics }).eq("id", user.id);
     setSaving(false);
     if (saveError) { setError("Your preferences could not be saved. Please try again."); return; }
-    setMessage("Your news preferences have been saved.");
+    setMessage("Saved successfully. Returning to WorldBrief…");
+    window.setTimeout(() => router.replace("/"), 650);
   }
 
   if (loading) return <main className="min-h-screen bg-[#f7f5f0] p-8 text-slate-900">Loading your preferences…</main>;
