@@ -1,5 +1,6 @@
 import Link from "next/link";
 import DailyQuiz from "@/components/daily-quiz";
+import IndiaRegionSelector from "@/components/india-region-selector";
 import SiteHeader from "@/components/site-header";
 import { SITE_SECTIONS, type SiteSection } from "@/lib/site-sections";
 
@@ -21,6 +22,7 @@ export default function FeaturePage({ section }: { section: SiteSection }) {
           <span className="border border-[#c9c4bb] bg-[#eeece6] px-3 py-2 text-[10px] font-bold uppercase tracking-[.12em] text-[#625f59]">{section.status === "foundation" ? "Foundation available" : "Planned module"}</span>
         </div>
       </header>
+      {section.slug === "india" ? <IndiaRegionSelector /> : null}
       <section className="py-8">
         <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a3292e]">What belongs here</p><h2 className="mt-2 font-serif text-3xl">Your {section.title} desk</h2></div><p className="max-w-md text-xs leading-5 text-[#77736d]">This is the product structure. Live stories and connected tools will appear only after their data and services are integrated.</p></div>
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{section.features.map((feature,i)=><FeatureCard key={feature} title={feature} description={descriptions[i % descriptions.length]} />)}</div>
