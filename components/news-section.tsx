@@ -40,7 +40,7 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
   return (
     <div className={`flex w-full flex-col justify-between bg-[linear-gradient(135deg,#252525,#6d6258)] p-4 text-white ${className}`}>
       <span className="text-[10px] font-bold uppercase tracking-[.2em] text-white/65">WorldBrief · {article.category || "Top Stories"}</span>
-      <span className="font-serif text-xl leading-tight">{t("The story behind the headline.")}</span>
+      <span className="font-serif text-xl leading-tight">{"The story behind the headline."}</span>
     </div>
   );
 }
