@@ -35,6 +35,8 @@ const featureItems = [
   ["Fact Check", "/fact-check"],
 ] as const;
 
+const protectedPaths = new Set(featureItems.map(([, href]) => href).concat(["/for-you", "/my-region", "/saved", "/history", "/notifications", "/preferences", "/language-region", "/profile"]));
+
 const accountItems = [
   { symbol: "⬡", title: "Privacy & Security", description: "Manage your account privacy" },
   { symbol: "⚙", title: "Settings", description: "Manage your preferences" },
@@ -108,6 +110,13 @@ export default function SiteHeader() {
     if (!error) window.location.assign("/");
   }
 
+  function handleNavigation(event: React.MouseEvent<HTMLAnchorElement>, href: string) {
+    if (!user && protectedPaths.has(href)) {
+      event.preventDefault();
+      window.location.assign(`/login?next=${encodeURIComponent(href)}`);
+    }
+  }
+
   const displayName =
     profileName ||
     (typeof user?.user_metadata?.full_name === "string" && user.user_metadata.full_name) ||
@@ -163,7 +172,7 @@ export default function SiteHeader() {
           <details className="relative">
             <summary className="cursor-pointer list-none rounded-full border border-white/25 px-4 py-3 text-sm font-bold hover:border-white/50 hover:bg-white/10">Explore all <span aria-hidden="true">⌄</span></summary>
             <div className="desktop-menu-panel absolute right-0 top-12 z-50 grid w-[min(92vw,900px)] grid-cols-3 gap-x-7 gap-y-6 rounded-2xl border border-[#d8d4cc] bg-[#f7f5f0] p-7 text-[#171717] shadow-2xl">
-              {NAV_GROUPS.map(group => <section key={group.title}><h2 className="mb-3 border-b border-[#d8d4cc] pb-2 text-xs font-extrabold uppercase tracking-[.13em] text-[#a3292e]">{group.title}</h2><div className="grid gap-1">{group.items.map(([label,href]) => <Link key={href} href={href} className="rounded-lg px-3 py-3 text-[14px] font-semibold leading-snug hover:bg-[#eeece6]">{label}<span className="float-right text-[#a3292e]">↗</span></Link>)}</div></section>)}
+              {NAV_GROUPS.map(group => <section key={group.title}><h2 className="mb-3 border-b border-[#d8d4cc] pb-2 text-xs font-extrabold uppercase tracking-[.13em] text-[#a3292e]">{group.title}</h2><div className="grid gap-1">{group.items.map(([label,href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)} className="rounded-lg px-3 py-3 text-[14px] font-semibold leading-snug hover:bg-[#eeece6]">{label}<span className="float-right text-[#a3292e]">↗</span></Link>)}</div></section>)}
             </div>
           </details>
         </nav>
@@ -208,11 +217,11 @@ export default function SiteHeader() {
         )}
       </div>
       <nav aria-label="WorldBrief features" className="feature-navigation hidden lg:flex">
-        {featureItems.map(([label, href]) => <Link key={href} href={href}>{label}<span aria-hidden="true">↗</span></Link>)}
+        {featureItems.map(([label, href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{label}<span aria-hidden="true">↗</span></Link>)}
       </nav>
       <div className="mobile-navigation lg:hidden">
         <nav aria-label="WorldBrief features" className="mobile-quick-links">
-          {featureItems.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+          {featureItems.map(([label, href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{label}</Link>)}
         </nav>
         <details className="mobile-explore">
           <summary aria-label="Open WorldBrief main menu"><span className="menu-bars" aria-hidden="true">☰</span><span>Menu</span><span aria-hidden="true">⌄</span></summary>
@@ -223,7 +232,7 @@ export default function SiteHeader() {
                 <summary><span>{group.title}</span><span className="group-count">{group.items.length} sections <b>＋</b></span></summary>
                 <div className="mobile-menu-items">
                   {group.items.map(([label, href]) => (
-                    <Link key={href} href={href}>{label}<span aria-hidden="true">↗</span></Link>
+                    <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{label}<span aria-hidden="true">↗</span></Link>
                   ))}
                 </div>
               </details>
