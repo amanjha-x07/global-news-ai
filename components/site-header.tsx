@@ -168,10 +168,6 @@ export default function SiteHeader() {
           </details>
         </nav>
 
-        <nav aria-label="WorldBrief features" className="feature-navigation hidden lg:flex">
-          {featureItems.map(([label, href]) => <Link key={href} href={href}>{label}<span aria-hidden="true">↗</span></Link>)}
-        </nav>
-
         {loading ? (
           <span className="rounded-full bg-[#292929] px-5 py-2.5 text-sm text-[#c8c3ba]">Checking…</span>
         ) : user ? (
@@ -211,6 +207,9 @@ export default function SiteHeader() {
           </Link>
         )}
       </div>
+      <nav aria-label="WorldBrief features" className="feature-navigation hidden lg:flex">
+        {featureItems.map(([label, href]) => <Link key={href} href={href}>{label}<span aria-hidden="true">↗</span></Link>)}
+      </nav>
       <div className="mobile-navigation lg:hidden">
         <nav aria-label="WorldBrief features" className="mobile-quick-links">
           {featureItems.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
