@@ -75,12 +75,12 @@ function classifyArticleCategory(title: string, url: string): string {
  * public rate limit. The response is filtered into editions after retrieval.
  */
 const getCachedGlobalHeadlines = unstable_cache(
-  async (startDateTime?: string, endDateTime?: string): Promise<WorldBriefArticle[]> => {
+  async (startDateTime?: string, endDateTime?: string, sourceCountry?: string): Promise<WorldBriefArticle[]> => {
     const params = new URLSearchParams({
-      query: SEARCH_TERMS,
+      query: sourceCountry ? `${SEARCH_TERMS} sourcecountry:${sourceCountry}` : SEARCH_TERMS,
       mode: "artlist",
       format: "json",
-      maxrecords: "75",
+      maxrecords: sourceCountry ? "250" : "75",
       sort: "datedesc",
     });
     if (startDateTime && endDateTime) {
@@ -141,7 +141,7 @@ const getCachedGlobalHeadlines = unstable_cache(
       })
       .filter((item): item is WorldBriefArticle => item !== null && item.title.length > 0);
   },
-  ["worldbrief-gdelt-global-headlines-v2"],
+  ["worldbrief-gdelt-country-headlines-v3"],
   { revalidate: 900 },
 );
 
