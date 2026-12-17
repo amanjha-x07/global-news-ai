@@ -43,10 +43,12 @@ export async function GET(request: NextRequest) {
   const { data: { user }, error: authError } = await supabase.auth.getUser(token);
   if (authError || !user) return NextResponse.json({ error: "Your session is invalid. Please sign in again." }, { status: 401 });
   const { data: profile, error: profileError } = await supabase.from("profiles")
-    .select("preferred_language").eq("id", user.id).maybeSingle();
+    .select("country_code,preferred_language").eq("id", user.id).maybeSingle();
   if (profileError || !profile) return NextResponse.json({ error: "Your language preference could not be loaded." }, { status: 400 });
-  const language = profile.preferred_language === "hi" ? "hi" : profile.preferred_language === "en" ? "en" : null;
-  if (!language) return NextResponse.json({ error: "Live news is currently available in English and Hindi. Choose one in Language & Region." }, { status: 422 });
+  const language = typeof profile.preferred_language === "string" ? profile.preferred_language : "en";
+  const countryCode = typeof profile.country_code === "string" ? profile.country_code.toUpperCase() : "";
+  if (!/^[A-Z]{2}$/.test(countryCode)) return NextResponse.json({ error: "Choose a valid country in Language & Region." }, { status: 422 });
+  if (!/^[a-z]{2,3}(-[A-Z]{2})?$/.test(language)) return NextResponse.json({ error: "Choose a supported reading language in Language & Region." }, { status: 422 });
   try {
     const range = getRequestedDateRange(request);
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -58,7 +60,7 @@ export async function GET(request: NextRequest) {
     // does not delay the database fallback unnecessarily.
     const isCurrentEdition = Boolean(range && Date.now() >= Date.parse(range.start) && Date.now() < Date.parse(range.end));
     const livePromise = (range && !isCurrentEdition
-      ? getGlobalHeadlinesForRange(language, range.start, range.end)
+      ? getGlobalHeadlinesForRange(language === "hi" ? "hi" : "en", range.start, range.end)
       : getGlobalHeadlines(language)
     ).then(
       (articles) => ({ articles, error: null as unknown }),
@@ -87,10 +89,14 @@ export async function GET(request: NextRequest) {
         category: article.category || live?.category || "Top Stories",
       });
     }
-    const articles = Array.from(merged.values()).sort((a, b) =>
+    let articles = Array.from(merged.values()).sort((a, b) =>
       (b.publishedAt ? Date.parse(b.publishedAt) : 0) - (a.publishedAt ? Date.parse(a.publishedAt) : 0)
     );
-    return NextResponse.json({ articles, language, edition: "global", providers: { gdelt: liveArticles.length > 0, pib: pibArticles.length > 0, archive: archivedArticles.length > 0 }, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
+    if (language !== "en" && language !== "hi") {
+      const { translateNewsTitles } = await import("@/lib/news/translate");
+      articles = await translateNewsTitles(articles, language);
+    }
+    return NextResponse.json({ articles, language, countryCode, edition: "country", providers: { gdelt: liveArticles.length > 0, pib: pibArticles.length > 0, archive: archivedArticles.length > 0 }, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
       { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     const code = error instanceof Error ? error.message : "NEWS_PROVIDER_UPSTREAM_ERROR";
