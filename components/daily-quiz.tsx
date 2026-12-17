@@ -18,32 +18,107 @@ const BANK: Question[] = [
   {id:12,topic:"Civics",difficulty:"Medium",question:"Who is the constitutional head of the Union Executive in India?",options:["Prime Minister","President","Chief Justice of India","Speaker of Lok Sabha"],answer:1,explanation:"The President is the constitutional head of the Union Executive; the Council of Ministers headed by the Prime Minister aids and advises the President."}
 ];
 
-function dailyOrder(date: string) {
-  const seed = Number(date.replaceAll("-", ""));
-  return [...BANK].sort((a,b) => ((a.id * 9301 + seed * 49297) % 233280) - ((b.id * 9301 + seed * 49297) % 233280)).slice(0,10);
+const EXAMS = ["General Knowledge", "UPSC", "SSC", "Banking", "Railway"];
+const COUNTS = [5, 10, 20, 30, 50, 100];
+
+function shuffled<T,>(items: T[]) {
+  return [...items].sort(() => Math.random() - 0.5);
 }
 
 export default function DailyQuiz() {
-  const today = new Date().toLocaleDateString("en-CA");
-  const questions = useMemo(() => dailyOrder(today), [today]);
-  const [answers,setAnswers] = useState<Record<number,number>>({});
-  const [submitted,setSubmitted] = useState(false);
-  const [topic,setTopic] = useState("All topics");
-  const [difficulty,setDifficulty] = useState("All levels");
-  const [practice,setPractice] = useState(false);
-  const activeQuestions = useMemo(() => practice ? BANK.filter(q => (topic === "All topics" || q.topic === topic) && (difficulty === "All levels" || q.difficulty === difficulty)) : questions,[practice,topic,difficulty,questions]);
-  const score = activeQuestions.reduce((total,q) => total + (answers[q.id] === q.answer ? 1 : 0),0);
-  const complete = activeQuestions.length > 0 && activeQuestions.every(q => answers[q.id] !== undefined);
-  function reset() { setAnswers({}); setSubmitted(false); }
+  const [exam, setExam] = useState("General Knowledge");
+  const [topic, setTopic] = useState("All topics");
+  const [difficulty, setDifficulty] = useState("All levels");
+  const [count, setCount] = useState(5);
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const [started, setStarted] = useState(false);
+
+  const available = useMemo(() => BANK.filter(q =>
+    (topic === "All topics" || q.topic === topic) &&
+    (difficulty === "All levels" || q.difficulty === difficulty)
+  ), [topic, difficulty]);
+  const maxAvailable = available.length;
+  const score = questions.reduce((total, q) => total + (answers[q.id] === q.answer ? 1 : 0), 0);
+  const complete = questions.length > 0 && questions.every(q => answers[q.id] !== undefined);
+
+  function startQuiz() {
+    const selected = shuffled(available).slice(0, count);
+    setQuestions(selected);
+    setAnswers({});
+    setSubmitted(false);
+    setStarted(true);
+  }
+  function backToSetup() {
+    setStarted(false);
+    setQuestions([]);
+    setAnswers({});
+    setSubmitted(false);
+  }
+
   return <main className="min-h-screen bg-[#f7f5f0] text-[#171717]">
     <div className="mx-auto max-w-4xl px-5 py-9 sm:px-8 sm:py-12">
-      <header className="border-b-2 border-[#171717] pb-6"><p className="text-[10px] font-bold uppercase tracking-[.22em] text-[#a3292e]">WorldBrief · Learn with the news</p><h1 className="mt-3 font-serif text-5xl tracking-[-.05em] sm:text-6xl">Daily Quiz</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-[#77736d]">Build your general knowledge with short practice rounds. Each answer includes an explanation so the quiz helps you learn, not just score.</p></header>
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border border-[#d8d4cc] bg-[#eeece6] p-4"><div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{practice ? "Topic practice" : "Today's challenge"}</p><p className="mt-1 text-sm text-[#625f59]">{activeQuestions.length} questions · {activeQuestions.filter(q=>q.difficulty==="Easy").length} easy · {activeQuestions.filter(q=>q.difficulty==="Medium").length} medium</p></div><button onClick={()=>{setPractice(v=>!v);reset();}} className="border border-[#171717] px-4 py-2 text-xs font-bold">{practice ? "Back to daily quiz" : "Topic-wise practice"}</button></div>
-      {practice && <div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-xs font-bold text-[#625f59]">TOPIC<select value={topic} onChange={e=>{setTopic(e.target.value);reset();}} className="h-11 border border-[#c9c4bb] bg-white px-3 text-sm text-[#171717]"><option>All topics</option>{Array.from(new Set(BANK.map(q=>q.topic))).map(t=><option key={t}>{t}</option>)}</select></label><label className="grid gap-1 text-xs font-bold text-[#625f59]">DIFFICULTY<select value={difficulty} onChange={e=>{setDifficulty(e.target.value);reset();}} className="h-11 border border-[#c9c4bb] bg-white px-3 text-sm text-[#171717]"><option>All levels</option><option>Easy</option><option>Medium</option></select></label></div>}
-      <div className="mt-6 flex items-center justify-between text-xs text-[#77736d]"><span>{submitted ? "Round complete" : "Your progress"}</span><span>{Object.keys(answers).length}/{activeQuestions.length} answered</span></div><div className="mt-2 h-1.5 bg-[#e2ded6]"><div className="h-full bg-[#a3292e] transition-all" style={{width:`${activeQuestions.length ? Object.keys(answers).length/activeQuestions.length*100 : 0}%`}}/></div>
-      <div className="mt-7 space-y-5">{activeQuestions.map((q,index)=><section key={q.id} className="border border-[#d8d4cc] bg-white p-5 sm:p-6"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">Question {index+1} · {q.topic}</p><span className="text-[10px] text-[#77736d]">{q.difficulty}</span></div><h2 className="mt-3 font-serif text-xl leading-snug sm:text-2xl">{q.question}</h2><div className="mt-4 grid gap-2 sm:grid-cols-2">{q.options.map((option,i)=>{const chosen=answers[q.id]===i;const correct=q.answer===i;const style=submitted&&correct?"border-[#3b7652] bg-[#edf5ef]":submitted&&chosen&&!correct?"border-[#a3292e] bg-[#f8eeee]":chosen?"border-[#a3292e] bg-[#f7eeee]":"border-[#e2ded6] bg-[#faf9f6]";return <button key={option} disabled={submitted} onClick={()=>setAnswers(old=>({...old,[q.id]:i}))} className={`min-h-12 border p-3 text-left text-sm ${style}`}><span className="mr-2 font-bold text-[#a3292e]">{String.fromCharCode(65+i)}.</span>{option}{submitted&&correct?" ✓":""}</button>})}</div>{submitted&&<div className="mt-4 border-t border-[#e2ded6] pt-3"><p className="text-xs font-bold text-[#3b7652]">Correct answer: {q.options[q.answer]}</p><p className="mt-1 text-sm leading-6 text-[#625f59]">{q.explanation}</p></div>}</section>)}</div>
-      {!submitted ? <button disabled={!complete} onClick={()=>setSubmitted(true)} className="mt-6 w-full bg-[#a3292e] px-5 py-4 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">Submit answers</button> : <section className="mt-6 border-2 border-[#171717] bg-[#eeece6] p-6"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#a3292e]">Your result</p><p className="mt-2 font-serif text-5xl">{score}<span className="text-2xl text-[#77736d]"> / {activeQuestions.length}</span></p><p className="mt-2 text-sm text-[#625f59]">{score===activeQuestions.length?"Excellent work.":score>=Math.ceil(activeQuestions.length*.7)?"Good progress. Review the explanations to strengthen your knowledge.":"Keep practising. Read each explanation and try another round."}</p><button onClick={reset} className="mt-5 border border-[#171717] px-5 py-3 text-sm font-bold">Try again</button></section>}
-      <footer className="mt-10 border-t border-[#d8d4cc] pt-5 text-xs leading-5 text-[#77736d]">This first quiz pack contains curated general-knowledge questions. Live current-affairs question generation, account-saved scores, streaks and weekly reports are not connected yet; they will be added only after a verified question pipeline and storage are implemented.</footer>
+      <header className="border-b-2 border-[#171717] pb-6">
+        <p className="text-[10px] font-bold uppercase tracking-[.22em] text-[#a3292e]">WorldBrief · Learn with the news</p>
+        <h1 className="mt-3 font-serif text-5xl tracking-[-.05em] sm:text-6xl">Daily Quiz</h1>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-[#77736d]">Choose your exam, topic, difficulty and question count. Build knowledge through practice and explanations.</p>
+      </header>
+
+      {!started ? <>
+        <section className="mt-7 border border-[#d8d4cc] bg-white p-5 sm:p-7">
+          <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#a3292e]">Set up your practice</p>
+          <h2 className="mt-2 font-serif text-2xl sm:text-3xl">Your quiz. Your choice.</h2>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">Select exam
+              <select value={exam} onChange={e=>setExam(e.target.value)} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
+                {EXAMS.map(item=><option key={item}>{item}</option>)}
+              </select>
+            </label>
+            <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">Select subject / topic
+              <select value={topic} onChange={e=>{setTopic(e.target.value);setCount(5);}} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
+                <option>All topics</option>{Array.from(new Set(BANK.map(q=>q.topic))).sort().map(item=><option key={item}>{item}</option>)}
+              </select>
+            </label>
+            <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">Difficulty
+              <select value={difficulty} onChange={e=>{setDifficulty(e.target.value);setCount(5);}} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
+                <option>All levels</option><option>Easy</option><option>Medium</option>
+              </select>
+            </label>
+            <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">Number of questions
+              <select value={count} onChange={e=>setCount(Number(e.target.value))} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
+                {COUNTS.filter(n=>n<=maxAvailable).map(n=><option key={n} value={n}>{n} questions</option>)}
+              </select>
+            </label>
+          </div>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#e2ded6] pt-4">
+            <p className="text-xs leading-5 text-[#77736d]">{maxAvailable} questions currently available for this topic and difficulty.</p>
+            <button onClick={startQuiz} disabled={maxAvailable<5} className="bg-[#a3292e] px-6 py-3 text-sm font-bold text-white disabled:opacity-40">Start quiz →</button>
+          </div>
+        </section>
+        <section className="mt-4 border border-[#d8d4cc] bg-[#eeece6] p-4 text-xs leading-5 text-[#625f59]">
+          <strong className="text-[#171717]">Question-bank status:</strong> This is the initial curated General Awareness pack. It can be used for foundational practice across the selected exam categories, but it is not a complete exam-specific mock test. Larger question counts become selectable as verified questions are added. GATE-specific technical questions are not included yet.
+        </section>
+      </> : <>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border border-[#d8d4cc] bg-[#eeece6] p-4">
+          <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{exam} · Practice round</p><p className="mt-1 text-sm text-[#625f59]">{questions.length} questions · {topic} · {difficulty}</p></div>
+          <button onClick={backToSetup} className="border border-[#171717] px-4 py-2 text-xs font-bold">Change settings</button>
+        </div>
+        <div className="mt-6 flex items-center justify-between text-xs text-[#77736d]"><span>{submitted ? "Round complete" : "Your progress"}</span><span>{Object.keys(answers).length}/{questions.length} answered</span></div>
+        <div className="mt-2 h-1.5 bg-[#e2ded6]"><div className="h-full bg-[#a3292e] transition-all" style={{width:`${questions.length ? Object.keys(answers).length/questions.length*100 : 0}%`}}/></div>
+        <div className="mt-7 space-y-5">{questions.map((q,index)=><section key={q.id} className="border border-[#d8d4cc] bg-white p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">Question {index+1} · {q.topic}</p><span className="text-[10px] text-[#77736d]">{q.difficulty}</span></div>
+          <h2 className="mt-3 font-serif text-xl leading-snug sm:text-2xl">{q.question}</h2>
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">{q.options.map((option,i)=>{const chosen=answers[q.id]===i;const correct=q.answer===i;const style=submitted&&correct?"border-[#3b7652] bg-[#edf5ef]":submitted&&chosen&&!correct?"border-[#a3292e] bg-[#f8eeee]":chosen?"border-[#a3292e] bg-[#f7eeee]":"border-[#e2ded6] bg-[#faf9f6]";return <button key={option} disabled={submitted} onClick={()=>setAnswers(old=>({...old,[q.id]:i}))} className={`min-h-12 border p-3 text-left text-sm ${style}`}><span className="mr-2 font-bold text-[#a3292e]">{String.fromCharCode(65+i)}.</span>{option}{submitted&&correct?" ✓":""}</button>})}</div>
+          {submitted&&<div className="mt-4 border-t border-[#e2ded6] pt-3"><p className="text-xs font-bold text-[#3b7652]">Correct answer: {q.options[q.answer]}</p><p className="mt-1 text-sm leading-6 text-[#625f59]">{q.explanation}</p></div>}
+        </section>)}</div>
+        {!submitted ? <button disabled={!complete} onClick={()=>setSubmitted(true)} className="mt-6 w-full bg-[#a3292e] px-5 py-4 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">Submit answers</button> : <section className="mt-6 border-2 border-[#171717] bg-[#eeece6] p-6">
+          <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#a3292e]">Your result</p><p className="mt-2 font-serif text-5xl">{score}<span className="text-2xl text-[#77736d]"> / {questions.length}</span></p>
+          <p className="mt-2 text-sm text-[#625f59]">{score===questions.length?"Excellent work.":score>=Math.ceil(questions.length*.7)?"Good progress. Review the explanations to strengthen your knowledge.":"Keep practising. Read each explanation and try another round."}</p>
+          <button onClick={backToSetup} className="mt-5 border border-[#171717] px-5 py-3 text-sm font-bold">Create another quiz</button>
+        </section>}
+      </>}
+      <footer className="mt-10 border-t border-[#d8d4cc] pt-5 text-xs leading-5 text-[#77736d]">Question packs are curated and limited to the questions currently available. Current-affairs auto-generation, official exam-specific PYQs, account-saved scores, streaks and weekly reports are not connected yet. No unsupported or fabricated questions are presented as official exam material.</footer>
     </div>
   </main>;
 }
