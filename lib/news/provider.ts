@@ -1,6 +1,5 @@
 import { unstable_cache } from "next/cache";
 import type { WorldBriefArticle, NewsLanguage } from "./types";
-import { getPublisherHeadlines } from "./rss";
 
 export type { WorldBriefArticle } from "./types";
 
@@ -147,24 +146,8 @@ const getCachedGlobalHeadlines = unstable_cache(
 );
 
 export async function getGlobalHeadlines(language: NewsLanguage): Promise<WorldBriefArticle[]> {
-  const [gdeltArticles, publisherArticles] = await Promise.all([
-    getCachedGlobalHeadlines(),
-    getPublisherHeadlines(language),
-  ]);
-  const merged = new Map<string, WorldBriefArticle>();
-  for (const article of [...gdeltArticles.filter((item) => item.languageCode === language), ...publisherArticles]) {
-    const existing = merged.get(article.url);
-    merged.set(article.url, existing ? {
-      ...existing,
-      imageUrl: existing.imageUrl || article.imageUrl,
-      category: article.publisherName === "The Indian Express" ? article.category : existing.category,
-      publisherName: article.publisherName === "The Indian Express" ? article.publisherName : existing.publisherName,
-      publisherUrl: article.publisherUrl || existing.publisherUrl,
-    } : article);
-  }
-  return [...merged.values()].sort((a, b) =>
-    (b.publishedAt ? Date.parse(b.publishedAt) : 0) - (a.publishedAt ? Date.parse(a.publishedAt) : 0)
-  );
+  const articles = await getCachedGlobalHeadlines();
+  return articles.filter((article) => article.languageCode === language);
 }
 
 export async function getGlobalHeadlinesForRange(
