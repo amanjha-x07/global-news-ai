@@ -58,9 +58,12 @@ export async function translateNewsTitles(
       throw new Error("NEWS_TRANSLATION_INVALID_RESPONSE");
     }
     const byId = new Map(rows.filter((row) => typeof row?.id === "string" && typeof row?.title === "string").map((row) => [row.id, row.title]));
+    if (batch.some((article) => !byId.get(article.id)?.trim())) {
+      throw new Error("NEWS_TRANSLATION_INVALID_RESPONSE");
+    }
     translated.push(...batch.map((article) => ({
       ...article,
-      title: byId.get(article.id) || article.title,
+      title: byId.get(article.id)!.trim(),
     })));
   }
   return translated;
