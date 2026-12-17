@@ -35,28 +35,53 @@ function validateQuestions(value: unknown, articles: WorldBriefArticle[]) {
     if (!raw || typeof raw !== "object") continue;
     const q = raw as Partial<GeneratedQuestion>;
     const source = typeof q.sourceUrl === "string" ? byUrl.get(q.sourceUrl) : undefined;
-    if (!source || typeof q.question !== "string" || q.question.length < 12 || !Array.isArray(q.options) || q.options.length !== 4) continue;
+    if (!source || typeof q.question !== "string" || q.question.trim().length < 12 || !Array.isArray(q.options) || q.options.length !== 4) continue;
     if (!q.options.every(option => typeof option === "string" && option.trim().length > 0)) continue;
     if (!Number.isInteger(q.answer) || (q.answer as number) < 0 || (q.answer as number) > 3) continue;
     if (!["Easy", "Medium", "Hard"].includes(q.difficulty || "")) continue;
     const topic = ALLOWED_TOPICS.includes(q.topic || "") ? q.topic! : "Other Current Affairs";
-    const fingerprint = q.question.trim().toLowerCase();
+    const fingerprint = q.question.trim().toLowerCase().replace(/\s+/g, " ");
     if (seen.has(fingerprint)) continue;
     seen.add(fingerprint);
     output.push({
-      id: 100000 + output.length,
-      topic,
-      difficulty: q.difficulty,
-      question: q.question.trim(),
-      options: q.options.map(option => option.trim()),
-      answer: q.answer,
-      explanation: typeof q.explanation === "string" ? q.explanation.trim() : `The report was published by ${source.publisherName}.`,
-      sourceUrl: source.url,
-      sourcePublisher: source.publisherName,
+      topic, difficulty: q.difficulty, question: q.question.trim(),
+      options: q.options.map(option => option.trim()), answer: q.answer,
+      explanation: typeof q.explanation === "string" && q.explanation.trim()
+        ? q.explanation.trim()
+        : `The report was published by ${source.publisherName}.`,
+      sourceUrl: source.url, sourcePublisher: source.publisherName,
       sourceDate: source.publishedAt ? new Date(source.publishedAt).toLocaleDateString("en-GB") : undefined
     });
   }
   return output;
+}
+
+async function generateBatch(apiKey: string, countryCode: string, articles: WorldBriefArticle[]) {
+  const sources = articles.map(article => ({
+    title: article.title, publisher: article.publisherName,
+    date: article.publishedAt, url: article.url, category: article.category
+  }));
+  const prompt = `Create up to 25 distinct current-affairs MCQs for the ${countryCode} country edition. Use ONLY facts explicitly stated in the supplied headlines. Do not use outside knowledge or invent facts. If a headline does not contain enough factual information, skip it. Distribute questions across the available topics and Easy, Medium, Hard levels. Exactly four options and one correct answer. The explanation must clarify the fact and the source URL must exactly match one supplied URL. Use only these topics: ${ALLOWED_TOPICS.join(", ")}. Return ONLY JSON in this shape: {"questions":[{"topic":"...","difficulty":"Easy|Medium|Hard","question":"...","options":["...","...","...","..."],"answer":0,"explanation":"...","sourceUrl":"..."}]}.\n\nNEWS SOURCES:\n${JSON.stringify(sources)}`;
+  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: "application/json", temperature: 0.2, maxOutputTokens: 8192 }
+    }),
+    signal: AbortSignal.timeout(45000)
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    console.error("Gemini quiz batch failed", response.status, detail.slice(0, 300));
+    throw new Error("AI question generation failed for one news batch.");
+  }
+  const payload = await response.json();
+  const candidate = payload?.candidates?.[0];
+  const generatedText = candidate?.content?.parts?.map((part: { text?: string }) => part.text || "").join("") || "";
+  if (!generatedText) throw new Error("AI returned an empty question batch.");
+  const parsed = JSON.parse(cleanJson(generatedText)) as { questions?: unknown };
+  return validateQuestions(parsed.questions, articles);
 }
 
 export async function GET(request: Request) {
@@ -64,53 +89,58 @@ export async function GET(request: Request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!token || !url || !key) return NextResponse.json({ error: "Please sign in to generate your country quiz." }, { status: 401 });
-  const supabase = createClient(url, key, {
-    global: { headers: { Authorization: `Bearer ${token}` } },
-    auth: { persistSession: false, autoRefreshToken: false }
-  });
-  const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-  if (authError || !user) return NextResponse.json({ error: "Your session is invalid. Please sign in again." }, { status: 401 });
-  const { data: profile, error: profileError } = await supabase.from("profiles")
-    .select("country_code,preferred_language").eq("id", user.id).maybeSingle();
-  if (profileError || !profile) return NextResponse.json({ error: "Your country preference could not be loaded." }, { status: 400 });
-  const countryCode = String(profile.country_code || "IN").toUpperCase();
-  const language = profile.preferred_language === "hi" ? "hi" : profile.preferred_language === "en" ? "en" : null;
-  if (!language) return NextResponse.json({ error: "Quiz generation currently supports English and Hindi source feeds." }, { status: 422 });
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return NextResponse.json({ error: "The country-wise question generator needs GEMINI_API_KEY in Vercel Environment Variables. Add the key and redeploy." }, { status: 503 });
 
   try {
-    const articles = await getGlobalHeadlines(language, countryCode);
-    if (articles.length < 12) return NextResponse.json({ error: `Only ${articles.length} recent local news sources were found for this country. Try again later.` }, { status: 422 });
-    const sourceArticles = articles.slice(0, 250).map((article, index) => ({
-      id: index + 1, title: article.title, publisher: article.publisherName,
-      date: article.publishedAt, url: article.url, category: article.category
-    }));
-    const prompt = `Create a current-affairs MCQ bank for country edition ${countryCode}. Use ONLY the supplied news headlines and metadata. Do not use outside knowledge, invent facts, or infer details not explicitly stated. Each question must test a concrete fact stated in its source headline. Create up to 250 distinct questions across available topics. Aim for 25 questions per available topic and at least 50 Easy, 50 Medium and 50 Hard questions when the supplied source coverage supports it. Do not invent or pad questions when the sources do not support those counts. Exactly 4 options and one correct answer. Distractors must be plausible and clearly incorrect. Use only these topics: ${ALLOWED_TOPICS.join(", ")}. Each sourceUrl must exactly match one supplied article URL, and the correct answer must be supported by that headline. Return ONLY JSON: {"questions":[{"topic":"...","difficulty":"Easy|Medium|Hard","question":"...","options":["...","...","...","..."],"answer":0,"explanation":"...","sourceUrl":"..."}]}.\n\nNEWS SOURCES:\n${JSON.stringify(sourceArticles)}`;
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.2, maxOutputTokens: 24000 }
-      }),
-      signal: AbortSignal.timeout(50000)
+    const supabase = createClient(url, key, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { persistSession: false, autoRefreshToken: false }
     });
-    if (!response.ok) {
-      const detail = await response.text();
-      console.error("Gemini quiz generation failed", response.status, detail.slice(0, 400));
-      return NextResponse.json({ error: "The AI question generator is temporarily unavailable. Please try again later." }, { status: 502 });
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !user) return NextResponse.json({ error: "Your session is invalid. Please sign in again." }, { status: 401 });
+
+    const { data: profile, error: profileError } = await supabase.from("profiles")
+      .select("country_code,preferred_language").eq("id", user.id).maybeSingle();
+    if (profileError || !profile) return NextResponse.json({ error: "Your country preference could not be loaded." }, { status: 400 });
+
+    const countryCode = String(profile.country_code || "IN").toUpperCase();
+    // Current question text is generated in English; Hindi source headlines are used for India's Hindi edition.
+    const language = countryCode === "IN" && profile.preferred_language === "hi" ? "hi" : "en";
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) return NextResponse.json({ error: "The AI quiz service is not configured. Add GEMINI_API_KEY to the Vercel project environment and redeploy." }, { status: 503 });
+
+    const articles = await getGlobalHeadlines(language, countryCode);
+    if (articles.length < 12) {
+      return NextResponse.json({ error: `Only ${articles.length} local news headlines were found for the ${countryCode} edition. The local news feed needs more coverage before questions can be generated.` }, { status: 422 });
     }
-    const payload = await response.json();
-    const generatedText = payload?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("") || "";
-    let parsed: { questions?: unknown };
-    try { parsed = JSON.parse(cleanJson(generatedText)); }
-    catch { return NextResponse.json({ error: "The AI question generator returned an invalid paper. Please try again." }, { status: 502 }); }
-    const questions = validateQuestions(parsed.questions, articles);
-    if (questions.length < 12) return NextResponse.json({ error: "The available news did not produce enough source-linked questions yet. Please try again later." }, { status: 422 });
-    return NextResponse.json({ countryCode, language, questions, generatedAt: new Date().toISOString() }, { headers: { "Cache-Control": "private, no-store" } });
+
+    const batches: WorldBriefArticle[][] = [];
+    for (let index = 0; index < Math.min(articles.length, 240); index += 60) {
+      batches.push(articles.slice(index, index + 60));
+    }
+    const settled = await Promise.allSettled(batches.map(batch => generateBatch(apiKey, countryCode, batch)));
+    const generated = settled.flatMap(result => result.status === "fulfilled" ? result.value : []);
+    const seen = new Set<string>();
+    const questions = generated
+      .filter(question => {
+        const fingerprint = String(question.question).toLowerCase().replace(/\s+/g, " ").trim();
+        if (seen.has(fingerprint)) return false;
+        seen.add(fingerprint);
+        return true;
+      })
+      .slice(0, 100)
+      .map((question, index) => ({ ...question, id: 100000 + index }));
+
+    if (!questions.length) {
+      return NextResponse.json({ error: "No source-verified questions could be generated from the latest local headlines. Please try again later." }, { status: 422 });
+    }
+
+    return NextResponse.json({
+      countryCode, language, questions,
+      coverage: { articles: articles.length, successfulBatches: settled.filter(result => result.status === "fulfilled").length, totalBatches: batches.length },
+      generatedAt: new Date().toISOString()
+    }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     console.error("Country quiz generation error", error);
-    return NextResponse.json({ error: "Country-specific questions could not be generated right now. Please try again later." }, { status: 502 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Country-specific questions could not be generated right now." }, { status: 502 });
   }
 }
