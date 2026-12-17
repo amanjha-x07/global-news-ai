@@ -203,11 +203,11 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
   const lead = visibleArticles[0];
   const sideStories = visibleArticles.slice(1, 6);
   const moreStories = visibleArticles.slice(6);
+  const language = isPublicPreview ? publicLanguage : profile?.preferred_language || "en";
   const pageTitle = category ? ({
     india: profile?.country_code ? (new Intl.DisplayNames([language || "en"], { type: "region" }).of(profile.country_code) || "My Country") : "My Country", world: "World", business: "Business & Economy", technology: "Technology & AI",
     science: "Science & Research", sports: "Sports", education: "Education", entertainment: "Entertainment & Culture",
   } as Record<string, string>)[categorySlug || ""] || category : mode === "trending" ? "Top Stories" : "The Daily Edition";
-  const language = isPublicPreview ? publicLanguage : profile?.preferred_language || "en";
 
   return (
     <main className="min-h-screen bg-[#f7f5f0] text-[#171717]">
@@ -218,7 +218,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
           <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h1 className="font-serif text-5xl tracking-[-.05em] sm:text-6xl">{pageTitle}</h1>
-              <p className="mt-2 text-sm text-[#77736d]">{isPublicPreview ? "Open edition · " : "The latest available reports · "}{language === "hi" ? "हिन्दी" : "English"} · Updated from available publisher metadata</p>
+              <p className="mt-2 text-sm text-[#77736d]">{isPublicPreview ? "Open edition · " : "The latest available reports · "}{new Intl.DisplayNames([language], { type: "language" }).of(language) || language} · Country edition · Updated from available publisher metadata</p>
             </div>
             {mode === "newspaper" && <label className="grid gap-2 text-xs font-semibold text-[#55534f]">Choose edition date<input aria-label="Choose newspaper date" type="date" value={selectedDate} max={today} onChange={event => setSelectedDate(event.target.value)} className="min-h-11 border border-[#c9c4bb] bg-white px-3 text-sm text-[#171717]" /></label>}
           </div>
