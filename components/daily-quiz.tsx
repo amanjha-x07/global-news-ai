@@ -232,7 +232,7 @@ export default function DailyQuiz() {
   const [topic, setTopic] = useState("All current-affairs topics");
   const [difficulty, setDifficulty] = useState("All levels");
   const [count, setCount] = useState(100);
-  const [questions, setQuestions] = useState<PaperQuestion[]>([]);
+  const [questions, setQuestions] = useState<PaperQuestion[]>([]);\n  const [generatedBank, setGeneratedBank] = useState<Question[]>([]);\n  const [generationStatus, setGenerationStatus] = useState("Loading country current affairs…");
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
   const [started, setStarted] = useState(false);
@@ -253,10 +253,10 @@ export default function DailyQuiz() {
           setCountryCode(nextCountry);
           setPreferredLanguage(nextLanguage);
           const nextExams = getExamsForCountry(nextCountry);
-          setExam(current => nextExams.includes(current) ? current : nextExams[0]);
+          setExam(current => nextExams.includes(current) ? current : nextExams[0]);\n          const { data: sessionData } = await supabase.auth.getSession();\n          const accessToken = sessionData.session?.access_token;\n          if (!accessToken) throw new Error("Your sign-in session could not be verified.");\n          setGenerationStatus("Generating questions from this country’s latest news…");\n          const response = await fetch("/api/quiz", { headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store" });\n          const payload = await response.json();\n          if (!response.ok) throw new Error(payload.error || "Country quiz generation is temporarily unavailable.");\n          if (active) { setGeneratedBank(Array.isArray(payload.questions) ? payload.questions : []); setGenerationStatus(""); }
         }
       } catch (error) {
-        console.error("Could not load quiz country preference", error);
+        console.error("Could not load country quiz questions", error);\n        if (active) setGenerationStatus(error instanceof Error ? error.message : "Country quiz generation is temporarily unavailable.");
       } finally {
         if (active) setProfileLoading(false);
       }
@@ -279,7 +279,7 @@ export default function DailyQuiz() {
         "India": "India & States",
         "Economy": "Economy & Banking",
       } as Record<string, string>)[q.topic] || q.topic,
-    })), [countryCode]);
+    })), ...generatedBank], [countryCode, generatedBank]);
   const topicOptions = useMemo(() => Array.from(new Set(countryFilteredBank.map(q => q.topic))).sort(), [countryFilteredBank]);
   const available = useMemo(() => countryFilteredBank.filter(q =>
     (topic === "All current-affairs topics" || q.topic === topic) &&
@@ -398,14 +398,14 @@ export default function DailyQuiz() {
               {preferredLanguage !== "en" && preferredLanguage !== "hi" && <p className="mt-2 text-xs leading-5 text-[#a3292e]">This quiz currently supports English and Hindi interface text only. Your saved preference is {preferredLanguage}; English will be used until that language is supported.</p>}
               {preferredLanguage === "hi" && <p className="mt-2 text-xs leading-5 text-[#77736d]">{ui.languageLimit}</p>}
               <a href="/language-region" className="mt-2 inline-block text-xs font-semibold text-[#a3292e] underline">{ui.change} ↗</a>
-              {countryCode !== "IN" && <p className="mt-2 text-xs leading-5 text-[#77736d]">{ui.globalOnly}</p>}
+              {generationStatus && <p className="mt-3 border-l-2 border-[#a3292e] pl-3 text-xs leading-5 text-[#a3292e]">{generationStatus}</p>}
               
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#e2ded6] pt-4">
                 <p className="text-xs leading-5 text-[#77736d]">{available.length} {ui.available} for these filters. {count > available.length ? `Your requested ${count}-question paper is not available yet. Reduce the count to ${available.length} or fewer.` : ""}</p>
                 <button onClick={startQuiz} disabled={!available.length || count < 1 || count > available.length || count > maxQuestions} className="bg-[#a3292e] px-6 py-3 text-sm font-bold text-white disabled:opacity-40">{ui.generate} →</button>
               </div>
             </section>
-            <section className="mt-4 border border-[#d8d4cc] bg-[#eeece6] p-4 text-xs leading-5 text-[#625f59]"><strong className="text-[#171717]">Important:</strong> This is a current-affairs-only practice paper, not the complete exam. Rules can vary by exam year, tier, post and state; check the latest official notification. JEE Main, NEET and GATE are excluded. Questions are practice material, not official PYQs.</section>
+            
           </>
         ) : (
           <>
@@ -431,7 +431,7 @@ export default function DailyQuiz() {
                       return <button key={i} disabled={submitted} onClick={() => setAnswers(old => ({ ...old, [q.id]: i }))} className={"min-h-12 border p-3 text-left text-sm " + style}><span className="mr-2 font-bold text-[#a3292e]">{String.fromCharCode(65 + i)}.</span>{option}{submitted && isCorrect ? " ✓" : ""}</button>;
                     })}
                   </div>
-                  {submitted && <div className="mt-4 border-t border-[#e2ded6] pt-3"><p className={"text-xs font-bold " + (chosen === undefined ? "text-[#77736d]" : chosen === q.correctDisplayIndex ? "text-[#3b7652]" : "text-[#a3292e]")}>{chosen === undefined ? "Not attempted · 0 marks" : chosen === q.correctDisplayIndex ? "Correct · +" + rule.positive + " marks" : "Incorrect · −" + rule.negative + " marks"}</p><p className="mt-1 text-xs font-semibold text-[#171717]">Correct answer: {q.displayOptions[q.correctDisplayIndex]}</p><p className="mt-1 text-sm leading-6 text-[#625f59]">{q.explanation}</p></div>}
+                  {submitted && <div className="mt-4 border-t border-[#e2ded6] pt-3"><p className={"text-xs font-bold " + (chosen === undefined ? "text-[#77736d]" : chosen === q.correctDisplayIndex ? "text-[#3b7652]" : "text-[#a3292e]")}>{chosen === undefined ? "Not attempted · 0 marks" : chosen === q.correctDisplayIndex ? "Correct · +" + rule.positive + " marks" : "Incorrect · −" + rule.negative + " marks"}</p><p className="mt-1 text-xs font-semibold text-[#171717]">Correct answer: {q.displayOptions[q.correctDisplayIndex]}</p><p className="mt-1 text-sm leading-6 text-[#625f59]">{q.explanation}</p>{q.sourceUrl && <a href={q.sourceUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-semibold text-[#a3292e] underline">Source: {q.sourcePublisher || "Original publisher"}{q.sourceDate ? ` · ${q.sourceDate}` : ""} ↗</a>}</div>}
                 </section>;
               })}
             </div>
