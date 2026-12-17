@@ -5,7 +5,7 @@
  * A provider adapter must not add full article text or media unless the
  * applicable provider and publisher rights explicitly permit it.
  */
-export type NewsLanguage = "en" | "hi";
+export type NewsLanguage = string;
 
 export type WorldBriefArticle = {
   id: string;
