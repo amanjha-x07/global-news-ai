@@ -96,144 +96,155 @@ function shuffled<T,>(items: T[]) {
   return result;
 }
 
+type ExamRule = { questions: number; minutes: number; positive: number; negative: number; note: string };
+
+const EXAM_RULES: Record<string, ExamRule> = {
+  "General Current Affairs": { questions: 20, minutes: 20, positive: 1, negative: 0, note: "General practice preset; no negative marking." },
+  "UPSC Civil Services": { questions: 25, minutes: 30, positive: 2, negative: 2 / 3, note: "Scaled current-affairs drill based on the UPSC Prelims GS-I penalty pattern." },
+  "State PSC": { questions: 25, minutes: 30, positive: 2, negative: 2 / 3, note: "State PSC rules vary; verify your state's latest notification." },
+  "SSC CGL": { questions: 25, minutes: 15, positive: 2, negative: 0.5, note: "Tier-I General Awareness-style scoring preset." },
+  "SSC CHSL": { questions: 25, minutes: 15, positive: 2, negative: 0.5, note: "Tier-I General Awareness-style scoring preset." },
+  "Banking (IBPS / SBI)": { questions: 25, minutes: 20, positive: 1, negative: 0.25, note: "Mains-style General/Economy Awareness practice; prelims generally do not have this section." },
+  "Railway (RRB)": { questions: 25, minutes: 20, positive: 1, negative: 1 / 3, note: "Common RRB objective-test penalty preset." },
+  "CLAT": { questions: 25, minutes: 25, positive: 1, negative: 0.25, note: "Practice-only MCQs; actual CLAT current affairs is passage-based." },
+  "NDA": { questions: 25, minutes: 20, positive: 4, negative: 4 / 3, note: "Scaled GAT current-affairs drill, not the full NDA GAT paper." },
+  "CDS": { questions: 25, minutes: 20, positive: 1, negative: 1 / 3, note: "Scaled General Knowledge practice preset." },
+  "CUET General Test": { questions: 25, minutes: 20, positive: 5, negative: 1, note: "Common CUET General Test scoring preset; check the current information bulletin." }
+};
+
+type PaperQuestion = Question & { displayOptions: string[]; correctDisplayIndex: number };
+
 export default function DailyQuiz() {
   const [exam, setExam] = useState(EXAMS[0]);
   const [topic, setTopic] = useState("All current-affairs topics");
   const [difficulty, setDifficulty] = useState("All levels");
-  const [count, setCount] = useState(10);
-  const [questions, setQuestions] = useState<Question[]>([]);
+  const [count, setCount] = useState(EXAM_RULES[EXAMS[0]].questions);
+  const [questions, setQuestions] = useState<PaperQuestion[]>([]);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
   const [started, setStarted] = useState(false);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [revealed, setRevealed] = useState(false);
 
   const available = useMemo(() => BANK.filter(q =>
     (topic === "All current-affairs topics" || q.topic === topic) &&
     (difficulty === "All levels" || q.difficulty === difficulty)
   ), [topic, difficulty]);
-  const maxAvailable = available.length;
-  const score = questions.reduce((total, q) => total + (answers[q.id] === q.answer ? 1 : 0), 0);
-  const currentQuestion = questions[currentIndex];
+  const rule = EXAM_RULES[exam];
+  const attempted = Object.keys(answers).length;
+  const correct = questions.filter(q => answers[q.id] !== undefined && answers[q.id] === q.correctDisplayIndex).length;
+  const wrong = attempted - correct;
+  const unattempted = questions.length - attempted;
+  const score = correct * rule.positive - wrong * rule.negative;
+  const maxScore = questions.length * rule.positive;
 
   function startQuiz() {
-    const selected = shuffled(available).slice(0, Math.min(count, available.length));
-    setQuestions(selected);
+    const paper = shuffled(available).slice(0, Math.min(count, available.length)).map(q => {
+      const reordered = shuffled(q.options.map((option, index) => ({ option, index })));
+      return {
+        ...q,
+        displayOptions: reordered.map(item => item.option),
+        correctDisplayIndex: reordered.findIndex(item => item.index === q.answer)
+      };
+    });
+    setQuestions(paper);
     setAnswers({});
     setSubmitted(false);
-    setCurrentIndex(0);
-    setRevealed(false);
     setStarted(true);
-  }
-
-  function backToSetup() {
-    setStarted(false);
-    setQuestions([]);
-    setAnswers({});
-    setSubmitted(false);
-    setCurrentIndex(0);
-    setRevealed(false);
-  }
-
-  function submitCurrent() {
-    if (currentQuestion && answers[currentQuestion.id] !== undefined) setRevealed(true);
-  }
-
-  function nextQuestion() {
-    if (currentIndex < questions.length - 1) {
-      setCurrentIndex(index => index + 1);
-      setRevealed(false);
-    } else {
-      setSubmitted(true);
-    }
   }
 
   return (
     <main className="min-h-screen bg-[#f7f5f0] text-[#171717]">
-      <div className="mx-auto max-w-4xl px-5 py-9 sm:px-8 sm:py-12">
+      <div className="mx-auto max-w-5xl px-5 py-9 sm:px-8 sm:py-12">
         <header className="border-b-2 border-[#171717] pb-6">
           <p className="text-[10px] font-bold uppercase tracking-[.22em] text-[#a3292e]">WorldBrief · Learn with the news</p>
           <h1 className="mt-3 font-serif text-5xl tracking-[-.05em] sm:text-6xl">Daily Quiz</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-[#77736d]">Exam-focused current affairs practice with broader coverage, deeper questions and explanations.</p>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-[#77736d]">Exam-wise current-affairs mock papers. Attempt the complete paper, then submit once for evaluation.</p>
         </header>
-
         {!started ? (
           <>
             <section className="mt-7 border border-[#d8d4cc] bg-white p-5 sm:p-7">
-              <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#a3292e]">Set up your practice</p>
-              <h2 className="mt-2 font-serif text-2xl sm:text-3xl">Your current-affairs quiz.</h2>
+              <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#a3292e]">Configure your exam paper</p>
+              <h2 className="mt-2 font-serif text-2xl sm:text-3xl">Choose your exam. Know the rules.</h2>
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
                 <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">Select exam
-                  <select value={exam} onChange={e => setExam(e.target.value)} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
+                  <select value={exam} onChange={e => { setExam(e.target.value); setCount(EXAM_RULES[e.target.value].questions); }} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
                     {EXAMS.map(item => <option key={item}>{item}</option>)}
                   </select>
                 </label>
-                <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">Select current-affairs topic
-                  <select value={topic} onChange={e => { setTopic(e.target.value); setCount(5); }} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
+                <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">Current-affairs topic
+                  <select value={topic} onChange={e => setTopic(e.target.value)} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
                     <option>All current-affairs topics</option>
                     {Array.from(new Set(BANK.map(q => q.topic))).sort().map(item => <option key={item}>{item}</option>)}
                   </select>
                 </label>
                 <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">Difficulty
-                  <select value={difficulty} onChange={e => { setDifficulty(e.target.value); setCount(5); }} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
+                  <select value={difficulty} onChange={e => setDifficulty(e.target.value)} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
                     <option>All levels</option><option>Easy</option><option>Medium</option><option>Hard</option>
                   </select>
                 </label>
-                <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">Number of questions
-                  <input type="number" inputMode="numeric" min={1} max={maxAvailable} step={1} value={count} onChange={e => setCount(Math.max(1, Math.min(maxAvailable || 1, Number(e.target.value) || 1)))} className="h-12 w-full border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]" />
-                  <span className="text-[11px] font-normal normal-case tracking-normal text-[#77736d]">Choose 1 to {maxAvailable} available questions.</span>
+                <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">Questions in this paper
+                  <input type="number" inputMode="numeric" min={1} max={available.length} value={count} onChange={e => setCount(Math.max(1, Math.min(available.length || 1, Number(e.target.value) || 1)))} className="h-12 w-full border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]" />
+                  <span className="text-[11px] font-normal normal-case tracking-normal text-[#77736d]">Exam preset: {rule.questions}. Matching questions available: {available.length}.</span>
                 </label>
               </div>
+              <div className="mt-5 grid gap-3 border-t border-[#e2ded6] pt-4 sm:grid-cols-4">
+                <div><p className="text-[10px] uppercase tracking-wider text-[#77736d]">Time limit</p><p className="mt-1 text-lg font-bold">{rule.minutes} min</p></div>
+                <div><p className="text-[10px] uppercase tracking-wider text-[#77736d]">Correct</p><p className="mt-1 text-lg font-bold">+{rule.positive}</p></div>
+                <div><p className="text-[10px] uppercase tracking-wider text-[#77736d]">Wrong</p><p className="mt-1 text-lg font-bold">−{rule.negative}</p></div>
+                <div><p className="text-[10px] uppercase tracking-wider text-[#77736d]">Unattempted</p><p className="mt-1 text-lg font-bold">0 marks</p></div>
+              </div>
+              <p className="mt-3 text-xs leading-5 text-[#77736d]">{rule.note}</p>
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#e2ded6] pt-4">
-                <p className="text-xs leading-5 text-[#77736d]">{maxAvailable} current-affairs questions available for this topic and difficulty.</p>
-                <button onClick={startQuiz} disabled={maxAvailable < 1 || count < 1 || count > maxAvailable} className="bg-[#a3292e] px-6 py-3 text-sm font-bold text-white disabled:opacity-40">Start quiz →</button>
+                <p className="text-xs leading-5 text-[#77736d]">{available.length} questions match these filters.</p>
+                <button onClick={startQuiz} disabled={!available.length || count < 1 || count > available.length} className="bg-[#a3292e] px-6 py-3 text-sm font-bold text-white disabled:opacity-40">Generate full paper →</button>
               </div>
             </section>
-            <section className="mt-4 border border-[#d8d4cc] bg-[#eeece6] p-4 text-xs leading-5 text-[#625f59]">
-              <strong className="text-[#171717]">Current scope:</strong> This quiz contains current-affairs event questions only. Exam choices are limited to exams where current affairs / general awareness is part of preparation. JEE Main, NEET and GATE are intentionally excluded. Questions are practice material, not official PYQs or guaranteed predictions. Revise fresh monthly updates and official notifications too.
-            </section>
+            <section className="mt-4 border border-[#d8d4cc] bg-[#eeece6] p-4 text-xs leading-5 text-[#625f59]"><strong className="text-[#171717]">Important:</strong> This is a current-affairs-only practice paper, not the complete exam. Rules can vary by exam year, tier, post and state; check the latest official notification. JEE Main, NEET and GATE are excluded. Questions are practice material, not official PYQs.</section>
           </>
         ) : (
           <>
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border border-[#d8d4cc] bg-[#eeece6] p-4">
-              <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{exam} · Current Affairs</p><p className="mt-1 text-sm text-[#625f59]">{questions.length} questions · {topic} · {difficulty}</p></div>
-              <button onClick={backToSetup} className="border border-[#171717] px-4 py-2 text-xs font-bold">Change settings</button>
+              <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{exam} · Current Affairs</p><p className="mt-1 text-sm text-[#625f59]">{questions.length} questions · {rule.minutes} min · +{rule.positive} / −{rule.negative}</p></div>
+              {!submitted && <button onClick={() => { setStarted(false); setSubmitted(false); }} className="border border-[#171717] px-4 py-2 text-xs font-bold">Exit paper</button>}
             </div>
-            <div className="mt-6 flex items-center justify-between text-xs text-[#77736d]"><span>{submitted ? "Round complete" : "Your progress"}</span><span>{Object.keys(answers).length}/{questions.length} answered</span></div>
-            <div className="mt-2 h-1.5 bg-[#e2ded6]"><div className="h-full bg-[#a3292e] transition-all" style={{ width: `${questions.length ? (submitted ? 100 : (currentIndex + (revealed ? 1 : 0)) / questions.length * 100) : 0}%` }} /></div>
-
-            {!submitted && currentQuestion && (
-              <section className="mt-7 border border-[#d8d4cc] bg-white p-5 sm:p-7">
-                <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">Question {currentIndex + 1} of {questions.length} · {currentQuestion.topic}</p><span className="text-[10px] text-[#77736d]">{currentQuestion.difficulty}</span></div>
-                <h2 className="mt-5 font-serif text-xl leading-snug sm:text-2xl">{currentQuestion.question}</h2>
-                <div className="mt-5 grid gap-2 sm:grid-cols-2">
-                  {currentQuestion.options.map((option, i) => {
-                    const chosen = answers[currentQuestion.id] === i;
-                    const correct = currentQuestion.answer === i;
-                    const style = revealed && correct ? "border-[#3b7652] bg-[#edf5ef]" : revealed && chosen && !correct ? "border-[#a3292e] bg-[#f8eeee]" : chosen ? "border-[#a3292e] bg-[#f7eeee]" : "border-[#e2ded6] bg-[#faf9f6]";
-                    return <button key={option} disabled={revealed} onClick={() => setAnswers(old => ({ ...old, [currentQuestion.id]: i }))} className={`min-h-12 border p-3 text-left text-sm ${style}`}><span className="mr-2 font-bold text-[#a3292e]">{String.fromCharCode(65 + i)}.</span>{option}{revealed && correct ? " ✓" : ""}</button>;
-                  })}
-                </div>
-                {revealed && <div className="mt-5 border-t border-[#e2ded6] pt-4"><p className="text-xs font-bold text-[#3b7652]">Correct answer: {currentQuestion.options[currentQuestion.answer]}</p><p className="mt-1 text-sm leading-6 text-[#625f59]">{currentQuestion.explanation}</p></div>}
-                {!revealed ? (
-                  <button disabled={answers[currentQuestion.id] === undefined} onClick={submitCurrent} className="mt-6 w-full bg-[#a3292e] px-5 py-4 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">Submit answer</button>
-                ) : (
-                  <button onClick={nextQuestion} className="mt-6 w-full bg-[#a3292e] px-5 py-4 text-sm font-bold text-white">{currentIndex === questions.length - 1 ? "Finish quiz" : "Next question →"}</button>
-                )}
-              </section>
-            )}
-
-            {submitted && (
+            <div className="mt-5 flex items-center justify-between text-xs text-[#77736d]"><span>{submitted ? "Paper evaluated" : "Complete paper · answers revealed after submission"}</span><span>{attempted}/{questions.length} attempted</span></div>
+            <div className="mt-2 h-1.5 bg-[#e2ded6]"><div className="h-full bg-[#a3292e]" style={{ width: (questions.length ? attempted / questions.length * 100 : 0) + "%" }} /></div>
+            <div className="mt-5 grid gap-4">
+              {questions.map((q, index) => {
+                const chosen = answers[q.id];
+                return <section key={q.id} className="border border-[#d8d4cc] bg-white p-5 sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[10px] font-bold uppercase tracking-[.15em] text-[#a3292e]">Question {index + 1} · {q.topic}</p><span className="text-[10px] text-[#77736d]">{q.difficulty} · {rule.positive} marks</span></div>
+                  <h2 className="mt-3 font-serif text-lg leading-snug sm:text-xl">{q.question}</h2>
+                  <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                    {q.displayOptions.map((option, i) => {
+                      const isChosen = chosen === i;
+                      const isCorrect = q.correctDisplayIndex === i;
+                      let style = isChosen ? "border-[#a3292e] bg-[#f7eeee]" : "border-[#e2ded6] bg-[#faf9f6]";
+                      if (submitted && isCorrect) style = "border-[#3b7652] bg-[#edf5ef]";
+                      else if (submitted && isChosen) style = "border-[#a3292e] bg-[#f8eeee]";
+                      return <button key={i} disabled={submitted} onClick={() => setAnswers(old => ({ ...old, [q.id]: i }))} className={"min-h-12 border p-3 text-left text-sm " + style}><span className="mr-2 font-bold text-[#a3292e]">{String.fromCharCode(65 + i)}.</span>{option}{submitted && isCorrect ? " ✓" : ""}</button>;
+                    })}
+                  </div>
+                  {submitted && <div className="mt-4 border-t border-[#e2ded6] pt-3"><p className={"text-xs font-bold " + (chosen === undefined ? "text-[#77736d]" : chosen === q.correctDisplayIndex ? "text-[#3b7652]" : "text-[#a3292e]")}>{chosen === undefined ? "Not attempted · 0 marks" : chosen === q.correctDisplayIndex ? "Correct · +" + rule.positive + " marks" : "Incorrect · −" + rule.negative + " marks"}</p><p className="mt-1 text-xs font-semibold text-[#171717]">Correct answer: {q.displayOptions[q.correctDisplayIndex]}</p><p className="mt-1 text-sm leading-6 text-[#625f59]">{q.explanation}</p></div>}
+                </section>;
+              })}
+            </div>
+            {!submitted ? <button onClick={() => setSubmitted(true)} className="mt-6 w-full bg-[#a3292e] px-5 py-4 text-sm font-bold text-white">Submit complete paper</button> : (
               <section className="mt-6 border-2 border-[#171717] bg-[#eeece6] p-6">
-                <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#a3292e]">Your result</p>
-                <p className="mt-2 font-serif text-5xl">{score}<span className="text-2xl text-[#77736d]"> / {questions.length}</span></p>
-                <p className="mt-2 text-sm text-[#625f59]">{score === questions.length ? "Excellent work." : score >= Math.ceil(questions.length * .7) ? "Good progress. Review the explanations to strengthen your knowledge." : "Keep practising. Read each explanation and try another round."}</p>
-                <button onClick={backToSetup} className="mt-5 border border-[#171717] px-5 py-3 text-sm font-bold">Create another quiz</button>
+                <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#a3292e]">Final result · {exam}</p>
+                <p className="mt-2 font-serif text-5xl">{score.toFixed(2)}<span className="text-2xl text-[#77736d]"> / {maxScore}</span></p>
+                <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div><p className="text-xs text-[#77736d]">Attempted</p><p className="text-2xl font-bold">{attempted}</p></div>
+                  <div><p className="text-xs text-[#77736d]">Correct</p><p className="text-2xl font-bold text-[#3b7652]">{correct}</p></div>
+                  <div><p className="text-xs text-[#77736d]">Wrong</p><p className="text-2xl font-bold text-[#a3292e]">{wrong}</p></div>
+                  <div><p className="text-xs text-[#77736d]">Unattempted</p><p className="text-2xl font-bold">{unattempted}</p></div>
+                </div>
+                <p className="mt-4 text-xs text-[#625f59]">Score = ({correct} × {rule.positive}) − ({wrong} × {rule.negative}). Unattempted = 0.</p>
+                <button onClick={() => { setStarted(false); setSubmitted(false); setAnswers({}); }} className="mt-5 border border-[#171717] px-5 py-3 text-sm font-bold">Create another paper</button>
               </section>
             )}
           </>
         )}
-        <footer className="mt-10 border-t border-[#d8d4cc] pt-5 text-xs leading-5 text-[#77736d]">Every question in this section is about a current-affairs event. Questions are shuffled for each round. Answers are checked one at a time, with an explanation before moving to the next question. This practice bank is organised around recurring exam-relevant current-affairs areas. It is not an official PYQ set or a guarantee of future questions.</footer>
+        <footer className="mt-10 border-t border-[#d8d4cc] pt-5 text-xs leading-5 text-[#77736d]">All questions appear together. Answer choices are shuffled for every paper and the answer key follows the shuffled options. Results and explanations appear only after final submission.</footer>
       </div>
     </main>
   );
