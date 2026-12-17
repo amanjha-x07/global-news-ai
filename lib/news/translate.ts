@@ -1,7 +1,7 @@
 import type { WorldBriefArticle } from "./types";
 
 const LANGUAGE_NAMES: Record<string, string> = {
-  es: "Spanish", fr: "French", pt: "Portuguese", de: "German", it: "Italian",
+  hi: "Hindi", es: "Spanish", fr: "French", pt: "Portuguese", de: "German", it: "Italian",
   nl: "Dutch", ru: "Russian", uk: "Ukrainian", pl: "Polish", el: "Greek",
   tr: "Turkish", ar: "Arabic", he: "Hebrew", fa: "Persian", ur: "Urdu",
   bn: "Bengali", pa: "Punjabi", gu: "Gujarati", mr: "Marathi", ta: "Tamil",
@@ -22,7 +22,7 @@ export async function translateNewsTitles(
   articles: WorldBriefArticle[],
   languageCode: string,
 ): Promise<WorldBriefArticle[]> {
-  if (!articles.length || languageCode === "en" || languageCode === "hi") return articles;
+  if (!articles.length || languageCode === "en") return articles;
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("NEWS_TRANSLATION_NOT_CONFIGURED");
   const language = LANGUAGE_NAMES[languageCode] || languageCode;
