@@ -245,9 +245,14 @@ export default function SiteHeader() {
         )}
       </div>
       {user && !loading ? (
-        <nav aria-label="WorldBrief features" className="feature-navigation hidden lg:flex">
-          {featureItems.map(([label, href]) => <Link key={href} href={href}>{label}<span aria-hidden="true">↗</span></Link>)}
-        </nav>
+        <>
+          <nav aria-label="News and editions" className="feature-navigation hidden lg:flex">
+            {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{label}<span aria-hidden="true">↗</span></Link>)}
+          </nav>
+          <nav aria-label="WorldBrief features" className="feature-navigation hidden lg:flex">
+            {featureItems.map(([label, href]) => <Link key={href} href={href}>{label}<span aria-hidden="true">↗</span></Link>)}
+          </nav>
+        </>
       ) : null}
       {!user && !loading ? (
         <nav aria-label="News and editions" className="feature-navigation hidden lg:flex">
@@ -257,9 +262,14 @@ export default function SiteHeader() {
       <div className="mobile-navigation lg:hidden">
         {!loading ? (
           user ? (
-            <nav aria-label="WorldBrief features" className="mobile-quick-links">
-              {featureItems.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
-            </nav>
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <nav aria-label="News and editions" className="mobile-quick-links">
+                {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+              </nav>
+              <nav aria-label="WorldBrief features" className="mobile-quick-links">
+                {featureItems.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+              </nav>
+            </div>
           ) : (
             <nav aria-label="News and editions" className="mobile-quick-links">
               {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
