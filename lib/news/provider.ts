@@ -156,7 +156,10 @@ export async function getGlobalHeadlinesForRange(
   language: NewsLanguage,
   startDateTime: string,
   endDateTime: string,
+  countryCode?: string,
 ): Promise<WorldBriefArticle[]> {
-  const articles = await getCachedGlobalHeadlines(startDateTime, endDateTime);
+  const normalizedCountryCode = (countryCode || "").trim().toUpperCase();
+  const sourceCountry = /^[A-Z]{2}$/.test(normalizedCountryCode) ? normalizedCountryCode : undefined;
+  const articles = await getCachedGlobalHeadlines(startDateTime, endDateTime, sourceCountry);
   return articles.filter((article) => article.languageCode === language);
 }
