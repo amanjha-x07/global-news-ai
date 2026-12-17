@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 type Question = {
   id: number;
   topic: string;
-  difficulty: "Easy" | "Medium";
+  difficulty: "Easy" | "Medium" | "Hard";
   question: string;
   options: string[];
   answer: number;
@@ -47,6 +47,40 @@ const EXAMS = [
   "NDA",
   "CDS",
   "CUET General Test"
+  ,{ id: 46, topic: "Government & Polity", difficulty: "Medium", question: "The 18th Pravasi Bharatiya Divas Convention in January 2025 was hosted in which Indian city?", options: ["Indore", "Bhubaneswar", "Varanasi", "Jaipur"], answer: 1, explanation: "The 18th Pravasi Bharatiya Divas Convention was held in Bhubaneswar, Odisha, in January 2025." }
+  ,{ id: 47, topic: "Government & Polity", difficulty: "Easy", question: "Who was the chief guest at India's 76th Republic Day celebrations in 2025?", options: ["Joko Widodo", "Prabowo Subianto", "Anwar Ibrahim", "Ferdinand Marcos Jr."], answer: 1, explanation: "Indonesian President Prabowo Subianto was the chief guest at the 2025 Republic Day celebrations." }
+  ,{ id: 48, topic: "Government & Polity", difficulty: "Medium", question: "In January 2025, the Union Cabinet approved the formation of which body to review central government employees' pay and allowances?", options: ["7th Finance Commission", "8th Central Pay Commission", "National Recruitment Board", "Central Wage Authority"], answer: 1, explanation: "The Union Cabinet approved the 8th Central Pay Commission in January 2025." }
+  ,{ id: 49, topic: "Government & Polity", difficulty: "Easy", question: "The 38th National Games in 2025 were hosted by which state?", options: ["Goa", "Uttarakhand", "Gujarat", "Assam"], answer: 1, explanation: "Uttarakhand hosted the 38th National Games in 2025." }
+  ,{ id: 50, topic: "Government & Polity", difficulty: "Hard", question: "Which statement best describes the focus of India's National Sports Policy 2025?", options: ["Restricting organised sport to elite institutions", "Building a broader sports ecosystem and strengthening India's sporting performance", "Replacing all state sports bodies with private leagues", "Focusing only on cricket infrastructure"], answer: 1, explanation: "The 2025 policy sets out a broader roadmap for participation, talent development, sports science, infrastructure and India's performance in international sport." }
+  ,{ id: 51, topic: "International Relations", difficulty: "Easy", question: "Which country held the G20 Presidency in 2025, the first African country to do so?", options: ["Egypt", "South Africa", "Nigeria", "Kenya"], answer: 1, explanation: "South Africa held the G20 Presidency in 2025, marking the first time an African nation held the role." }
+  ,{ id: 52, topic: "International Relations", difficulty: "Easy", question: "The 2025 G7 Leaders' Summit was hosted in which country?", options: ["Canada", "Italy", "Japan", "Germany"], answer: 0, explanation: "Canada hosted the 2025 G7 Summit in Kananaskis, Alberta." }
+  ,{ id: 53, topic: "International Relations", difficulty: "Medium", question: "The 2025 BRICS Summit was hosted by which country?", options: ["India", "Brazil", "Russia", "China"], answer: 1, explanation: "Brazil hosted the 2025 BRICS Summit in Rio de Janeiro." }
+  ,{ id: 54, topic: "International Relations", difficulty: "Medium", question: "Which country chaired ASEAN in 2025?", options: ["Thailand", "Malaysia", "Indonesia", "Vietnam"], answer: 1, explanation: "Malaysia held the ASEAN Chairmanship in 2025." }
+  ,{ id: 55, topic: "International Relations", difficulty: "Easy", question: "The 2025 AI Action Summit, co-chaired by India and France, took place in which city?", options: ["New Delhi", "Paris", "Geneva", "Singapore"], answer: 1, explanation: "The AI Action Summit was held in Paris in February 2025 and was co-chaired by India and France." }
+  ,{ id: 56, topic: "International Relations", difficulty: "Medium", question: "The 2025 United Nations Ocean Conference was held in which French city?", options: ["Marseille", "Nice", "Lyon", "Bordeaux"], answer: 1, explanation: "The third UN Ocean Conference took place in Nice, France, in June 2025." }
+  ,{ id: 57, topic: "International Relations", difficulty: "Easy", question: "Which Brazilian city hosted the 2025 UN Climate Change Conference, COP30?", options: ["Brasília", "Rio de Janeiro", "Belém", "São Paulo"], answer: 2, explanation: "COP30 was hosted in Belém, in Brazil's Pará state." }
+  ,{ id: 58, topic: "International Relations", difficulty: "Easy", question: "Expo 2025, themed around designing future society, was held in which Japanese city?", options: ["Tokyo", "Osaka", "Kyoto", "Nagoya"], answer: 1, explanation: "Expo 2025 was held in Osaka, Japan, on the artificial island of Yumeshima." }
+  ,{ id: 59, topic: "International Relations", difficulty: "Hard", question: "Which pairing of 2025 summit and host country is correct?", options: ["G20 — Brazil; BRICS — South Africa", "G20 — South Africa; BRICS — Brazil", "G7 — Japan; ASEAN — Indonesia", "COP30 — India; AI Action Summit — UAE"], answer: 1, explanation: "South Africa hosted the 2025 G20 Summit, while Brazil hosted the 2025 BRICS Summit." }
+  ,{ id: 60, topic: "Science & Technology", difficulty: "Easy", question: "Which satellite mission, launched in July 2025, is the first joint Earth-observation mission of NASA and ISRO?", options: ["NISAR", "AstroSat-2", "Mangalyaan-2", "RISAT-3"], answer: 0, explanation: "NISAR is a joint NASA–ISRO mission using dual-frequency radar to observe changes on Earth's land and ice surfaces." }
+  ,{ id: 61, topic: "Science & Technology", difficulty: "Medium", question: "Group Captain Shubhanshu Shukla travelled to the International Space Station in 2025 as part of which mission?", options: ["Artemis II", "Axiom Mission 4", "Crew-9", "Gaganyaan"], answer: 1, explanation: "Shubhanshu Shukla flew as mission pilot on Axiom Mission 4, becoming the first Indian to visit the ISS." }
+  ,{ id: 62, topic: "Science & Technology", difficulty: "Hard", question: "Which capability did ISRO's SpaDeX mission demonstrate, making India the fourth country to achieve this milestone?", options: ["Lunar sample return", "Autonomous in-space docking", "Human spaceflight to the Moon", "Reusable launch vehicle recovery"], answer: 1, explanation: "SpaDeX demonstrated satellite rendezvous and docking in low Earth orbit, an important capability for future complex space missions." }
+  ,{ id: 63, topic: "Science & Technology", difficulty: "Medium", question: "The GSLV-F15/NVS-02 launch in January 2025 marked which milestone for India's spaceport at Sriharikota?", options: ["50th launch", "75th launch", "100th launch", "150th launch"], answer: 2, explanation: "The mission marked the 100th launch from the Satish Dhawan Space Centre at Sriharikota." }
+  ,{ id: 64, topic: "Awards & Honours", difficulty: "Easy", question: "Who received the 2025 Nobel Peace Prize?", options: ["Nihon Hidankyo", "María Corina Machado", "António Guterres", "Volodymyr Zelenskyy"], answer: 1, explanation: "María Corina Machado of Venezuela received the 2025 Nobel Peace Prize for her work promoting democratic rights." }
+  ,{ id: 65, topic: "Sports", difficulty: "Easy", question: "Which team won the ICC Men's Champions Trophy 2025?", options: ["Australia", "New Zealand", "India", "South Africa"], answer: 2, explanation: "India won the 2025 ICC Men's Champions Trophy, defeating New Zealand in the final." }
+  ,{ id: 66, topic: "Sports", difficulty: "Easy", question: "Which country won its first ICC Women's Cricket World Cup title in 2025?", options: ["Australia", "England", "India", "South Africa"], answer: 2, explanation: "India won its first ICC Women's Cricket World Cup title in November 2025." }
+  ,{ id: 67, topic: "Sports", difficulty: "Medium", question: "India won the inaugural Kho Kho World Cup in 2025 in which categories?", options: ["Men only", "Women only", "Both men's and women's", "Mixed teams only"], answer: 2, explanation: "India won both the men's and women's titles at the inaugural Kho Kho World Cup in 2025." }
+  ,{ id: 68, topic: "Sports", difficulty: "Medium", question: "Which major international title did India win for the first time in 2025, according to the year's sports review?", options: ["Squash World Cup", "Thomas Cup", "Davis Cup", "Rugby World Cup"], answer: 0, explanation: "India won its first-ever Squash World Cup title in 2025." }
+  ,{ id: 69, topic: "Environment & Climate", difficulty: "Easy", question: "Which country hosted World Environment Day 2025, whose campaign focused on ending plastic pollution?", options: ["India", "Republic of Korea", "Brazil", "Kenya"], answer: 1, explanation: "The Republic of Korea hosted World Environment Day 2025, with a global focus on ending plastic pollution." }
+  ,{ id: 70, topic: "Economy & Banking", difficulty: "Hard", question: "Which institution is responsible for setting India's policy repo rate through its Monetary Policy Committee?", options: ["SEBI", "Reserve Bank of India", "NITI Aayog", "Finance Commission"], answer: 1, explanation: "The RBI's Monetary Policy Committee determines the policy repo rate. This is an institution-focused question, not a prediction of future rates." }
+  ,{ id: 71, topic: "Reports & Indexes", difficulty: "Hard", question: "When preparing a global index for a competitive exam, which set of details should a candidate verify?", options: ["Only India's rank", "Publisher, report edition, indicators and methodology", "Only a social-media infographic", "Only the previous year's rank"], answer: 1, explanation: "Questions may test the publisher, edition, indicators and methodology. Distinguish a report's release year from the year of the data it uses." }
+  ,{ id: 72, topic: "Government Schemes", difficulty: "Hard", question: "For a newly announced Union government scheme, which combination is most useful for exam preparation?", options: ["Only the scheme's slogan", "Ministry, target beneficiaries, objective and implementation mechanism", "Only the launch venue", "Only the launch-day speech"], answer: 1, explanation: "Competitive exams commonly test the responsible ministry, intended beneficiaries, core objective and implementation details of major schemes." }
+  ,{ id: 73, topic: "Important Days & Themes", difficulty: "Easy", question: "The United Nations designated 2025 as the International Year of which field?", options: ["Quantum Science and Technology", "Ocean Navigation", "Traditional Medicine", "Desert Agriculture"], answer: 0, explanation: "The UN General Assembly proclaimed 2025 the International Year of Quantum Science and Technology." }
+  ,{ id: 74, topic: "Important Days & Themes", difficulty: "Medium", question: "The United Nations also designated 2025 as the International Year of which theme?", options: ["Cooperatives", "Mountain Tourism", "Small Islands", "Polar Research"], answer: 0, explanation: "2025 was proclaimed the International Year of Cooperatives, highlighting cooperatives' contribution to sustainable development." }
+  ,{ id: 75, topic: "India & States", difficulty: "Easy", question: "The Maha Kumbh held in 2025 took place in which city?", options: ["Haridwar", "Prayagraj", "Nashik", "Ujjain"], answer: 1, explanation: "The 2025 Maha Kumbh was held in Prayagraj, Uttar Pradesh, at the Triveni Sangam." }
+  ,{ id: 76, topic: "International Relations", difficulty: "Hard", question: "Which statement about the 2025 G20 Presidency is correct?", options: ["South Africa held it under the theme Solidarity, Equality, Sustainability", "Brazil held it for the second consecutive year", "India held it for the third time", "Japan held it for the first time"], answer: 0, explanation: "South Africa's 2025 G20 Presidency used the theme 'Solidarity, Equality, Sustainability'." }
+  ,{ id: 77, topic: "Science & Technology", difficulty: "Hard", question: "NISAR carries radar instruments operating in which two frequency bands?", options: ["X-band and C-band", "L-band and S-band", "Ka-band and Ku-band", "VHF and UHF"], answer: 1, explanation: "NISAR combines NASA's L-band radar and ISRO's S-band radar for all-weather Earth observation." }
+  ,{ id: 78, topic: "Sports", difficulty: "Hard", question: "Which Indian cricketer was named Player of the Tournament at the ICC Women's Cricket World Cup 2025?", options: ["Smriti Mandhana", "Deepti Sharma", "Shafali Verma", "Harmanpreet Kaur"], answer: 1, explanation: "Deepti Sharma was named Player of the Tournament at the 2025 ICC Women's Cricket World Cup." }
+
 ];
 
 function shuffled<T,>(items: T[]) {
@@ -62,7 +96,7 @@ export default function DailyQuiz() {
   const [exam, setExam] = useState(EXAMS[0]);
   const [topic, setTopic] = useState("All current-affairs topics");
   const [difficulty, setDifficulty] = useState("All levels");
-  const [count, setCount] = useState(5);
+  const [count, setCount] = useState(10);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -116,7 +150,7 @@ export default function DailyQuiz() {
         <header className="border-b-2 border-[#171717] pb-6">
           <p className="text-[10px] font-bold uppercase tracking-[.22em] text-[#a3292e]">WorldBrief · Learn with the news</p>
           <h1 className="mt-3 font-serif text-5xl tracking-[-.05em] sm:text-6xl">Daily Quiz</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-[#77736d]">Practice current affairs only. Choose an exam, topic, difficulty and question count.</p>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-[#77736d]">Exam-focused current affairs practice with broader coverage, deeper questions and explanations.</p>
         </header>
 
         {!started ? (
@@ -138,7 +172,7 @@ export default function DailyQuiz() {
                 </label>
                 <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">Difficulty
                   <select value={difficulty} onChange={e => { setDifficulty(e.target.value); setCount(5); }} className="h-12 border border-[#c9c4bb] bg-[#faf9f6] px-3 text-sm font-normal normal-case tracking-normal text-[#171717]">
-                    <option>All levels</option><option>Easy</option><option>Medium</option>
+                    <option>All levels</option><option>Easy</option><option>Medium</option><option>Hard</option>
                   </select>
                 </label>
                 <label className="grid gap-2 text-xs font-bold uppercase tracking-wide text-[#625f59]">Number of questions
@@ -152,7 +186,7 @@ export default function DailyQuiz() {
               </div>
             </section>
             <section className="mt-4 border border-[#d8d4cc] bg-[#eeece6] p-4 text-xs leading-5 text-[#625f59]">
-              <strong className="text-[#171717]">Current scope:</strong> This quiz contains current-affairs event questions only. Exam choices are limited to exams where current affairs / general awareness is part of preparation. JEE Main, NEET and GATE are intentionally excluded. The question bank is a starter set, not full syllabus coverage or an official PYQ collection.
+              <strong className="text-[#171717]">Current scope:</strong> This quiz contains current-affairs event questions only. Exam choices are limited to exams where current affairs / general awareness is part of preparation. JEE Main, NEET and GATE are intentionally excluded. Questions are practice material, not official PYQs or guaranteed predictions. Revise fresh monthly updates and official notifications too.
             </section>
           </>
         ) : (
@@ -195,7 +229,7 @@ export default function DailyQuiz() {
             )}
           </>
         )}
-        <footer className="mt-10 border-t border-[#d8d4cc] pt-5 text-xs leading-5 text-[#77736d]">Every question in this section is about a current-affairs event. Questions are shuffled for each round. Answers are checked one at a time, with an explanation before moving to the next question. New verified current-affairs questions will expand the bank over time.</footer>
+        <footer className="mt-10 border-t border-[#d8d4cc] pt-5 text-xs leading-5 text-[#77736d]">Every question in this section is about a current-affairs event. Questions are shuffled for each round. Answers are checked one at a time, with an explanation before moving to the next question. This practice bank is organised around recurring exam-relevant current-affairs areas. It is not an official PYQ set or a guarantee of future questions.</footer>
       </div>
     </main>
   );
