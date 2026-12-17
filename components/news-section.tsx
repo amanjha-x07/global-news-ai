@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/site-header";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { uiText } from "@/lib/ui-translations";
 
 type Article = {
   id: string;
@@ -39,7 +40,7 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
   return (
     <div className={`flex w-full flex-col justify-between bg-[linear-gradient(135deg,#252525,#6d6258)] p-4 text-white ${className}`}>
       <span className="text-[10px] font-bold uppercase tracking-[.2em] text-white/65">WorldBrief · {article.category || "Top Stories"}</span>
-      <span className="font-serif text-xl leading-tight">The story behind the headline.</span>
+      <span className="font-serif text-xl leading-tight">{t("The story behind the headline.")}</span>
     </div>
   );
 }
@@ -204,46 +205,47 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
   const sideStories = visibleArticles.slice(1, 6);
   const moreStories = visibleArticles.slice(6);
   const language = isPublicPreview ? publicLanguage : profile?.preferred_language || "en";
+  const t = (value: string) => uiText(language, value);
   const pageTitle = category ? ({
-    india: profile?.country_code ? (new Intl.DisplayNames([language || "en"], { type: "region" }).of(profile.country_code) || "My Country") : "My Country", world: "World", business: "Business & Economy", technology: "Technology & AI",
-    science: "Science & Research", sports: "Sports", education: "Education", entertainment: "Entertainment & Culture",
-  } as Record<string, string>)[categorySlug || ""] || category : mode === "trending" ? "Top Stories" : "The Daily Edition";
+    india: profile?.country_code ? (new Intl.DisplayNames([language || "en"], { type: "region" }).of(profile.country_code) || "My Country") : "My Country", world: t("World"), business: t("Business & Economy"), technology: t("Technology & AI"),
+    science: t("Science & Research"), sports: t("Sports"), education: t("Education"), entertainment: t("Entertainment"),
+  } as Record<string, string>)[categorySlug || ""] || category : mode === "trending" ? t("Top Stories") : t("The Daily Edition");
 
   return (
     <main className="min-h-screen bg-[#f7f5f0] text-[#171717]">
       <SiteHeader />
       <div className={`mx-auto max-w-7xl scroll-mt-28 px-5 py-7 sm:px-8 sm:py-10 `}>
         <header className="mb-7 border-b-2 border-[#171717] pb-5">
-          <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#a3292e]">WorldBrief · {mode === "trending" ? (isPublicPreview ? "Open news desk" : "TOP STORIES") : "Daily edition"}</p>
+          <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#a3292e]">WorldBrief · {mode === "trending" ? (isPublicPreview ? t("Open news desk") : t("TOP STORIES")) : t("Daily edition")}</p>
           <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h1 className="font-serif text-5xl tracking-[-.05em] sm:text-6xl">{pageTitle}</h1>
-              <p className="mt-2 text-sm text-[#77736d]">{isPublicPreview ? "Open edition · " : "The latest available reports · "}{new Intl.DisplayNames([language], { type: "language" }).of(language) || language} · Country edition · Updated from available publisher metadata</p>
+              <p className="mt-2 text-sm text-[#77736d]">{isPublicPreview ? `${t("Open edition")} · ` : `${t("The latest available reports")} · `}{new Intl.DisplayNames([language], { type: "language" }).of(language) || language} · {t("Country edition")} · {t("Updated from available publisher metadata")}</p>
             </div>
             {mode === "newspaper" && <label className="grid gap-2 text-xs font-semibold text-[#55534f]">Choose edition date<input aria-label="Choose newspaper date" type="date" value={selectedDate} max={today} onChange={event => setSelectedDate(event.target.value)} className="min-h-11 border border-[#c9c4bb] bg-white px-3 text-sm text-[#171717]" /></label>}
           </div>
-          {mode === "newspaper" && <p className="mt-3 max-w-3xl text-xs leading-5 text-[#77736d]">Select a previous date to search the available historical news and stored editions. The archive grows only when daily ingestion succeeds.</p>}
-          {mode === "trending" && <p className="mt-3 max-w-3xl text-xs leading-5 text-[#77736d]">A curated front-page layout of the latest available reports, with original publisher links. Popularity ranking will be shown only when reader engagement data is available.</p>}
+          {mode === "newspaper" && <p className="mt-3 max-w-3xl text-xs leading-5 text-[#77736d]">{t("Select a previous date to search the available historical news and stored editions. The archive grows only when daily ingestion succeeds.")}</p>}
+          {mode === "trending" && <p className="mt-3 max-w-3xl text-xs leading-5 text-[#77736d]">{t("A curated front-page layout of the latest available reports, with original publisher links. Popularity ranking will be shown only when reader engagement data is available.")}</p>}
         </header>
 
-        {isPublicPreview && <div className="mb-5 flex flex-wrap items-center gap-2" aria-label="Choose news language"><span className="mr-2 text-xs font-semibold text-[#625f59]">Edition language</span><button type="button" onClick={() => setPublicLanguage("en")} aria-pressed={publicLanguage === "en"} className={`min-h-10 border px-4 text-xs font-semibold ${publicLanguage === "en" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>English</button><button type="button" onClick={() => setPublicLanguage("hi")} aria-pressed={publicLanguage === "hi"} className={`min-h-10 border px-4 text-xs font-semibold ${publicLanguage === "hi" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>हिन्दी</button></div>}
-        {isPublicPreview && <div className="mb-6 flex flex-col gap-2 border border-[#d8d4cc] bg-[#eeece6] p-4 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm text-[#55534f]">You are exploring the public edition. Sign in when you want a personalised feed, saved stories or learning progress.</p><Link href="/login" className="shrink-0 text-sm font-bold text-[#a3292e] underline underline-offset-4">Create free account ↗</Link></div>}
+        {isPublicPreview && <div className="mb-5 flex flex-wrap items-center gap-2" aria-label="Choose news language"><span className="mr-2 text-xs font-semibold text-[#625f59]">{t("Edition language")}</span><button type="button" onClick={() => setPublicLanguage("en")} aria-pressed={publicLanguage === "en"} className={`min-h-10 border px-4 text-xs font-semibold ${publicLanguage === "en" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>{t("English")}</button><button type="button" onClick={() => setPublicLanguage("hi")} aria-pressed={publicLanguage === "hi"} className={`min-h-10 border px-4 text-xs font-semibold ${publicLanguage === "hi" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>{t("हिन्दी")}</button></div>}
+        {isPublicPreview && <div className="mb-6 flex flex-col gap-2 border border-[#d8d4cc] bg-[#eeece6] p-4 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm text-[#55534f]">{t("You are exploring the public edition. Sign in when you want a personalised feed, saved stories or learning progress.")}</p><Link href="/login" className="shrink-0 text-sm font-bold text-[#a3292e] underline underline-offset-4">{t("Create free account")} ↗</Link></div>}
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#77736d]">
-          <span>{lastUpdated ? `Last edition checked: ${formatDate(lastUpdated, language)}` : "Checking for the latest available reports…"}</span>
-          <span>News desk refreshes every 5 minutes</span>
+          <span>{lastUpdated ? `${t("Last edition checked")}: ${formatDate(lastUpdated, language)}` : t("Checking for the latest available reports…")}</span>
+          <span>{t("News desk refreshes every 5 minutes")}</span>
         </div>
         <nav aria-label="News sections" className="mb-7 flex flex-wrap gap-2 text-xs">
-          <Link href="/trending" className={`border px-4 py-2.5 ${mode === "trending" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>Top Stories</Link>
-          <Link href="/newspaper" className={`border px-4 py-2.5 ${mode === "newspaper" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>Newspaper & Archive</Link>
+          <Link href="/trending" className={`border px-4 py-2.5 ${mode === "trending" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>{t("Top Stories")}</Link>
+          <Link href="/newspaper" className={`border px-4 py-2.5 ${mode === "newspaper" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>{t("Newspaper & Archive")}</Link>
         </nav>
-        {openedStory && <div role="status" aria-live="polite" className="mb-6 flex flex-col gap-2 border-l-4 border-[#a3292e] bg-[#f7e9e8] px-4 py-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-[9px] font-bold uppercase tracking-[.16em] text-[#a3292e]">You selected this report</p><p className="mt-1 text-sm font-semibold text-[#171717]">{openedStory}</p><p className="mt-1 text-xs text-[#625f59]">The original publisher is opening in a new tab.</p></div><button type="button" onClick={() => setOpenedStory("")} className="self-start text-xs font-semibold text-[#a3292e] underline underline-offset-2">Dismiss</button></div>}
+        {openedStory && <div role="status" aria-live="polite" className="mb-6 flex flex-col gap-2 border-l-4 border-[#a3292e] bg-[#f7e9e8] px-4 py-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-[9px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{t("You selected this report")}</p><p className="mt-1 text-sm font-semibold text-[#171717]">{openedStory}</p><p className="mt-1 text-xs text-[#625f59]">{t("The original publisher is opening in a new tab.")}</p></div><button type="button" onClick={() => setOpenedStory("")} className="self-start text-xs font-semibold text-[#a3292e] underline underline-offset-2">{t("Dismiss")}</button></div>}
 
 
 
-        {error && lead && <p role="status" className="mb-5 border border-[#dedbd4] bg-[#eeece6] px-4 py-3 text-xs text-[#625f59]">{error}</p>}
-        {loading ? <p className="py-16 text-center text-sm text-[#77736d]">Loading the news desk…</p> :
-          error && !lead ? <div role="alert" className="border border-[#d8b8b8] bg-[#f7e9e8] p-5 text-sm text-[#842126]">{error}</div> :
-          !lead ? <div className="border-y border-[#d8d4cc] py-16 text-center"><p className="font-serif text-3xl">{category ? `No ${pageTitle} stories found yet.` : "No edition available yet."}</p><p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[#77736d]">{category ? "The current news feed has no headlines classified in this section yet. Try Top Stories for all available reports." : `No reports are available in this language${mode === "newspaper" ? ` for ${editionDate}` : ""}. Try another date or language.`}</p><Link href="/language-region" className="mt-6 inline-flex border-b border-[#a3292e] pb-1 text-sm font-semibold text-[#a3292e]">Review language & region ↗</Link></div> :
+        {error && lead && <p role="status" className="mb-5 border border-[#dedbd4] bg-[#eeece6] px-4 py-3 text-xs text-[#625f59]">{t(error)}</p>}
+        {loading ? <p className="py-16 text-center text-sm text-[#77736d]">{t("Loading the news desk…")}</p> :
+          error && !lead ? <div role="alert" className="border border-[#d8b8b8] bg-[#f7e9e8] p-5 text-sm text-[#842126]">{t(error)}</div> :
+          !lead ? <div className="border-y border-[#d8d4cc] py-16 text-center"><p className="font-serif text-3xl">{category ? `No ${pageTitle} stories found yet.` : "No edition available yet."}</p><p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[#77736d]">{category ? "The current news feed has no headlines classified in this section yet. Try Top Stories for all available reports." : `No reports are available in this language${mode === "newspaper" ? ` for ${editionDate}` : ""}. Try another date or language.`}</p><Link href="/language-region" className="mt-6 inline-flex border-b border-[#a3292e] pb-1 text-sm font-semibold text-[#a3292e]">{t("Review language & region")} ↗</Link></div> :
           mode === "trending" ? (
             <div className="space-y-10">
               <section className="space-y-7 border-b border-[#d8d4cc] pb-8">
@@ -252,11 +254,11 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
                     <NewsImage article={lead} className="aspect-[16/9] max-h-[560px]" />
                     <p className="mt-4 text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{lead.category || "Top Story"} · {publisherName(lead)}</p>
                     <h2 className="mt-2 w-full break-words font-serif text-3xl leading-tight tracking-[-.025em] group-hover:text-[#8f252a] sm:text-4xl [overflow-wrap:anywhere]">{lead.title}</h2>
-                    <p className="mt-3 text-xs text-[#77736d]">{formatDate(lead.published_at, language)} · <span className="font-semibold text-[#a3292e] underline underline-offset-2">Read original report ↗</span></p>
+                    <p className="mt-3 text-xs text-[#77736d]">{formatDate(lead.published_at, language)} · <span className="font-semibold text-[#a3292e] underline underline-offset-2">{t("Read original report")} ↗</span></p>
                   </a>
                 </article>
                 {sideStories.length > 0 && <aside className="w-full border-t-4 border-[#a3292e] bg-[#eeece6] px-4 py-4 sm:px-5">
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="font-serif text-2xl">Latest updates</h2><span className="text-[9px] font-bold uppercase tracking-[.15em] text-[#a3292e]">Live desk</span></div>
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="font-serif text-2xl">{t("Latest updates")}</h2><span className="text-[9px] font-bold uppercase tracking-[.15em] text-[#a3292e]">{t("Live desk")}</span></div>
                   <div className="grid gap-x-6 sm:grid-cols-2">
                     {sideStories.map((article, index) => <a key={article.id} href={article.canonical_url} target="_blank" rel="noopener noreferrer" onClick={() => setOpenedStory(`${publisherName(article)} — ${article.title}`)} className="grid min-w-0 grid-cols-[28px_minmax(0,1fr)] gap-3 border-b border-[#d5d1c9] py-3 last:border-0"><span className="font-serif text-sm text-[#a3292e]">{String(index + 1).padStart(2, "0")}</span><span className="min-w-0"><span className="block text-[9px] font-bold uppercase tracking-[.13em] text-[#77736d]">{article.category} · {publisherName(article)}</span><span className="mt-1 block break-words font-serif text-lg leading-snug hover:text-[#a3292e] [overflow-wrap:anywhere]">{article.title}</span><span className="mt-1 block text-[10px] text-[#8a857d]">{formatDate(article.published_at, language)}</span></span></a>)}
                   </div>
@@ -264,7 +266,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
               </section>
 
               <section>
-                <div className="mb-5 flex items-end justify-between border-b-2 border-[#171717] pb-2"><h2 className="font-serif text-3xl">More stories</h2><span className="text-[10px] uppercase tracking-[.14em] text-[#77736d]">{visibleArticles.length} reports</span></div>
+                <div className="mb-5 flex items-end justify-between border-b-2 border-[#171717] pb-2"><h2 className="font-serif text-3xl">{t("More stories")}</h2><span className="text-[10px] uppercase tracking-[.14em] text-[#77736d]">{visibleArticles.length} reports</span></div>
                 <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
                   {moreStories.map(article => <article key={article.id} className="min-w-0">
                     <a href={article.canonical_url} target="_blank" rel="noreferrer" onClick={() => setOpenedStory(`${publisherName(article)} — ${article.title}`)} className="group block">
@@ -299,8 +301,8 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
       {showFutureFeatures && <section id="experiences" className="border-t border-[#d8d4cc] bg-[#eeece6]">
         <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-14">
           <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a3292e]">Beyond the news desk</p>
-          <h2 className="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">More ways to understand the world.</h2>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-[#77736d]">These are planned WorldBrief experiences. They will appear here as each one becomes ready; they are not presented as live features yet.</p>
+          <h2 className="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">{t("More ways to understand the world.")}</h2>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-[#77736d]">{t("These are planned WorldBrief experiences. They will appear here as each one becomes ready; they are not presented as live features yet.")}</p>
           <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {[
               ["BriefCast","Daily audio briefings · one presenter or a two-host format"],
@@ -309,7 +311,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
               ["StoryLens","Background, evidence, timelines and multiple perspectives"],
               ["News Quiz","Current-affairs questions with explanations and sources"],
               ["Your WorldBrief","Personalised country, language and topic-based editions"],
-            ].map(([name,description]) => <article key={name} className="border border-[#d8d4cc] bg-[#f7f5f0] p-5"><h3 className="font-serif text-2xl">{name}</h3><p className="mt-2 text-sm leading-6 text-[#77736d]">{description}</p><span className="mt-4 inline-block text-[9px] font-bold uppercase tracking-[.15em] text-[#a3292e]">Planned experience</span></article>)}
+            ].map(([name,description]) => <article key={name} className="border border-[#d8d4cc] bg-[#f7f5f0] p-5"><h3 className="font-serif text-2xl">{name}</h3><p className="mt-2 text-sm leading-6 text-[#77736d]">{description}</p><span className="mt-4 inline-block text-[9px] font-bold uppercase tracking-[.15em] text-[#a3292e]">{t("Planned experience")}</span></article>)}
           </div>
         </div>
       </section>}
