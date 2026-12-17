@@ -274,6 +274,13 @@ export default function DailyQuiz() {
     (topic === "All current-affairs topics" || q.topic === topic) &&
     (difficulty === "All levels" || q.difficulty === difficulty)
   ), [countryFilteredBank, topic, difficulty]);
+
+  useEffect(() => {
+    if (topic !== "All current-affairs topics" && !topicOptions.includes(topic)) {
+      setTopic("All current-affairs topics");
+      setCount(100);
+    }
+  }, [topic, topicOptions]);
   const rule = EXAM_RULES[exam] || EXAM_RULES["General Current Affairs"];
   const examStandard = EXAM_STANDARDS[exam] || EXAM_STANDARDS["General Current Affairs"];
   const maxQuestions = topic === "All current-affairs topics" ? 100 : 25;
