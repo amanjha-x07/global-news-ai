@@ -54,6 +54,8 @@ export default function ProfilePage() {
     setName(data.display_name || "");
     setMessage("Your personal information has been saved.");
     window.dispatchEvent(new CustomEvent("worldbrief-profile-updated", { detail: { displayName: data.display_name } }));
+    setMessage("Saved successfully. Returning to WorldBrief…");
+    window.setTimeout(() => router.replace("/"), 650);
   }
 
   if (loading) return <main className="flex min-h-screen items-center justify-center bg-[#f7f5f0] text-[#171717]">Loading your profile…</main>;
