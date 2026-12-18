@@ -35,43 +35,36 @@ function formatDate(value: string | null, language: string) {
 }
 
 function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
-  const publisherIcon = (() => {
-    try {
-      const host = new URL(article.canonical_url).hostname;
-      return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=256`;
-    } catch { return ""; }
-  })();
-  const [imageSrc, setImageSrc] = useState(article.image_url || publisherIcon);
-  const [fallbackStage, setFallbackStage] = useState(article.image_url ? 0 : 2);
+  const [imageSrc, setImageSrc] = useState(article.image_url || "");
+  const [proxyTried, setProxyTried] = useState(false);
   useEffect(() => {
-    setImageSrc(article.image_url || publisherIcon);
-    setFallbackStage(article.image_url ? 0 : 2);
-  }, [article.image_url, article.canonical_url, publisherIcon]);
+    setImageSrc(article.image_url || "");
+    setProxyTried(false);
+  }, [article.image_url, article.canonical_url]);
   const handleImageError = () => {
-    if (fallbackStage === 0 && article.image_url) {
+    if (!proxyTried && article.image_url) {
       setImageSrc(`https://images.weserv.nl/?url=${encodeURIComponent(article.image_url)}&w=1200&h=675&fit=cover`);
-      setFallbackStage(1);
-      return;
-    }
-    if (fallbackStage <= 1 && publisherIcon) {
-      setImageSrc(publisherIcon);
-      setFallbackStage(2);
+      setProxyTried(true);
       return;
     }
     setImageSrc("");
-    setFallbackStage(3);
   };
   return (
-    <div className={`relative flex w-full items-end overflow-hidden bg-[linear-gradient(135deg,#252525,#6d6258)] ${className}`}>
-      {imageSrc ? <img src={imageSrc} alt={article.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={handleImageError} className={`absolute inset-0 h-full w-full ${fallbackStage === 2 ? "object-contain p-12 opacity-80" : "object-cover"}`} /> : <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_15%,rgba(163,41,46,.45),transparent_38%),linear-gradient(135deg,#252525,#6d6258)]" />}
-      <div className="relative z-10 w-full bg-gradient-to-t from-black/85 via-black/35 to-transparent p-4 pt-12 text-white">
-        <span className="text-[10px] font-bold uppercase tracking-[.2em] text-white/75">WorldBrief visual desk · {article.category || "Top Stories"}</span>
-        {!imageSrc ? <span className="mt-2 block text-xs text-white/75">Visual unavailable from publisher</span> : null}
+    <div className={`relative flex w-full items-end overflow-hidden bg-[#292724] ${className}`}>
+      {imageSrc ? (
+        <img src={imageSrc} alt={article.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={handleImageError} className="absolute inset-0 h-full w-full object-cover" />
+      ) : (
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_75%_20%,rgba(163,41,46,.55),transparent_42%),linear-gradient(135deg,#292724,#51483f)]">
+          <div className="absolute left-5 top-5 h-8 w-1 bg-[#c54b4f]" />
+          <span className="absolute left-8 top-5 text-[10px] font-bold uppercase tracking-[.22em] text-white/70">WorldBrief · {article.category || "News"}</span>
+        </div>
+      )}
+      <div className="relative z-10 w-full bg-gradient-to-t from-black/85 via-black/25 to-transparent p-4 pt-12 text-white">
+        <span className="text-[10px] font-bold uppercase tracking-[.2em] text-white/75">{article.category || "Top Stories"}</span>
       </div>
     </div>
   );
 }
-
 const NEWSPAPER_PUBLISHERS = [
   { id: "the-hindu", name: "The Hindu", language: "English" },
   { id: "times-of-india", name: "Times of India", language: "English" },
