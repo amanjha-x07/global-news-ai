@@ -5,6 +5,7 @@ import NewspaperEdition from "@/components/newspaper-edition";
 import SiteHeader from "@/components/site-header";
 import NewsSection from "@/components/news-section";
 import LiveUpdatesDesk from "@/components/live-updates-desk";
+import IntelligenceEnginePanel from "@/components/intelligence-engine-panel";
 import { SITE_SECTIONS, type SiteSection } from "@/lib/site-sections";
 
 function FeatureCard({ title, description }: { title: string; description: string }) {
@@ -35,6 +36,7 @@ export default function FeaturePage({ section }: { section: SiteSection }) {
           <span className="border border-[#c9c4bb] bg-[#eeece6] px-3 py-2 text-[10px] font-bold uppercase tracking-[.12em] text-[#625f59]">{section.status === "foundation" ? "Foundation available" : "Planned module"}</span>
         </div>
       </header>
+      <IntelligenceEnginePanel section={section.slug} />
       {section.slug === "india" ? <IndiaRegionSelector /> : null}
       <section className="py-8">
         <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a3292e]">What belongs here</p><h2 className="mt-2 font-serif text-3xl">Your {section.title} desk</h2></div><p className="max-w-md text-xs leading-5 text-[#77736d]">This is the product structure. Live stories and connected tools will appear only after their data and services are integrated.</p></div>
