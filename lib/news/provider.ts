@@ -223,7 +223,7 @@ function getTag(block:string,tag:string):string {
   return match ? decodeXml(match[1]) : "";
 }
 function htmlAttribute(tag:string,name:string):string {
-  const match=tag.match(new RegExp("\\\\b"+name+"\\\\s*=\\\\s*(['\\\"])(.*?)\\\\1","i"));
+  const match=tag.match(new RegExp("\\b"+name+"\\s*=\\s*(['\"])(.*?)\\1","i"));
   return decodeXml(match?.[2] ?? "");
 }
 async function getPublisherOgImage(articleUrl:string):Promise<string|null> {
@@ -234,7 +234,7 @@ async function getPublisherOgImage(articleUrl:string):Promise<string|null> {
     });
     if(!response.ok) return null;
     const html=(await response.text()).slice(0,500000);
-    const tags=html.match(/<meta\\b[^>]*>/gi)||[];
+    const tags=html.match(/<meta\b[^>]*>/gi)||[];
     const candidates:string[]=[];
     for(const key of ["og:image","og:image:secure_url","twitter:image","twitter:image:src"]) {
       for(const tag of tags) {
@@ -242,16 +242,16 @@ async function getPublisherOgImage(articleUrl:string):Promise<string|null> {
         if(property===key) candidates.push(htmlAttribute(tag,"content"));
       }
     }
-    const imageLink=(html.match(/<link\\b[^>]*>/gi)||[]).find(tag=>htmlAttribute(tag,"rel").toLowerCase().split(/\\s+/).includes("image_src"));
+    const imageLink=(html.match(/<link\b[^>]*>/gi)||[]).find(tag=>htmlAttribute(tag,"rel").toLowerCase().split(/\s+/).includes("image_src"));
     if(imageLink) candidates.push(htmlAttribute(imageLink,"href"));
-    const structured=html.match(/"(?:image|thumbnailUrl)"\\s*:\\s*(?:"([^"]+)"|\\[\\s*"([^"]+)")/i);
+    const structured=html.match(/"(?:image|thumbnailUrl)"\s*:\s*(?:"([^"]+)"|\[\s*"([^"]+)")/i);
     if(structured) candidates.push(structured[1]||structured[2]);
     for(const raw of candidates) {
       if(!raw) continue;
       try {
         const image=new URL(raw.replace(/&amp;/g,"&"),response.url||articleUrl);
         if(image.protocol!=="https:"&&image.protocol!=="http:") continue;
-        if(/(?:^|[\\/_-])(logo|favicon|avatar|sprite|placeholder|icon)(?:[\\/_-]|\\.)/i.test(image.pathname)) continue;
+        if(/(?:^|[\/_-])(logo|favicon|avatar|sprite|placeholder|icon)(?:[\/_-]|\.)/i.test(image.pathname)) continue;
         return image.toString();
       } catch { /* Try the next publisher image candidate. */ }
     }
