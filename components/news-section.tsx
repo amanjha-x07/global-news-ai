@@ -275,7 +275,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
                     <NewsImage article={lead} className="aspect-[16/9] max-h-[560px]" />
                     <p className="mt-4 text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{lead.category || "Top Story"} · {publisherName(lead)}</p>
                     <h2 className="mt-2 w-full break-words font-serif text-3xl leading-tight tracking-[-.025em] group-hover:text-[#8f252a] sm:text-4xl [overflow-wrap:anywhere]">{lead.title}</h2>
-                    <p className="mt-3 text-xs text-[#77736d]">{formatDate(lead.published_at, language)} · <span className="font-semibold text-[#a3292e] underline underline-offset-2">{t("Read original report")} ↗</span></p>
+                    <p className="mt-3 text-xs text-[#77736d]">{formatDate(lead.published_at, language)} · <span className="font-semibold text-[#a3292e] underline underline-offset-2">{t("Read original report")} ↗</span></p>\n                    {lead.aiSummary && <div className="mt-4 rounded-lg border-l-[3px] border-[#a3292e] bg-[#eeece6] px-4 py-3"><p className="text-[9px] font-bold uppercase tracking-[.16em] text-[#a3292e]">WorldBrief AI brief · Source-linked</p><p className="mt-1 text-sm leading-6 text-[#4e4a44]">{lead.aiSummary}</p></div>}
                   </a>
                 </article>
                 {sideStories.length > 0 && <aside className="w-full border-t-4 border-[#a3292e] bg-[#eeece6] px-4 py-4 sm:px-5">
@@ -354,7 +354,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
                 <div className="grid gap-x-6 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
                   {rows.map((article,index)=><article key={article.id} className={`min-w-0 ${index===0 ? "sm:col-span-2 lg:col-span-1" : ""}`}>
                     <a href={article.canonical_url} target="_blank" rel="noopener noreferrer" onClick={() => setOpenedStory(`${publisherName(article)} — ${article.title}`)} className="group block">
-                      {article.image_url && <div className="mb-3 overflow-hidden rounded-lg bg-[#eeece6]"><NewsImage article={article} className="aspect-[16/9] transition duration-500 group-hover:scale-[1.03]" /></div>}
+                      <div className="mb-3 overflow-hidden rounded-lg bg-[#eeece6]"><NewsImage article={article} className="aspect-[16/9] transition duration-500 group-hover:scale-[1.03]" /></div>
                       <p className="text-[9px] font-bold uppercase tracking-[.13em] text-[#a3292e]">{publisherName(article)} · {formatDate(article.published_at,language)}</p>
                       <h3 className="mt-2 break-words font-serif text-xl font-semibold leading-snug text-[#24221f] group-hover:text-[#a3292e] sm:text-2xl [overflow-wrap:anywhere]">{article.title}</h3>
                       <span className="mt-3 inline-block text-[10px] font-bold text-[#a3292e]">{t("Read at source")} ↗</span>
