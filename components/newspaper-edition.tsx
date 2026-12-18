@@ -21,7 +21,7 @@ export default function NewspaperEdition() {
   const [publisherId, setPublisherId] = useState<(typeof publishers)[number]["id"] | "all">("all");
   const [language, setLanguage] = useState<"en" | "hi">("en");
   const [articles, setArticles] = useState<Article[]>([]);
-  const [publisherName, setPublisherName] = useState("The Hindu");
+  const [publisherName, setPublisherName] = useState("All 7 newspapers");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [updated, setUpdated] = useState("");
@@ -40,6 +40,8 @@ export default function NewspaperEdition() {
   }, [publisherId]);
 
   async function loadEdition() {
+    const currentSelection = publishers.find(item => item.id === publisherId);
+    setPublisherName(publisherId === "all" ? "All 7 newspapers" : currentSelection?.name || "Selected publication");
     setLoading(true);
     setError("");
     setArticles([]);
@@ -54,7 +56,7 @@ export default function NewspaperEdition() {
 
       const loaded = payload.articles || [];
       setArticles(loaded);
-      setPublisherName(payload.publisher || (selected?.name ?? "Selected publication"));
+      setPublisherName(publisherId === "all" ? "All 7 newspapers" : payload.publisher || (selected?.name ?? "Selected publication"));
       setUpdated(payload.fetchedAt || new Date().toISOString());
 
       if (!loaded.length) {
