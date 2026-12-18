@@ -30,7 +30,7 @@ export default function LiveUpdatesDesk() {
   const [country,setCountry] = useState("IN");
   const [language,setLanguage] = useState("en");
   const [articles,setArticles] = useState<Article[]>([]);
-  const [loading,setLoading] = useState(true);
+  const [loading,setLoading] = useState(false);
   const [error,setError] = useState("");
   const [lastUpdated,setLastUpdated] = useState("");
   const [isSignedIn,setIsSignedIn] = useState(false);
@@ -80,7 +80,7 @@ export default function LiveUpdatesDesk() {
     } finally { setLoading(false); }
   },[country,language]);
 
-  useEffect(() => { void loadNews(); const timer = window.setInterval(() => void loadNews(),5*60*1000); return () => window.clearInterval(timer); },[loadNews]);
+
 
   const categories = useMemo(() => ["all",...Array.from(new Set(articles.map(a=>a.category || "Top Stories")))], [articles]);
   const visible = category === "all" ? articles : articles.filter(a=>(a.category || "Top Stories")===category);
@@ -115,7 +115,7 @@ export default function LiveUpdatesDesk() {
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#d8d4cc] pb-3">
           <div><p className="text-[9px] font-bold uppercase tracking-[.2em] text-[#a3292e]">Country desk</p><h2 className="mt-1 font-serif text-3xl sm:text-4xl">{selectedCountry} · Latest reports</h2></div>
-          <span className="text-xs text-[#77736d]">{visible.length} stories · Auto-refresh every 5 minutes</span>
+          <span className="text-xs text-[#77736d]">{visible.length} stories · Refresh manually when ready</span>
         </div>
         <div className="mt-4 flex gap-2 overflow-x-auto pb-2">
           {categories.map(item=><button key={item} onClick={()=>setCategory(item)} className={`shrink-0 rounded-full border px-4 py-2 text-xs font-semibold ${category===item?"border-[#a3292e] bg-[#a3292e] text-white":"border-[#d8d4cc] bg-white text-[#625f59]"}`}>{item==="all"?"All updates":item}</button>)}
