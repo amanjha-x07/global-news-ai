@@ -229,7 +229,7 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
   const locale=language==="hi"?"hi":"en";
   const normalizedCategory=(category||"").trim().toLowerCase();
   const categoryTerms=CATEGORY_TERMS[normalizedCategory];
-  const scopedQuery=categoryTerms ? `${countryName} ${categoryTerms.replace(/^\\(|\\)$/g,"")}` : countryName;
+  const scopedQuery=categoryTerms ? `${countryName} ${categoryTerms.replace(/[()]/g,"")}` : countryName;
   const params=new URLSearchParams({q:scopedQuery+" when:1d",hl:locale,gl:code,ceid:code+":"+locale});
   const response=await fetch("https://news.google.com/rss/search?"+params.toString(),{
     headers:{Accept:"application/rss+xml, application/xml, text/xml","User-Agent":"WorldBrief/1.0"},
