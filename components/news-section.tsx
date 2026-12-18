@@ -152,7 +152,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
         const categoryQuery = category ? `&category=${encodeURIComponent(category.toLowerCase())}` : "";
         const endpoint = session?.access_token
           ? `/api/news?${[archiveQuery, categoryQuery].filter(Boolean).map(value => value.slice(1)).join("&")}`
-          : `/api/public/news?language=${preferredLanguage}${archiveQuery}${categoryQuery}`;
+          : `/api/public/news?country=IN&language=${preferredLanguage}${archiveQuery}${categoryQuery}`;
         const response = await fetch(endpoint, {
           ...(session?.access_token ? { headers: { Authorization: `Bearer ${session.access_token}` } } : {}),
           cache: "no-store",
