@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import IntelligenceEnginePanel from "@/components/intelligence-engine-panel";
 
 type Question = {
   id: number;
