@@ -229,16 +229,23 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
   const locale=language==="hi"?"hi":"en";
   const normalizedCategory=(category||"").trim().toLowerCase();
   const categoryTerms=CATEGORY_TERMS[normalizedCategory];
-  const scopedQuery=categoryTerms ? `${countryName} ${categoryTerms.replace(/[()]/g,"")}` : countryName;
-  const params=new URLSearchParams({q:scopedQuery+" when:1d",hl:locale,gl:code,ceid:code+":"+locale});
-  const response=await fetch("https://news.google.com/rss/search?"+params.toString(),{
-    headers:{Accept:"application/rss+xml, application/xml, text/xml","User-Agent":"WorldBrief/1.0"},
-    cache:"no-store",signal:AbortSignal.timeout(10000)
-  });
-  if(!response.ok) throw new Error("GOOGLE_NEWS_RSS_UNAVAILABLE");
-  const xml=await response.text();
-  const blocks=xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi)||[];
-  return blocks.slice(0,35).flatMap((block): WorldBriefArticle[] => {
+  const categoryQuery=categoryTerms ? `${countryName} ${categoryTerms.replace(/[()]/g,"")}` : countryName;
+  const queries=[categoryQuery, ...(categoryTerms ? [countryName] : [])];
+  const blocks:string[]=[];
+  for (const query of queries) {
+    const params=new URLSearchParams({q:query+" when:1d",hl:locale,gl:code,ceid:code+":"+locale});
+    const response=await fetch("https://news.google.com/rss/search?"+params.toString(),{
+      headers:{Accept:"application/rss+xml, application/xml, text/xml","User-Agent":"WorldBrief/1.0"},
+      cache:"no-store",signal:AbortSignal.timeout(10000)
+    });
+    if(!response.ok) continue;
+    const xml=await response.text();
+    const found=xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi)||[];
+    blocks.push(...found);
+    if(found.length>=12) break;
+  }
+  const uniqueBlocks=Array.from(new Set(blocks));
+  return uniqueBlocks.slice(0,50).flatMap((block): WorldBriefArticle[] => {
     const rawTitle=getTag(block,"title");
     const title=rawTitle.replace(/\s+-\s+[^-]+$/,"").trim();
     const publisher=rawTitle.match(/\s+-\s+([^-]+)$/)?.[1]?.trim()||"Google News publisher index";
