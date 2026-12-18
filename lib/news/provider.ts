@@ -203,6 +203,54 @@ const getCachedGlobalHeadlines = unstable_cache(
   { revalidate: 900 },
 );
 
+
+const COUNTRY_NAMES: Record<string,string> = {
+  AF:"Afghanistan",IN:"India",US:"United States",GB:"United Kingdom",CA:"Canada",AU:"Australia",
+  PK:"Pakistan",BD:"Bangladesh",NP:"Nepal",LK:"Sri Lanka",AE:"United Arab Emirates",SA:"Saudi Arabia",
+  QA:"Qatar",SG:"Singapore",MY:"Malaysia",ID:"Indonesia",JP:"Japan",KR:"South Korea",CN:"China",HK:"Hong Kong",
+  DE:"Germany",FR:"France",IT:"Italy",ES:"Spain",NL:"Netherlands",RU:"Russia",UA:"Ukraine",BR:"Brazil",
+  MX:"Mexico",ZA:"South Africa",NG:"Nigeria",KE:"Kenya",EG:"Egypt",TR:"Türkiye",IL:"Israel",
+  NZ:"New Zealand",IE:"Ireland",SE:"Sweden",NO:"Norway",CH:"Switzerland"
+};
+function decodeXml(value:string):string {
+  return value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,"$1").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").trim();
+}
+function getTag(block:string,tag:string):string {
+  const match=block.match(new RegExp("<"+tag+"(?:\\s[^>]*)?>([\\s\\S]*?)</"+tag+">","i"));
+  return match ? decodeXml(match[1]) : "";
+}
+/** Google News RSS fallback: discovers current publisher reports for the selected country. */
+export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLanguage):Promise<WorldBriefArticle[]> {
+  const code=countryCode.toUpperCase();
+  const countryName=COUNTRY_NAMES[code];
+  if(!countryName) return [];
+  const locale=language==="hi"?"hi":"en";
+  const params=new URLSearchParams({q:countryName+" when:7d",hl:locale,gl:code,ceid:code+":"+locale});
+  const response=await fetch("https://news.google.com/rss/search?"+params.toString(),{
+    headers:{Accept:"application/rss+xml, application/xml, text/xml","User-Agent":"WorldBrief/1.0"},
+    cache:"no-store",signal:AbortSignal.timeout(10000)
+  });
+  if(!response.ok) throw new Error("GOOGLE_NEWS_RSS_UNAVAILABLE");
+  const xml=await response.text();
+  const blocks=xml.match(/<item(?:\\s[^>]*)?>[\\s\\S]*?<\\/item>/gi)||[];
+  return blocks.slice(0,35).map((block,index)=>{
+    const rawTitle=getTag(block,"title");
+    const title=rawTitle.replace(/\\s+-\\s+[^-]+$/,"").trim();
+    const publisher=rawTitle.match(/\\s+-\\s+([^-]+)$/)?.[1]?.trim()||"Google News publisher index";
+    const link=safeHttpUrl(getTag(block,"link"));
+    const date=getTag(block,"pubDate");
+    const publishedAt=date&&!Number.isNaN(Date.parse(date))?new Date(date).toISOString():null;
+    const imageMatch=block.match(/<(?:media:content|enclosure)[^>]*url=["']([^"']+)["']/i);
+    const imageUrl=safeHttpUrl(imageMatch?.[1]);
+    if(!title||!link) return null;
+    return {
+      id:link,title,url:link,imageUrl,publishedAt,languageCode:language,
+      publisherName:publisher,publisherUrl:null,publisherCountryCode:code,
+      category:classifyArticleCategory(title,link)
+    } satisfies WorldBriefArticle;
+  }).filter((item):item is WorldBriefArticle=>item!==null);
+}
+
 export async function getGlobalHeadlines(language: NewsLanguage, countryCode?: string, category?: string): Promise<WorldBriefArticle[]> {
   const normalizedCountryCode = (countryCode || "").trim().toUpperCase();
   const sourceCountry = /^[A-Z]{2}$/.test(normalizedCountryCode) ? normalizedCountryCode : undefined;
