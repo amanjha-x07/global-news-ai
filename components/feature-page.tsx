@@ -12,12 +12,13 @@ function FeatureCard({ title, description }: { title: string; description: strin
 }
 
 const NEWS_DESKS: Record<string, string> = {
-  india: "India", world: "World", business: "Business", technology: "Technology",
+  india: "India", world: "World", "city-news": "Local", business: "Business", technology: "Technology",
   science: "Science", sports: "Sports", education: "Education", entertainment: "Entertainment",
 };
 
 export default function FeaturePage({ section }: { section: SiteSection }) {
   if (section.slug === "live") return <LiveUpdatesDesk />;
+  if (section.slug === "search") return <NewsSection mode="trending" searchEnabled />;
   if (NEWS_DESKS[section.slug]) return <NewsSection mode="trending" category={NEWS_DESKS[section.slug]} />;
   if (section.slug === "daily-quiz") return <><SiteHeader /><DailyQuiz /></>;
   if (section.slug === "newspaper-edition") return <NewspaperEdition />;
