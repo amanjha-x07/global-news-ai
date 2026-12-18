@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
   const language = typeof profile.preferred_language === "string" ? profile.preferred_language : "en";
   const requestedCategory = (request.nextUrl.searchParams.get("category") || "").trim().toLowerCase();
   const allowedCategories = new Set(["india", "world", "business", "technology", "science", "sports", "education", "entertainment", "health"]);
-  const category = allowedCategories.has(requestedCategory) ? requestedCategory : undefined;
+  const category = requestedCategory === "india" ? "country" : allowedCategories.has(requestedCategory) ? requestedCategory : undefined;
   const countryCode = typeof profile.country_code === "string" ? profile.country_code.toUpperCase() : "";
   if (!/^[A-Z]{2}$/.test(countryCode)) return NextResponse.json({ error: "Choose a valid country in Language & Region." }, { status: 422 });
   if (!/^[a-z]{2,3}(-[A-Z]{2})?$/.test(language)) return NextResponse.json({ error: "Choose a supported reading language in Language & Region." }, { status: 422 });

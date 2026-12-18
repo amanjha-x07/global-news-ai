@@ -17,6 +17,7 @@ type GdeltResponse = { articles?: GdeltArticle[] };
 const GDELT_DOC_API = "https://api.gdeltproject.org/api/v2/doc/doc";
 const SEARCH_TERMS = "(India OR world OR economy OR business OR politics OR technology OR science OR sports OR climate OR education OR health OR startup)";
 const CATEGORY_TERMS: Record<string, string> = {
+  country: "(national OR local OR government OR parliament OR policy OR public services OR regional OR state)",
   india: "(India OR Indian OR New Delhi OR Mumbai OR Bengaluru OR Chennai OR Kolkata)",
   world: "(international OR global OR world OR diplomacy OR foreign affairs OR United Nations)",
   business: "(business OR economy OR markets OR companies OR trade OR inflation OR finance OR startups)",
