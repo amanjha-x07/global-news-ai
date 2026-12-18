@@ -71,6 +71,7 @@ const CATEGORY_TERMS: Record<string, string> = {
   education: "(education OR university OR college OR school OR scholarship OR admissions OR students)",
   entertainment: "(entertainment OR film OR cinema OR music OR television OR books OR culture)",
   health: "(health OR medicine OR public health OR hospital OR medical research)",
+  local: "(city OR local news OR municipal OR district OR state government OR public transport OR civic OR neighbourhood OR mayor OR local council)",
 };
 
 function safeHttpUrl(value: unknown): string | null {
@@ -110,6 +111,7 @@ function normalizeNewsLanguage(value: string | undefined): NewsLanguage | null {
 function classifyArticleCategory(title: string, url: string): string {
   const text = `${title} ${url}`.toLowerCase();
   const rules: Array<[string, RegExp]> = [
+    ["Local", /municipal|city council|local government|district|mayor|public transport|civic|neighbourhood|neighborhood|local news|state government/],
     ["Business", /market|stock|sensex|nifty|shares|earnings|company|business|economy|trade|inflation|bank|rupee|budget/],
     ["Technology", /technology|tech|artificial intelligence|\bai\b|software|cyber|semiconductor|smartphone|internet|digital/],
     ["Sports", /cricket|football|tennis|hockey|olympic|sports|match|tournament|player|team/],
