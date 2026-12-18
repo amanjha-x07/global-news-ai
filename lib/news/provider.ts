@@ -221,6 +221,26 @@ function getTag(block:string,tag:string):string {
   const match=block.match(new RegExp("<"+tag+"(?:\\s[^>]*)?>([\\s\\S]*?)</"+tag+">","i"));
   return match ? decodeXml(match[1]) : "";
 }
+async function getPublisherOgImage(articleUrl:string):Promise<string|null> {
+  try {
+    const response=await fetch(articleUrl,{
+      headers:{Accept:"text/html,application/xhtml+xml","User-Agent":"Mozilla/5.0 (compatible; WorldBrief/1.0)"},
+      redirect:"follow",cache:"no-store",signal:AbortSignal.timeout(4500)
+    });
+    if(!response.ok) return null;
+    const html=(await response.text()).slice(0,350000);
+    const tags=html.match(/<meta\b[^>]*>/gi)||[];
+    for(const tag of tags) {
+      const property=tag.match(/\b(?:property|name)=["']([^"']+)["']/i)?.[1]?.toLowerCase();
+      if(property!=="og:image" && property!=="twitter:image" && property!=="twitter:image:src") continue;
+      const content=tag.match(/\bcontent=["']([^"']+)["']/i)?.[1];
+      const image=safeHttpUrl(content ? decodeXml(content.replace(/&amp;/g,"&")) : "");
+      if(image) return image;
+    }
+    return null;
+  } catch { return null; }
+}
+
 /** Google News RSS fallback: discovers current publisher reports for the selected country. */
 export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLanguage,category?:string):Promise<WorldBriefArticle[]> {
   const code=countryCode.toUpperCase();
@@ -245,7 +265,7 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
     if(found.length>=12) break;
   }
   const uniqueBlocks=Array.from(new Set(blocks));
-  return uniqueBlocks.slice(0,100).flatMap((block): WorldBriefArticle[] => {
+  const parsedArticles=uniqueBlocks.slice(0,100).flatMap((block): WorldBriefArticle[] => {
     const rawTitle=getTag(block,"title");
     const title=rawTitle.replace(/\s+-\s+[^-]+$/,"").trim();
     const publisher=rawTitle.match(/\s+-\s+([^-]+)$/)?.[1]?.trim()||"Google News publisher index";
@@ -277,6 +297,12 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
       category:classifyArticleCategory(title,link),sourceExcerpt:sourceExcerpt.length>30?sourceExcerpt:null
     }];
   });
+  // For leading stories without an RSS thumbnail, retrieve the publisher's own
+  // Open Graph image. Keep this bounded so a feed never fans out into 100 page fetches.
+  const needsImages=parsedArticles.filter(article=>!article.imageUrl).slice(0,16);
+  const resolved=await Promise.all(needsImages.map(async article=>({url:article.url,imageUrl:await getPublisherOgImage(article.url)})));
+  const imageByUrl=new Map(resolved.filter(item=>item.imageUrl).map(item=>[item.url,item.imageUrl as string]));
+  return parsedArticles.map(article=>article.imageUrl?article:{...article,imageUrl:imageByUrl.get(article.url)||null});
 }
 
 export async function getGlobalHeadlines(language: NewsLanguage, countryCode?: string, category?: string): Promise<WorldBriefArticle[]> {
