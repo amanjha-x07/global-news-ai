@@ -55,8 +55,7 @@ export async function GET(request: NextRequest) {
   if (!/^[a-z]{2,3}(-[A-Z]{2})?$/.test(language)) return NextResponse.json({ error: "Choose a supported reading language in Language & Region." }, { status: 422 });
   try {
     const range = getRequestedDateRange(request);
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    // Reuse the environment values validated before authentication.
     // Read the stored daily archive for the selected date. The archive contains
     // provider-approved metadata only; live historical results are merged below.
     const archivePromise = range
