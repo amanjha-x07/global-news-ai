@@ -35,18 +35,18 @@ function formatDate(value: string | null, language: string) {
 }
 
 function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
-  const [imageSrc, setImageSrc] = useState(article.image_url || "");
-  const [fallbackStage, setFallbackStage] = useState(0);
-  useEffect(() => {
-    setImageSrc(article.image_url || "");
-    setFallbackStage(0);
-  }, [article.image_url, article.canonical_url]);
   const publisherIcon = (() => {
     try {
       const host = new URL(article.canonical_url).hostname;
       return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=256`;
     } catch { return ""; }
   })();
+  const [imageSrc, setImageSrc] = useState(article.image_url || publisherIcon);
+  const [fallbackStage, setFallbackStage] = useState(article.image_url ? 0 : 2);
+  useEffect(() => {
+    setImageSrc(article.image_url || publisherIcon);
+    setFallbackStage(article.image_url ? 0 : 2);
+  }, [article.image_url, article.canonical_url, publisherIcon]);
   const handleImageError = () => {
     if (fallbackStage === 0 && article.image_url) {
       setImageSrc(`https://images.weserv.nl/?url=${encodeURIComponent(article.image_url)}&w=1200&h=675&fit=cover`);
