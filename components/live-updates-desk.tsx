@@ -109,8 +109,8 @@ export default function LiveUpdatesDesk() {
           <label className="grid gap-2 text-[10px] font-bold uppercase tracking-[.14em] text-[#77736d]">Language
             <select value={language} onChange={e=>setLanguage(e.target.value)} className="min-h-12 rounded-lg border border-[#d8d4cc] bg-[#fbfaf7] px-3 text-sm font-semibold normal-case tracking-normal text-[#24221f]"><option value="en">English</option><option value="hi">Hindi</option></select>
           </label>
-          <button type="button" onClick={()=>void loadNews()} disabled={loading} className="min-h-12 rounded-lg bg-[#a3292e] px-5 text-xs font-bold text-white disabled:opacity-60">{loading ? "Updating…" : "Refresh updates ↻"}</button>
-          <div className="text-[10px] text-[#77736d] sm:col-span-3">{isSignedIn ? "Personalised from your saved Language & Region settings. You can change the country anytime." : "Public preview · Choose any country and refresh without signing in. Sign in to sync this edition with your saved profile."} {lastUpdated && <span className="ml-1">Last checked {timeLabel(lastUpdated)}</span>}</div>
+          <button type="button" onClick={async()=>{try{const {data:{session}}=await getSupabaseBrowserClient().auth.getSession();if(!session?.user){window.location.assign(`/login?next=${encodeURIComponent("/live")}`);return;}setIsSignedIn(true);await loadNews();}catch{window.location.assign(`/login?next=${encodeURIComponent("/live")}`);}}} disabled={loading} className="min-h-12 rounded-lg bg-[#a3292e] px-5 text-xs font-bold text-white disabled:opacity-60">{loading ? "Updating…" : isSignedIn ? "Refresh updates ↻" : "Sign in to refresh ↗"}</button>
+          <div className="text-[10px] text-[#77736d] sm:col-span-3">{isSignedIn ? "Personalised from your saved Language & Region settings. You can change the country anytime." : "Public preview · Choose any country. Sign in to refresh and sync this edition with your saved profile."} {lastUpdated && <span className="ml-1">Last checked {timeLabel(lastUpdated)}</span>}</div>
         </section>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#d8d4cc] pb-3">
