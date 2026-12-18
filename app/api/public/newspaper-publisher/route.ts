@@ -176,19 +176,19 @@ async function getGoogleNewsPublisherRss(id: PublisherId) {
   });
   if (!response.ok) throw new Error(`GOOGLE_NEWS_${id}_HTTP_${response.status}`);
   const xml = await response.text();
-  const items = xml.match(/<item\\b[\\s\\S]*?<\\/item>/gi) || [];
+  const items = xml.match(/<item\b[\s\S]*?<\/item>/gi) || [];
   return items.flatMap(item => {
     const title = xmlTag(item, "title");
     const link = safeUrl(xmlTag(item, "link"));
-    const sourceMatch = item.match(/<source\\b[^>]*url=["']([^"']+)["'][^>]*>([\\s\\S]*?)<\\/source>/i);
+    const sourceMatch = item.match(/<source\b[^>]*url=["']([^"']+)["'][^>]*>([\s\S]*?)<\/source>/i);
     const sourceUrl = safeUrl(sourceMatch ? decodeXml(sourceMatch[1]) : null);
     const sourceHost = sourceUrl ? new URL(sourceUrl).hostname.toLowerCase() : "";
     if (!title || !link || !sourceUrl || !(sourceHost === publisher.domain || sourceHost.endsWith("." + publisher.domain))) return [];
     const date = xmlTag(item, "pubDate");
-    const imageMatch = item.match(/<(?:media:content|media:thumbnail|enclosure)\\b[^>]*\\burl=["']([^"']+)["']/i);
+    const imageMatch = item.match(/<(?:media:content|media:thumbnail|enclosure)\b[^>]*\burl=["']([^"']+)["']/i);
     return [{
       id: link,
-      title: title.replace(/\\s+-\\s+[^-]+$/, "").trim(),
+      title: title.replace(/\s+-\s+[^-]+$/, "").trim(),
       url: link,
       imageUrl: safeUrl(imageMatch ? decodeXml(imageMatch[1]) : null),
       publishedAt: date && !Number.isNaN(Date.parse(date)) ? new Date(date).toISOString() : null,
