@@ -244,10 +244,17 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
     const sourceExcerpt=description.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,700);
     // Google News RSS can expose thumbnails through several Media RSS fields.
     // Prefer an explicit media thumbnail, then media content/enclosure, then HTML images.
+    const srcset = description.match(/\b(?:srcset|data-srcset)=["']([^"']+)["']/i)?.[1];
+    const srcsetCandidates = srcset
+      ? srcset.split(",").map((candidate) => candidate.trim().split(/\s+/)[0]).filter(Boolean).reverse()
+      : [];
     const imageCandidates = [
-      block.match(/<(?:media:thumbnail|media:content|enclosure)\b[^>]*\burl=["']([^"']+)["']/i)?.[1],
-      description.match(/<img\b[^>]*(?:src|data-src)=["']([^"']+)["']/i)?.[1],
-      description.match(/<img\b[^>]*srcset=["']([^"']+)["']/i)?.[1]?.split(",")[0]?.trim().split(/\s+/)[0],
+      block.match(/<media:thumbnail\b[^>]*\burl=["']([^"']+)["']/i)?.[1],
+      block.match(/<media:content\b[^>]*\burl=["']([^"']+)["']/i)?.[1],
+      block.match(/<enclosure\b[^>]*\burl=["']([^"']+)["']/i)?.[1],
+      block.match(/<media:group>[\s\S]*?<media:content\b[^>]*\burl=["']([^"']+)["']/i)?.[1],
+      description.match(/<img\b[^>]*\b(?:src|data-src|data-original|data-lazy-src)=["']([^"']+)["']/i)?.[1],
+      ...srcsetCandidates,
       block.match(/<image>\s*<url>([\s\S]*?)<\/url>\s*<\/image>/i)?.[1],
     ].filter((value): value is string => Boolean(value));
     const imageUrl = imageCandidates.map((value) => safeHttpUrl(decodeXml(value.startsWith("//") ? "https:" + value : value))).find(Boolean) || null;
