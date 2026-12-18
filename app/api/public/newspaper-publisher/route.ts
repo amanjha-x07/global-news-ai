@@ -13,7 +13,7 @@ const publishers = {
 } as const;
 
 type PublisherId = keyof typeof publishers;
-type GdeltArticle = { url?: string; title?: string; socialimage?: string; seendate?: string; domain?: string };
+type GdeltArticle = { url?: string; title?: string; socialimage?: string; seendate?: string; domain?: string; language?: string };
 type GdeltResponse = { articles?: GdeltArticle[] };
 
 function safeUrl(value: unknown): string | null {
@@ -69,6 +69,35 @@ async function getTheHinduRss() {
   return articles;
 }
 
+async function getTheHinduGdeltFallback() {
+  const params = new URLSearchParams({
+    query: "domain:thehindu.com",
+    mode: "artlist",
+    format: "json",
+    maxrecords: "75",
+    sort: "datedesc",
+    timespan: "3d",
+  });
+  const response = await fetch(`https://api.gdeltproject.org/api/v2/doc/doc?${params.toString()}`, {
+    headers: { Accept: "application/json", "User-Agent": "WorldBrief/1.0 (news discovery)" },
+    cache: "no-store",
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error(`GDELT returned HTTP ${response.status}`);
+  const payload = JSON.parse(await response.text()) as GdeltResponse;
+  return (payload.articles || []).flatMap(item => {
+    const url = safeUrl(item.url);
+    const host = url ? new URL(url).hostname.toLowerCase() : "";
+    if (!url || !item.title?.trim() || !(host === "thehindu.com" || host.endsWith(".thehindu.com"))) return [];
+    if (item.language && !/^english$/i.test(item.language)) return [];
+    return [{
+      id: url, title: item.title.trim(), url, imageUrl: safeUrl(item.socialimage),
+      publishedAt: item.seendate || null, publisherName: publishers["the-hindu"].name,
+      publisherUrl: "https://www.thehindu.com/", category: "Top Stories",
+    }];
+  });
+}
+
 function publisherForDomain(value?: string) {
   if (!value) return null;
   const domain = value.toLowerCase().replace(/^www\./, "");
@@ -88,17 +117,24 @@ export async function GET(request: NextRequest) {
   // depend on the third-party GDELT index.
   if (requested === "the-hindu") {
     try {
-      const articles = await getTheHinduRss();
+      let articles = await getTheHinduRss();
+      let source = "The Hindu publisher RSS";
+      if (!articles.length) {
+        articles = await getTheHinduGdeltFallback();
+        source = "GDELT public news index (The Hindu domain)";
+      }
       return NextResponse.json({
         publisher: publishers["the-hindu"].name,
         articles,
         fetchedAt: new Date().toISOString(),
-        source: "The Hindu publisher RSS",
-        attribution: "Headlines, publication dates and links are taken from The Hindu's RSS feed. Read the full report on The Hindu's website.",
+        source,
+        attribution: source === "The Hindu publisher RSS"
+          ? "Headlines, publication dates and links are taken from The Hindu's RSS feed. Read the full story on The Hindu's website."
+          : "Headlines and links are discovered from publicly indexed The Hindu pages. Read the full story on The Hindu's website.",
       }, { headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300" } });
     } catch {
       return NextResponse.json({
-        error: "WorldBrief could not reach The Hindu's live RSS feed. Please refresh shortly.",
+        error: "WorldBrief could not retrieve The Hindu headlines from its RSS feed or the backup news index. Please refresh shortly.",
       }, { status: 502, headers: { "Cache-Control": "no-store" } });
     }
   }
