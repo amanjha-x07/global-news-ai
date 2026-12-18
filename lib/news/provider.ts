@@ -16,6 +16,50 @@ type GdeltResponse = { articles?: GdeltArticle[] };
 
 const GDELT_DOC_API = "https://api.gdeltproject.org/api/v2/doc/doc";
 const SEARCH_TERMS = "(India OR world OR economy OR business OR politics OR technology OR science OR sports OR climate OR education OR health OR startup)";
+
+const COUNTRY_SEARCH_TERMS: Record<string,string> = {
+  AF:"Afghanistan OR Afghan OR Kabul OR Kandahar OR Herat",
+  IN:"India OR Indian OR Delhi OR Mumbai OR Bengaluru OR Chennai",
+  US:"United States OR US OR American OR Washington OR New York",
+  GB:"United Kingdom OR Britain OR British OR UK OR London",
+  CA:"Canada OR Canadian OR Ottawa OR Toronto",
+  AU:"Australia OR Australian OR Canberra OR Sydney",
+  PK:"Pakistan OR Pakistani OR Islamabad OR Karachi",
+  BD:"Bangladesh OR Bangladeshi OR Dhaka",
+  NP:"Nepal OR Nepali OR Kathmandu",
+  LK:"Sri Lanka OR Lankan OR Colombo",
+  AE:"United Arab Emirates OR UAE OR Dubai OR Abu Dhabi",
+  SA:"Saudi Arabia OR Saudi OR Riyadh",
+  QA:"Qatar OR Qatari OR Doha",
+  SG:"Singapore OR Singaporean",
+  MY:"Malaysia OR Malaysian OR Kuala Lumpur",
+  ID:"Indonesia OR Indonesian OR Jakarta",
+  JP:"Japan OR Japanese OR Tokyo",
+  KR:"South Korea OR Korean OR Seoul",
+  CN:"China OR Chinese OR Beijing OR Shanghai",
+  HK:"Hong Kong",
+  DE:"Germany OR German OR Berlin",
+  FR:"France OR French OR Paris",
+  IT:"Italy OR Italian OR Rome",
+  ES:"Spain OR Spanish OR Madrid",
+  NL:"Netherlands OR Dutch OR Amsterdam",
+  RU:"Russia OR Russian OR Moscow",
+  UA:"Ukraine OR Ukrainian OR Kyiv",
+  BR:"Brazil OR Brazilian OR Brasilia",
+  MX:"Mexico OR Mexican OR Mexico City",
+  ZA:"South Africa OR South African OR Johannesburg",
+  NG:"Nigeria OR Nigerian OR Lagos OR Abuja",
+  KE:"Kenya OR Kenyan OR Nairobi",
+  EG:"Egypt OR Egyptian OR Cairo",
+  TR:"Türkiye OR Turkey OR Turkish OR Ankara OR Istanbul",
+  IL:"Israel OR Israeli OR Jerusalem OR Tel Aviv",
+  NZ:"New Zealand OR Auckland OR Wellington",
+  IE:"Ireland OR Irish OR Dublin",
+  SE:"Sweden OR Swedish OR Stockholm",
+  NO:"Norway OR Norwegian OR Oslo",
+  CH:"Switzerland OR Swiss OR Bern OR Zurich",
+};
+
 const CATEGORY_TERMS: Record<string, string> = {
   country: "(national OR local OR government OR parliament OR policy OR public services OR regional OR state)",
   india: "(India OR Indian OR New Delhi OR Mumbai OR Bengaluru OR Chennai OR Kolkata)",
@@ -89,7 +133,9 @@ function classifyArticleCategory(title: string, url: string): string {
 const getCachedGlobalHeadlines = unstable_cache(
   async (startDateTime?: string, endDateTime?: string, sourceCountry?: string, category?: string): Promise<WorldBriefArticle[]> => {
     const params = new URLSearchParams({
-      query: `${CATEGORY_TERMS[category || ""] || (sourceCountry ? "(government OR economy OR business OR technology OR science OR sports OR climate OR education OR health OR court OR policy OR parliament OR market OR company OR research OR university OR national OR local)" : SEARCH_TERMS)}${sourceCountry ? " sourcecountry:" + sourceCountry : ""}`,
+      query: sourceCountry
+        ? `(${COUNTRY_SEARCH_TERMS[sourceCountry] || sourceCountry}) AND ${CATEGORY_TERMS[category || ""] || "(government OR economy OR business OR technology OR science OR sports OR climate OR education OR health OR court OR policy OR parliament OR market OR company OR research OR university OR national OR local)"}`
+        : (CATEGORY_TERMS[category || ""] || SEARCH_TERMS),
       mode: "artlist",
       format: "json",
       maxrecords: sourceCountry ? "75" : "75",
@@ -153,7 +199,7 @@ const getCachedGlobalHeadlines = unstable_cache(
       })
       .filter((item): item is WorldBriefArticle => item !== null && item.title.length > 0);
   },
-  ["worldbrief-gdelt-country-category-headlines-v4"],
+  ["worldbrief-gdelt-country-category-headlines-v5"],
   { revalidate: 900 },
 );
 
