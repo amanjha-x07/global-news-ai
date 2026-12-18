@@ -385,13 +385,40 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
           <p className="mt-3 max-w-2xl text-sm leading-6 text-[#77736d]">{t("These are planned WorldBrief experiences. They will appear here as each one becomes ready; they are not presented as live features yet.")}</p>
           <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {[
-              ["BriefCast","Daily audio briefings · one presenter or a two-host format"],
-              ["Student Hub","Campus Brief, scholarships, education and student news"],
-              ["ExamPrep","Country-specific exams, verified PYQs and current-affairs practice"],
-              ["StoryLens","Background, evidence, timelines and multiple perspectives"],
-              ["News Quiz","Current-affairs questions with explanations and sources"],
-              ["Your WorldBrief","Personalised country, language and topic-based editions"],
-            ].map(([name,description]) => <article key={name} className="border border-[#d8d4cc] bg-[#f7f5f0] p-5"><h3 className="font-serif text-2xl">{t(name)}</h3><p className="mt-2 text-sm leading-6 text-[#77736d]">{t(description)}</p><span className="mt-4 inline-block text-[9px] font-bold uppercase tracking-[.15em] text-[#a3292e]">{t("Planned experience")}</span></article>)}
+              { name: "BriefCast", description: "Daily audio briefings · one presenter or a two-host format", href: "/briefcast" },
+              { name: "Student Hub", description: "Campus Brief, scholarships, education and student news", href: "/student-hub" },
+              { name: "ExamPrep", description: "Country-specific exams, verified PYQs and current-affairs practice", href: "/examprep" },
+              { name: "StoryLens", description: "Background, evidence, timelines and multiple perspectives", href: "/storylens" },
+              { name: "News Quiz", description: "Current-affairs questions with explanations and sources", href: "/daily-quiz" },
+              { name: "Your WorldBrief", description: "Personalised country, language and topic-based editions", href: "/for-you" },
+            ].map(({ name, description, href }) => (
+              <Link
+                key={name}
+                href={href}
+                onClick={async (event) => {
+                  event.preventDefault();
+                  try {
+                    const { data: { session } } = await getSupabaseBrowserClient().auth.getSession();
+                    const destination = session ? href : `/login?next=${encodeURIComponent(href)}`;
+                    window.location.assign(destination);
+                  } catch {
+                    window.location.assign(`/login?next=${encodeURIComponent(href)}`);
+                  }
+                }}
+                className="group block border border-[#d8d4cc] bg-[#f7f5f0] p-5 transition duration-200 hover:-translate-y-1 hover:border-[#a3292e] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a3292e] focus-visible:ring-offset-2"
+                aria-label={`${name}: open planned WorldBrief experience`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="font-serif text-2xl">{t(name)}</h3>
+                  <span aria-hidden="true" className="text-lg text-[#a3292e] transition-transform group-hover:translate-x-1 group-hover:-translate-y-1">↗</span>
+                </div>
+                <p className="mt-2 text-sm leading-6 text-[#77736d]">{t(description)}</p>
+                <div className="mt-5 flex items-center justify-between gap-2 border-t border-[#d8d4cc] pt-3">
+                  <span className="text-[9px] font-bold uppercase tracking-[.15em] text-[#a3292e]">{t("Planned experience")}</span>
+                  <span className="text-xs font-bold text-[#5f5a53] group-hover:text-[#a3292e]">Explore page →</span>
+                </div>
+              </Link>
+            ))}
           </div>
         </div>
       </section>}
