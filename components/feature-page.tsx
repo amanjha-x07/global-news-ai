@@ -4,6 +4,7 @@ import IndiaRegionSelector from "@/components/india-region-selector";
 import NewspaperEdition from "@/components/newspaper-edition";
 import SiteHeader from "@/components/site-header";
 import NewsSection from "@/components/news-section";
+import LiveUpdatesDesk from "@/components/live-updates-desk";
 import { SITE_SECTIONS, type SiteSection } from "@/lib/site-sections";
 
 function FeatureCard({ title, description }: { title: string; description: string }) {
@@ -16,6 +17,7 @@ const NEWS_DESKS: Record<string, string> = {
 };
 
 export default function FeaturePage({ section }: { section: SiteSection }) {
+  if (section.slug === "live") return <LiveUpdatesDesk />;
   if (NEWS_DESKS[section.slug]) return <NewsSection mode="trending" category={NEWS_DESKS[section.slug]} />;
   if (section.slug === "daily-quiz") return <><SiteHeader /><DailyQuiz /></>;
   if (section.slug === "newspaper-edition") return <NewspaperEdition />;
