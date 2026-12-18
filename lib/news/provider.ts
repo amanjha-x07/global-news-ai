@@ -245,7 +245,7 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
     const imageMatch=block.match(/<(?:media:content|enclosure)[^>]*url=["']([^"']+)["']/i) || description.match(/<img[^>]+src=["']([^"']+)["']/i);
     const imageUrl=safeHttpUrl(imageMatch?.[1]);
     if(!title||!link) return [];
-    return {
+    return [{
       id:link,title,url:link,imageUrl,publishedAt,languageCode:language,
       publisherName:publisher,publisherUrl:null,publisherCountryCode:code,
       category:classifyArticleCategory(title,link),sourceExcerpt:sourceExcerpt.length>30?sourceExcerpt:null
