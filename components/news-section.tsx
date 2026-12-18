@@ -304,22 +304,76 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
               </section>
             </div>
           ) : (
-            <div className="space-y-10">
-              <section className="border-b-2 border-[#171717] pb-8">
-                <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a3292e]">{t("Front page")} · {editionDate}</p>
-                <a href={lead.canonical_url} target="_blank" rel="noreferrer" onClick={() => setOpenedStory(`${publisherName(lead)} — ${lead.title}`)} className="group mt-4 grid gap-5 lg:grid-cols-[1.2fr_.8fr]">
-                  <NewsImage article={lead} className="aspect-[16/9]" />
-                  <div className="flex flex-col justify-center"><p className="text-[10px] font-bold uppercase tracking-[.15em] text-[#a3292e]">{lead.category} · {publisherName(lead)}</p><h2 className="mt-3 font-serif text-3xl leading-tight tracking-[-.025em] group-hover:text-[#8f252a] sm:text-4xl">{lead.title}</h2><p className="mt-3 text-xs text-[#77736d]">{formatDate(lead.published_at, language)} · {t("Read original report")} ↗</p></div>
-                </a>
+            <div className="space-y-8">
+              <section className="overflow-hidden rounded-2xl border border-[#dedbd4] bg-white shadow-[0_18px_55px_rgba(30,27,22,.06)]">
+                <div className="border-b border-[#e8e5df] bg-[#fbfaf7] px-5 py-5 sm:px-8">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#a3292e] text-lg font-black tracking-tight text-white">W</span>
+                      <div><p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#a3292e]">The WorldBrief</p><p className="text-[10px] uppercase tracking-[.16em] text-[#77736d]">Independent daily briefing</p></div>
+                    </div>
+                    <div className="text-right"><p className="text-xs font-semibold text-[#292724]">{new Intl.DateTimeFormat(language, { dateStyle: "full" }).format(new Date(`${editionDate || selectedDate}T12:00:00`))}</p><p className="mt-1 text-[9px] font-bold uppercase tracking-[.16em] text-[#88837b]">{t("Digital edition")} · {language.toUpperCase()} · {visibleArticles.length} {t("stories")}</p></div>
+                  </div>
+                  <div className="mt-5 border-y-[3px] border-[#222] py-3 text-center">
+                    <p className="font-serif text-4xl font-black tracking-[-.06em] text-[#171717] sm:text-6xl">WorldBrief</p>
+                    <p className="mt-1 text-[9px] font-semibold uppercase tracking-[.28em] text-[#77736d]">THE WORLD IS MOVING. STAY INFORMED.</p>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[9px] font-bold uppercase tracking-[.14em] text-[#77736d]"><span>{t("Your daily global newspaper")}</span><span>{t("Edition date")}: {editionDate || selectedDate}</span><span>{t("Updated")}: {lastUpdated ? formatDate(lastUpdated, language) : t("Checking")}</span></div>
+                </div>
+
+                <div className="px-5 py-6 sm:px-8 sm:py-8">
+                  <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                    <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a3292e]">{t("Front page")} / 01</p><h2 className="mt-1 font-serif text-2xl font-bold tracking-tight text-[#171717]">{t("Today’s briefing")}</h2></div>
+                    <span className="rounded-full bg-[#f3f1ec] px-3 py-1.5 text-[9px] font-bold uppercase tracking-[.13em] text-[#6d6860]">{t("WorldBrief edition")}</span>
+                  </div>
+                  <div className="grid gap-7 lg:grid-cols-[minmax(0,1.55fr)_minmax(260px,.85fr)]">
+                    <article className="min-w-0">
+                      <a href={lead.canonical_url} target="_blank" rel="noopener noreferrer" onClick={() => setOpenedStory(`${publisherName(lead)} — ${lead.title}`)} className="group block">
+                        <div className="overflow-hidden rounded-xl bg-[#eeece6]"><NewsImage article={lead} className="aspect-[16/9] transition duration-500 group-hover:scale-[1.02]" /></div>
+                        <p className="mt-5 text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{lead.category || t("Top story")} <span className="px-1 text-[#b9b4ab]">/</span> {publisherName(lead)}</p>
+                        <h3 className="mt-2 break-words font-serif text-3xl font-bold leading-[1.08] tracking-[-.035em] text-[#171717] group-hover:text-[#8f252a] sm:text-5xl [overflow-wrap:anywhere]">{lead.title}</h3>
+                        <p className="mt-3 text-xs leading-6 text-[#77736d]">{formatDate(lead.published_at, language)} · <span className="font-semibold text-[#a3292e]">{t("Read original report")} ↗</span></p>
+                      </a>
+                    </article>
+                    <aside className="border-t border-[#e5e1d9] pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+                      <div className="mb-4 flex items-center justify-between"><h3 className="font-serif text-2xl font-bold">{t("Latest headlines")}</h3><span className="text-[9px] font-bold uppercase tracking-[.15em] text-[#a3292e]">02—06</span></div>
+                      <div className="divide-y divide-[#e9e6e0]">
+                        {sideStories.map((article,index)=><a key={article.id} href={article.canonical_url} target="_blank" rel="noopener noreferrer" onClick={() => setOpenedStory(`${publisherName(article)} — ${article.title}`)} className="group block py-4 first:pt-0">
+                          <p className="text-[9px] font-bold uppercase tracking-[.14em] text-[#a3292e]">{String(index+2).padStart(2,"0")} · {article.category || t("News")} · {publisherName(article)}</p>
+                          <h4 className="mt-2 font-serif text-xl font-semibold leading-snug text-[#24221f] group-hover:text-[#a3292e]">{article.title}</h4>
+                          <p className="mt-2 text-[10px] text-[#8a857d]">{formatDate(article.published_at,language)}</p>
+                        </a>)}
+                      </div>
+                    </aside>
+                  </div>
+                </div>
               </section>
-              {Object.entries(grouped).map(([category, rows]) => <section key={category}>
-                <div className="mb-4 flex items-end justify-between border-b-2 border-[#171717] pb-2"><h2 className="font-serif text-3xl">{t(category || "")}</h2><span className="text-[10px] uppercase tracking-[.13em] text-[#a3292e]">{rows.length} {t("stories")}</span></div>
-                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {rows.map(article => <article key={article.id} className="min-w-0"><a href={article.canonical_url} target="_blank" rel="noreferrer" onClick={() => setOpenedStory(`${publisherName(article)} — ${article.title}`)} className="group block"><NewsImage article={article} className="aspect-[16/9]" /><p className="mt-3 text-[9px] font-bold uppercase tracking-[.14em] text-[#a3292e]">{publisherName(article)} · {formatDate(article.published_at, language)}</p><h3 className="mt-2 break-words font-serif text-2xl leading-tight group-hover:text-[#8f252a] [overflow-wrap:anywhere]">{article.title}</h3></a></article>)}
+
+              {Object.entries(grouped).map(([sectionName, rows],sectionIndex) => <section key={sectionName} id={`edition-${sectionName.toLowerCase().replace(/[^a-z0-9]+/g,"-")}`} className="scroll-mt-24">
+                <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b-2 border-[#24221f] pb-3">
+                  <div><p className="text-[9px] font-bold uppercase tracking-[.2em] text-[#a3292e]">{t("Inside this edition")} · {(sectionIndex+2).toString().padStart(2,"0")}</p><h2 className="mt-1 font-serif text-3xl font-bold tracking-tight text-[#171717]">{t(sectionName)}</h2></div>
+                  <span className="text-[10px] font-semibold uppercase tracking-[.12em] text-[#88837b]">{rows.length} {t("reports")}</span>
+                </div>
+                <div className="grid gap-x-6 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+                  {rows.map((article,index)=><article key={article.id} className={`min-w-0 ${index===0 ? "sm:col-span-2 lg:col-span-1" : ""}`}>
+                    <a href={article.canonical_url} target="_blank" rel="noopener noreferrer" onClick={() => setOpenedStory(`${publisherName(article)} — ${article.title}`)} className="group block">
+                      {article.image_url && <div className="mb-3 overflow-hidden rounded-lg bg-[#eeece6]"><NewsImage article={article} className="aspect-[16/9] transition duration-500 group-hover:scale-[1.03]" /></div>}
+                      <p className="text-[9px] font-bold uppercase tracking-[.13em] text-[#a3292e]">{publisherName(article)} · {formatDate(article.published_at,language)}</p>
+                      <h3 className="mt-2 break-words font-serif text-xl font-semibold leading-snug text-[#24221f] group-hover:text-[#a3292e] sm:text-2xl [overflow-wrap:anywhere]">{article.title}</h3>
+                      <span className="mt-3 inline-block text-[10px] font-bold text-[#a3292e]">{t("Read at source")} ↗</span>
+                    </a>
+                  </article>)}
                 </div>
               </section>)}
+
+              <section className="rounded-xl border border-[#dedbd4] bg-[#fbfaf7] p-5 sm:p-7">
+                <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[9px] font-bold uppercase tracking-[.2em] text-[#a3292e]">WorldBrief archive</p><h2 className="mt-1 font-serif text-2xl font-bold">{t("Your edition, your date")}</h2></div><span className="text-[10px] text-[#77736d]">{t("Archive coverage depends on available reports")}</span></div>
+                <p className="mt-2 max-w-2xl text-xs leading-5 text-[#77736d]">{t("Every headline opens the original publisher. WorldBrief presents an independent reading layout and does not reproduce complete publisher e-papers.")}</p>
+                <div className="mt-4 flex flex-wrap gap-2">{NEWSPAPER_PUBLISHERS.map(publisher=><Link key={publisher.id} href={`/newspaper-edition?publisher=${publisher.id}`} className="rounded-lg border border-[#dedbd4] bg-white px-3 py-2 text-xs font-semibold text-[#4d4943] transition hover:border-[#a3292e] hover:text-[#a3292e]">{publisher.name} <span className="text-[#a3292e]">↗</span></Link>)}</div>
+                <Link href="/newspaper-edition" className="mt-4 inline-flex text-xs font-bold text-[#a3292e] underline underline-offset-4">{t("Browse publisher editions")} ↗</Link>
+              </section>
             </div>
-          )}
+          )}}
       </div>
 
       {showFutureFeatures && <section id="experiences" className="border-t border-[#d8d4cc] bg-[#eeece6]">
