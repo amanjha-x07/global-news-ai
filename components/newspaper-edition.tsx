@@ -28,6 +28,13 @@ export default function NewspaperEdition() {
   const [openedStory, setOpenedStory] = useState("");
 
   useEffect(() => {
+    const requestedPublisher = new URLSearchParams(window.location.search).get("publisher");
+    if (requestedPublisher && publishers.some(item => item.id === requestedPublisher)) {
+      setPublisherId(requestedPublisher as (typeof publishers)[number]["id"]);
+    }
+  }, []);
+
+  useEffect(() => {
     const selected = publishers.find(item => item.id === publisherId);
     if (selected) setLanguage(selected.language === "Hindi" ? "hi" : "en");
   }, [publisherId]);
