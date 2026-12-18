@@ -29,8 +29,6 @@ function getRequestedDateRange(request: NextRequest): { start: string; end: stri
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
-export const maxDuration = 60;
-
 export async function GET(request: NextRequest) {
   const authorization = request.headers.get("authorization") || "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
