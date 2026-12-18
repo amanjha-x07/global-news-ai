@@ -5,13 +5,13 @@ import Link from "next/link";
 import SiteHeader from "@/components/site-header";
 
 const publishers = [
-  { id: "the-hindu", name: "The Hindu", language: "English" },
-  { id: "times-of-india", name: "The Times of India", language: "English" },
-  { id: "indian-express", name: "The Indian Express", language: "English" },
-  { id: "hindustan-times", name: "Hindustan Times", language: "English" },
-  { id: "economic-times", name: "The Economic Times", language: "English" },
-  { id: "dainik-bhaskar", name: "Dainik Bhaskar", language: "Hindi" },
-  { id: "dainik-jagran", name: "Dainik Jagran", language: "Hindi" },
+  { id: "the-hindu", name: "The Hindu", language: "English", epaperUrl: "https://epaper.thehindu.com/reader" },
+  { id: "times-of-india", name: "The Times of India", language: "English", epaperUrl: "https://epaper.indiatimes.com/" },
+  { id: "indian-express", name: "The Indian Express", language: "English", epaperUrl: "https://pdf.indianexpress.com/ieepaper/" },
+  { id: "hindustan-times", name: "Hindustan Times", language: "English", epaperUrl: "https://epaper.hindustantimes.com/" },
+  { id: "economic-times", name: "The Economic Times", language: "English", epaperUrl: "https://epaper.indiatimes.com/" },
+  { id: "dainik-bhaskar", name: "Dainik Bhaskar", language: "Hindi", epaperUrl: "https://epaper.bhaskar.com/" },
+  { id: "dainik-jagran", name: "Dainik Jagran", language: "Hindi", epaperUrl: "https://epaper.jagran.com/epaper/" },
 ] as const;
 
 type Article = { id: string; title: string; url: string; imageUrl: string | null; publishedAt: string | null; publisherName: string; publisherUrl: string; category: string };
@@ -79,11 +79,11 @@ export default function NewspaperEdition() {
             </label>
             <button type="button" onClick={() => void loadEdition()} disabled={loading} className="min-h-12 border border-[#a3292e] bg-[#a3292e] px-6 text-sm font-bold text-white disabled:opacity-60">{loading ? "Building edition…" : "Refresh edition ↻"}</button>
           </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#77736d]"><span>{selected?.language} edition · Latest available headlines</span><span>{updated ? `Checked ${new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(updated))}` : "Preparing today's edition"}</span></div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#77736d]"><span>{selected?.language} edition · Latest available headlines</span><a href={selected?.epaperUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#a3292e] underline underline-offset-4">Open official daily e-paper ↗</a><span>{updated ? `Checked ${new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(updated))}` : "Preparing today's edition"}</span></div>
         </section>
 
         {openedStory && <div role="status" aria-live="polite" className="mt-6 flex flex-col gap-2 border-l-4 border-[#a3292e] bg-[#f7e9e8] px-4 py-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-[9px] font-bold uppercase tracking-[.16em] text-[#a3292e]">You selected this newspaper story</p><p className="mt-1 text-sm font-semibold text-[#171717]">{openedStory}</p><p className="mt-1 text-xs text-[#625f59]">The original publisher is opening in a new tab.</p></div><button type="button" onClick={() => setOpenedStory("")} className="self-start text-xs font-semibold text-[#a3292e] underline underline-offset-2">Dismiss</button></div>}
-        <div className="mt-8 border-b-2 border-[#171717] pb-3"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a3292e]">Selected publication</p><h2 className="mt-2 font-serif text-4xl sm:text-5xl">{publisherName}</h2><p className="mt-2 text-xs text-[#77736d]">WorldBrief daily selection · Original publisher attribution retained</p></div>
+        <div className="mt-8 flex flex-col gap-3 border-b-2 border-[#171717] pb-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a3292e]">Selected publication</p><h2 className="mt-2 font-serif text-4xl sm:text-5xl">{publisherName}</h2><p className="mt-2 text-xs text-[#77736d]">WorldBrief headline selection · Original publisher attribution retained</p></div><a href={selected?.epaperUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center bg-[#a3292e] px-5 text-xs font-bold text-white">Read today's full e-paper ↗</a></div>
 
         {loading ? <p className="py-20 text-center text-sm text-[#77736d]">Gathering the latest headlines from {selected?.name}…</p> : error ? <div role="status" className="mt-7 border border-[#d8b8b8] bg-[#f7e9e8] p-5 text-sm text-[#842126]">{error}</div> : articles.length === 0 ? <p className="py-16 text-center text-sm text-[#77736d]">No stories available.</p> : (
           <div className="mt-7 grid gap-x-7 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
