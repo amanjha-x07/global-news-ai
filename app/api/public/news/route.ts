@@ -31,6 +31,11 @@ function getRequestedDateRange(request: NextRequest): { start: string; end: stri
 export async function GET(request: NextRequest) {
   const requestedLanguage = request.nextUrl.searchParams.get("language");
   const language: NewsLanguage = requestedLanguage === "hi" ? "hi" : "en";
+  const requestedCountry = (request.nextUrl.searchParams.get("country") || "").trim().toUpperCase();
+  const countryCode = /^[A-Z]{2}$/.test(requestedCountry) ? requestedCountry : undefined;
+  if (requestedCountry && !countryCode) {
+    return NextResponse.json({ error: "Choose a valid two-letter country code." }, { status: 400 });
+  }
   const requestedCategory = (request.nextUrl.searchParams.get("category") || "").trim().toLowerCase();
   const allowedCategories = new Set(["india", "world", "business", "technology", "science", "sports", "education", "entertainment", "health"]);
   const category = allowedCategories.has(requestedCategory) ? requestedCategory : undefined;
@@ -45,22 +50,23 @@ export async function GET(request: NextRequest) {
     // does not delay the database fallback unnecessarily.
     const isCurrentEdition = Boolean(range && Date.now() >= Date.parse(range.start) && Date.now() < Date.parse(range.end));
     const livePromise = (range && !isCurrentEdition
-      ? getGlobalHeadlinesForRange(language, range.start, range.end, undefined, category)
-      : getGlobalHeadlines(language, undefined, category)
+      ? getGlobalHeadlinesForRange(language, range.start, range.end, countryCode, category)
+      : getGlobalHeadlines(language, countryCode, category)
     ).then(
       (articles) => ({ articles, error: null as unknown }),
       (error: unknown) => ({ articles: [] as WorldBriefArticle[], error }),
     );
 
-    const archivePromise = supabaseUrl && publishableKey
+    // Country-specific live desks must never mix in an unscoped global archive.
+    const archivePromise = !countryCode && supabaseUrl && publishableKey
       ? getArchivedHeadlines(supabaseUrl, publishableKey, language, archiveStart, archiveEnd)
           .then((articles) => ({ articles, status: articles.length ? "ok" : "empty" }))
           .catch(() => ({ articles: [] as WorldBriefArticle[], status: "read_failed" }))
-      : Promise.resolve({ articles: [] as WorldBriefArticle[], status: "not_configured" });
+      : Promise.resolve({ articles: [] as WorldBriefArticle[], status: countryCode ? "country_live_only" : "not_configured" });
 
     // PIB is an official Government of India source with an explicit reuse policy.
     // Use it only as a live fallback; it is not a substitute for global publisher coverage.
-    const pibPromise = (!range || isCurrentEdition)
+    const pibPromise = countryCode === "IN" && (!range || isCurrentEdition)
       ? getPibHeadlines(language).then(
           (articles) => ({ articles, error: null as unknown }),
           (error: unknown) => ({ articles: [] as WorldBriefArticle[], error }),
@@ -103,7 +109,7 @@ export async function GET(request: NextRequest) {
       (b.publishedAt ? Date.parse(b.publishedAt) : 0) - (a.publishedAt ? Date.parse(a.publishedAt) : 0)
     );
     return NextResponse.json(
-      { articles, language, edition: "global", publicPreview: true, providers: { gdelt: liveArticles.length > 0, pib: pibArticles.length > 0, archive: archivedArticles.length > 0 }, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
+      { articles, language, countryCode: countryCode || null, edition: countryCode ? "country" : "global", publicPreview: true, providers: { gdelt: liveArticles.length > 0, pib: pibArticles.length > 0, archive: archivedArticles.length > 0 }, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
       { headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=900" } },
     );
   } catch (error) {
