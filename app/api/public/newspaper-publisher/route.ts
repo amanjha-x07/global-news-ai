@@ -20,8 +20,9 @@ async function fetchGdeltArticles(query: string, maxrecords = "80", timespan = "
   const params = new URLSearchParams({ query, mode: "artlist", format: "json", maxrecords, sort: "datedesc", timespan });
   const response = await fetch(`https://api.gdeltproject.org/api/v2/doc/doc?${params.toString()}`, {
     headers: { Accept: "application/json", "User-Agent": "WorldBrief/1.0 (news discovery)" },
-    cache: "no-store",
-    signal: AbortSignal.timeout(12000),
+    cache: "force-cache",
+    next: { revalidate: 90 },
+    signal: AbortSignal.timeout(9000),
   });
   if (response.status === 429) throw new Error("RATE_LIMIT");
   if (!response.ok) throw new Error(`GDELT_HTTP_${response.status}`);
@@ -31,12 +32,8 @@ async function fetchGdeltArticles(query: string, maxrecords = "80", timespan = "
   return payload.articles || [];
 }
 
-async function fetchInBatches<T, R>(items: T[], batchSize: number, worker: (item: T) => Promise<R>): Promise<PromiseSettledResult<R>[]> {
-  const results: PromiseSettledResult<R>[] = [];
-  for (let index = 0; index < items.length; index += batchSize) {
-    results.push(...await Promise.allSettled(items.slice(index, index + batchSize).map(worker)));
-  }
-  return results;
+async function fetchInBatches<T, R>(items: T[], _batchSize: number, worker: (item: T) => Promise<R>): Promise<PromiseSettledResult<R>[]> {
+  return Promise.allSettled(items.map(worker));
 }
 
 function safeUrl(value: unknown): string | null {
@@ -164,7 +161,7 @@ export async function GET(request: NextRequest) {
       attribution: source === "The Hindu publisher RSS"
         ? "Headlines, publication dates and links are taken from The Hindu's RSS feed. Read the full story on The Hindu's website."
         : "Headlines and links are discovered from publicly indexed The Hindu pages. Read the full story on The Hindu's website.",
-    }, { headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300" } });
+    }, { headers: { "Cache-Control": "public, s-maxage=90, stale-while-revalidate=600" } });
   }
 
   const language = request.nextUrl.searchParams.get("language") === "hi" ? "hindi" : "english";
@@ -175,16 +172,10 @@ export async function GET(request: NextRequest) {
 
   if (!all) {
     const publisher = publishers[requested as PublisherId];
-    const queries = [`domain:${publisher.domain} sourcelang:${language}`, `domain:${publisher.domain}`];
-    for (const query of queries) {
-      try {
-        const articles = await fetchGdeltArticles(query, "100", "7d");
-        collected.push(...articles);
-        if (articles.length) break;
-      } catch (error) {
-        failures.push(error instanceof Error ? error.message : "UPSTREAM_ERROR");
-        if (failures.includes("RATE_LIMIT")) break;
-      }
+    try {
+      collected.push(...await fetchGdeltArticles(`domain:${publisher.domain}`, "100", "7d"));
+    } catch (error) {
+      failures.push(error instanceof Error ? error.message : "UPSTREAM_ERROR");
     }
   } else {
     const domainItems = selectedIds.map(id => ({ id, domain: publishers[id].domain }));
