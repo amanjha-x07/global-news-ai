@@ -116,67 +116,74 @@ export async function GET(request: NextRequest) {
   // The Hindu has a publisher-provided RSS feed, so do not make its edition
   // depend on the third-party GDELT index.
   if (requested === "the-hindu") {
+    let articles: Awaited<ReturnType<typeof getTheHinduRss>> = [];
+    let source = "The Hindu publisher RSS";
     try {
-      let articles = await getTheHinduRss();
-      let source = "The Hindu publisher RSS";
-      if (!articles.length) {
+      articles = await getTheHinduRss();
+    } catch {
+      // A publisher RSS outage must not prevent the independent index fallback.
+    }
+    if (!articles.length) {
+      try {
         articles = await getTheHinduGdeltFallback();
         source = "GDELT public news index (The Hindu domain)";
+      } catch {
+        return NextResponse.json({
+          error: "The Hindu's live feed is temporarily unavailable. Please try again shortly.",
+        }, { status: 502, headers: { "Cache-Control": "no-store" } });
       }
-      return NextResponse.json({
-        publisher: publishers["the-hindu"].name,
-        articles,
-        fetchedAt: new Date().toISOString(),
-        source,
-        attribution: source === "The Hindu publisher RSS"
-          ? "Headlines, publication dates and links are taken from The Hindu's RSS feed. Read the full story on The Hindu's website."
-          : "Headlines and links are discovered from publicly indexed The Hindu pages. Read the full story on The Hindu's website.",
-      }, { headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300" } });
-    } catch {
-      return NextResponse.json({
-        error: "WorldBrief could not retrieve The Hindu headlines from its RSS feed or the backup news index. Please refresh shortly.",
-      }, { status: 502, headers: { "Cache-Control": "no-store" } });
     }
+    return NextResponse.json({
+      publisher: publishers["the-hindu"].name,
+      articles,
+      fetchedAt: new Date().toISOString(),
+      source,
+      attribution: source === "The Hindu publisher RSS"
+        ? "Headlines, publication dates and links are taken from The Hindu's RSS feed. Read the full story on The Hindu's website."
+        : "Headlines and links are discovered from publicly indexed The Hindu pages. Read the full story on The Hindu's website.",
+    }, { headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300" } });
   }
 
   const language = request.nextUrl.searchParams.get("language") === "hi" ? "hindi" : "english";
   const selectedPublisher = all ? null : publishers[requested as PublisherId];
   const domainQuery = Object.values(publishers).map(publisher => `domain:${publisher.domain}`).join(" OR ");
-  const query = all ? `(${domainQuery})` : `domain:${selectedPublisher!.domain} sourcelang:${language}`;
-  const params = new URLSearchParams({
-    query,
-    mode: "artlist",
-    format: "json",
-    maxrecords: all ? "250" : "75",
-    sort: "datedesc",
-    timespan: "1d",
-  });
+  const primaryQuery = all ? `(${domainQuery})` : `domain:${selectedPublisher!.domain} sourcelang:${language}`;
+  const queries = all ? [primaryQuery] : [primaryQuery, `domain:${selectedPublisher!.domain}`];
 
   try {
-    const response = await fetch(`https://api.gdeltproject.org/api/v2/doc/doc?${params.toString()}`, {
-      headers: { Accept: "application/json", "User-Agent": "WorldBrief/1.0 (news discovery)" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(18000),
-    });
-
-    if (response.status === 429) {
-      return NextResponse.json(
-        { error: "The news index is receiving too many requests. Please wait a few seconds and refresh." },
-        { status: 429, headers: { "Retry-After": "5", "Cache-Control": "no-store" } }
-      );
+    let payload: GdeltResponse = { articles: [] };
+    let lastStatus = 200;
+    for (const query of queries) {
+      const params = new URLSearchParams({
+        query,
+        mode: "artlist",
+        format: "json",
+        maxrecords: all ? "250" : "100",
+        sort: "datedesc",
+        timespan: all ? "3d" : "7d",
+      });
+      const response = await fetch(`https://api.gdeltproject.org/api/v2/doc/doc?${params.toString()}`, {
+        headers: { Accept: "application/json", "User-Agent": "WorldBrief/1.0 (news discovery)" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(18000),
+      });
+      lastStatus = response.status;
+      if (response.status === 429) {
+        return NextResponse.json(
+          { error: "The news index is receiving too many requests. Please wait a few seconds and refresh." },
+          { status: 429, headers: { "Retry-After": "5", "Cache-Control": "no-store" } }
+        );
+      }
+      if (!response.ok) continue;
+      try {
+        payload = JSON.parse(await response.text()) as GdeltResponse;
+      } catch {
+        continue;
+      }
+      if (payload.articles?.length) break;
     }
-    if (!response.ok) {
-      return NextResponse.json(
-        { error: `The news index returned an error (${response.status}). Please refresh shortly.` },
-        { status: 502 }
-      );
-    }
-
-    const raw = await response.text();
-    let payload: GdeltResponse;
-    try { payload = JSON.parse(raw) as GdeltResponse; }
-    catch {
-      return NextResponse.json({ error: "The news index returned an unreadable response. Please refresh shortly." }, { status: 502 });
+    if (!payload.articles?.length && lastStatus >= 500) {
+      return NextResponse.json({ error: "The news index is temporarily unavailable. Please refresh shortly." }, { status: 502 });
     }
 
     const articles = (payload.articles || []).flatMap(item => {
