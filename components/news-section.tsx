@@ -66,6 +66,7 @@ const CATEGORY_ALIASES: Record<string, string[]> = {
   sports: ["sports"],
   education: ["education"],
   entertainment: ["entertainment"],
+  local: ["local"],
 };
 
 export default function NewsSection({ mode, showFutureFeatures = false, category, searchEnabled = false }: { mode: "trending" | "newspaper"; showFutureFeatures?: boolean; category?: string; searchEnabled?: boolean }) {
@@ -226,9 +227,9 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
   const moreStories = visibleArticles.slice(6);
   const language = isPublicPreview ? publicLanguage : profile?.preferred_language || "en";
   const t = (value: string) => uiText(language, value);
-  const pageTitle = category ? ({
+  const pageTitle = searchEnabled ? "Search WorldBrief" : category ? ({
     india: profile?.country_code ? (new Intl.DisplayNames([language || "en"], { type: "region" }).of(profile.country_code) || "My Country") : "My Country", world: t("World"), business: t("Business & Economy"), technology: t("Technology & AI"),
-    science: t("Science & Research"), sports: t("Sports"), education: t("Education"), entertainment: t("Entertainment"),
+    science: t("Science & Research"), sports: t("Sports"), education: t("Education"), entertainment: t("Entertainment"), local: "City & Local News",
   } as Record<string, string>)[categorySlug || ""] || category : mode === "trending" ? t("Top Stories") : t("The Daily Edition");
 
   return (
@@ -258,6 +259,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
           <Link href="/trending" className={`border px-4 py-2.5 ${mode === "trending" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>{t("Top Stories")}</Link>
           <Link href="/newspaper" className={`border px-4 py-2.5 ${mode === "newspaper" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>{t("Newspaper & Archive")}</Link>
         </nav>
+        {searchEnabled && <section className="mb-7 rounded-xl border border-[#dedbd4] bg-white p-4 sm:p-5"><label htmlFor="worldbrief-search" className="mb-2 block text-xs font-bold uppercase tracking-[.14em] text-[#a3292e]">Search headlines, topics and publishers</label><input id="worldbrief-search" type="search" value={searchTerm} onChange={event => setSearchTerm(event.target.value)} placeholder="Try AI, elections, cricket, climate…" className="min-h-12 w-full border border-[#c9c4bb] bg-[#fbfaf7] px-4 text-sm outline-none focus:border-[#a3292e]" /><p className="mt-2 text-[10px] text-[#77736d]">{visibleArticles.length} matching reports in the latest available edition</p></section>}
         {mode === "newspaper" && <section className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-[#dedbd4] bg-white px-3 py-3 shadow-sm sm:px-4">
           <div className="mr-auto min-w-0"><p className="text-[9px] font-bold uppercase tracking-[.16em] text-[#a3292e]">Newspaper editions</p><p className="mt-0.5 text-xs text-[#77736d]">Select a publisher</p></div>
           <label className="sr-only" htmlFor="newspaper-publisher">Choose publication</label>
