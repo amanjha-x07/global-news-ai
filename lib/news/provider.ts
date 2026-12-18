@@ -174,7 +174,7 @@ const getCachedGlobalHeadlines = unstable_cache(
       throw new Error("NEWS_PROVIDER_INVALID_RESPONSE");
     }
 
-    return (payload.articles ?? [])
+    const articles = (payload.articles ?? [])
       .filter((item) => typeof item.title === "string" && safeHttpUrl(item.url) !== null)
       .map((item): WorldBriefArticle | null => {
         const url = safeHttpUrl(item.url);
@@ -200,6 +200,7 @@ const getCachedGlobalHeadlines = unstable_cache(
         };
       })
       .filter((item): item is WorldBriefArticle => item !== null && item.title.length > 0);
+    return enrichMissingArticleImages(articles,12);
   },
   ["worldbrief-gdelt-country-category-headlines-v6"],
   { revalidate: 60 },
@@ -221,24 +222,49 @@ function getTag(block:string,tag:string):string {
   const match=block.match(new RegExp("<"+tag+"(?:\\s[^>]*)?>([\\s\\S]*?)</"+tag+">","i"));
   return match ? decodeXml(match[1]) : "";
 }
+function htmlAttribute(tag:string,name:string):string {
+  const match=tag.match(new RegExp("\\\\b"+name+"\\\\s*=\\\\s*(['\\\"])(.*?)\\\\1","i"));
+  return decodeXml(match?.[2] ?? "");
+}
 async function getPublisherOgImage(articleUrl:string):Promise<string|null> {
   try {
     const response=await fetch(articleUrl,{
       headers:{Accept:"text/html,application/xhtml+xml","User-Agent":"Mozilla/5.0 (compatible; WorldBrief/1.0)"},
-      redirect:"follow",cache:"no-store",signal:AbortSignal.timeout(4500)
+      redirect:"follow",cache:"no-store",signal:AbortSignal.timeout(3800)
     });
     if(!response.ok) return null;
-    const html=(await response.text()).slice(0,350000);
-    const tags=html.match(/<meta\b[^>]*>/gi)||[];
-    for(const tag of tags) {
-      const property=tag.match(/\b(?:property|name)=["']([^"']+)["']/i)?.[1]?.toLowerCase();
-      if(property!=="og:image" && property!=="twitter:image" && property!=="twitter:image:src") continue;
-      const content=tag.match(/\bcontent=["']([^"']+)["']/i)?.[1];
-      const image=safeHttpUrl(content ? decodeXml(content.replace(/&amp;/g,"&")) : "");
-      if(image) return image;
+    const html=(await response.text()).slice(0,500000);
+    const tags=html.match(/<meta\\b[^>]*>/gi)||[];
+    const candidates:string[]=[];
+    for(const key of ["og:image","og:image:secure_url","twitter:image","twitter:image:src"]) {
+      for(const tag of tags) {
+        const property=htmlAttribute(tag,"property").toLowerCase()||htmlAttribute(tag,"name").toLowerCase();
+        if(property===key) candidates.push(htmlAttribute(tag,"content"));
+      }
+    }
+    const imageLink=(html.match(/<link\\b[^>]*>/gi)||[]).find(tag=>htmlAttribute(tag,"rel").toLowerCase().split(/\\s+/).includes("image_src"));
+    if(imageLink) candidates.push(htmlAttribute(imageLink,"href"));
+    const structured=html.match(/"(?:image|thumbnailUrl)"\\s*:\\s*(?:"([^"]+)"|\\[\\s*"([^"]+)")/i);
+    if(structured) candidates.push(structured[1]||structured[2]);
+    for(const raw of candidates) {
+      if(!raw) continue;
+      try {
+        const image=new URL(raw.replace(/&amp;/g,"&"),response.url||articleUrl);
+        if(image.protocol!=="https:"&&image.protocol!=="http:") continue;
+        if(/(?:^|[\\/_-])(logo|favicon|avatar|sprite|placeholder|icon)(?:[\\/_-]|\\.)/i.test(image.pathname)) continue;
+        return image.toString();
+      } catch { /* Try the next publisher image candidate. */ }
     }
     return null;
   } catch { return null; }
+}
+async function enrichMissingArticleImages(articles:WorldBriefArticle[],limit:number):Promise<WorldBriefArticle[]> {
+  const needsImages=articles.filter(article=>!article.imageUrl).slice(0,limit);
+  const resolved=await Promise.all(needsImages.map(async article=>({
+    url:article.url,imageUrl:await getPublisherOgImage(article.url)
+  })));
+  const imageByUrl=new Map(resolved.filter(item=>item.imageUrl).map(item=>[item.url,item.imageUrl as string]));
+  return articles.map(article=>article.imageUrl?article:{...article,imageUrl:imageByUrl.get(article.url)||null});
 }
 
 /** Google News RSS fallback: discovers current publisher reports for the selected country. */
@@ -297,12 +323,8 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
       category:classifyArticleCategory(title,link),sourceExcerpt:sourceExcerpt.length>30?sourceExcerpt:null
     }];
   });
-  // For leading stories without an RSS thumbnail, retrieve the publisher's own
-  // Open Graph image. Keep this bounded so a feed never fans out into 100 page fetches.
-  const needsImages=parsedArticles.filter(article=>!article.imageUrl).slice(0,16);
-  const resolved=await Promise.all(needsImages.map(async article=>({url:article.url,imageUrl:await getPublisherOgImage(article.url)})));
-  const imageByUrl=new Map(resolved.filter(item=>item.imageUrl).map(item=>[item.url,item.imageUrl as string]));
-  return parsedArticles.map(article=>article.imageUrl?article:{...article,imageUrl:imageByUrl.get(article.url)||null});
+  // Resolve missing lead-story photos from publisher metadata; never substitute logos.
+  return enrichMissingArticleImages(parsedArticles,16);
 }
 
 export async function getGlobalHeadlines(language: NewsLanguage, countryCode?: string, category?: string): Promise<WorldBriefArticle[]> {
