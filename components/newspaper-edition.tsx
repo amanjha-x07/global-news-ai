@@ -18,7 +18,7 @@ type Article = { id: string; title: string; url: string; imageUrl: string | null
 type EditionPayload = { publisher?: string; articles?: Article[]; fetchedAt?: string; error?: string; attribution?: string };
 
 export default function NewspaperEdition() {
-  const [publisherId, setPublisherId] = useState<(typeof publishers)[number]["id"]>("the-hindu");
+  const [publisherId, setPublisherId] = useState<(typeof publishers)[number]["id"] | "all">("all");
   const [language, setLanguage] = useState<"en" | "hi">("en");
   const [articles, setArticles] = useState<Article[]>([]);
   const [publisherName, setPublisherName] = useState("The Hindu");
@@ -36,19 +36,34 @@ export default function NewspaperEdition() {
 
   useEffect(() => {
     const selected = publishers.find(item => item.id === publisherId);
-    if (selected) setLanguage(selected.language === "Hindi" ? "hi" : "en");
+    setLanguage(selected?.language === "Hindi" ? "hi" : "en");
   }, [publisherId]);
 
   async function loadEdition() {
     setLoading(true); setError(""); setArticles([]);
     try {
-      const response = await fetch(`/api/public/newspaper-publisher?publisher=${publisherId}&language=${language}`, { cache: "no-store" });
-      const payload = await response.json() as EditionPayload;
-      if (!response.ok) throw new Error(payload.error || "This edition is temporarily unavailable.");
-      setArticles(payload.articles || []);
-      setPublisherName(payload.publisher || "Selected publisher");
-      setUpdated(payload.fetchedAt || "");
-      if (!payload.articles?.length) setError("No recent headlines were found for this publisher. Try again later.");
+      if (publisherId === "all") {
+        const editions = await Promise.all(publishers.map(async publisher => {
+          const editionLanguage = publisher.language === "Hindi" ? "hi" : "en";
+          const response = await fetch(`/api/public/newspaper-publisher?publisher=${publisher.id}&language=${editionLanguage}`, { cache: "no-store" });
+          const payload = await response.json() as EditionPayload;
+          if (!response.ok) throw new Error(payload.error || `${publisher.name} is temporarily unavailable.`);
+          return payload.articles || [];
+        }));
+        const combined = editions.flat();
+        setArticles(combined);
+        setPublisherName("All newspaper editions");
+        setUpdated(new Date().toISOString());
+        if (!combined.length) setError("No recent headlines were found across the selected publishers. Try again later.");
+      } else {
+        const response = await fetch(`/api/public/newspaper-publisher?publisher=${publisherId}&language=${language}`, { cache: "no-store" });
+        const payload = await response.json() as EditionPayload;
+        if (!response.ok) throw new Error(payload.error || "This edition is temporarily unavailable.");
+        setArticles(payload.articles || []);
+        setPublisherName(payload.publisher || "Selected publisher");
+        setUpdated(payload.fetchedAt || "");
+        if (!payload.articles?.length) setError("No recent headlines were found for this publisher. Try again later.");
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load this edition.");
     } finally { setLoading(false); }
@@ -74,25 +89,26 @@ export default function NewspaperEdition() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <label className="grid flex-1 gap-2 text-xs font-bold uppercase tracking-[.12em] text-[#625f59]">Select your newspaper
               <select value={publisherId} onChange={event => setPublisherId(event.target.value as typeof publisherId)} className="min-h-12 w-full border border-[#c9c4bb] bg-white px-3 text-base font-medium normal-case tracking-normal text-[#171717]">
+                <option value="all">All 7 newspapers</option>
                 {publishers.map(publisher => <option key={publisher.id} value={publisher.id}>{publisher.name}</option>)}
               </select>
             </label>
             <button type="button" onClick={() => void loadEdition()} disabled={loading} className="min-h-12 border border-[#a3292e] bg-[#a3292e] px-6 text-sm font-bold text-white disabled:opacity-60">{loading ? "Building edition…" : "Refresh edition ↻"}</button>
           </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#77736d]"><span>{selected?.language} edition · Latest available headlines</span><a href={selected?.epaperUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#a3292e] underline underline-offset-4">Open official daily e-paper ↗</a><span>{updated ? `Checked ${new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(updated))}` : "Preparing today's edition"}</span></div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#77736d]"><span>{selected ? `${selected.language} edition` : "English + Hindi editions"} · Latest available headlines</span>{selected && <a href={selected.epaperUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#a3292e] underline underline-offset-4">Open official daily e-paper ↗</a>}<span>{updated ? `Checked ${new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(updated))}` : "Preparing today's edition"}</span></div>
         </section>
 
         {openedStory && <div role="status" aria-live="polite" className="mt-6 flex flex-col gap-2 border-l-4 border-[#a3292e] bg-[#f7e9e8] px-4 py-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-[9px] font-bold uppercase tracking-[.16em] text-[#a3292e]">You selected this newspaper story</p><p className="mt-1 text-sm font-semibold text-[#171717]">{openedStory}</p><p className="mt-1 text-xs text-[#625f59]">The original publisher is opening in a new tab.</p></div><button type="button" onClick={() => setOpenedStory("")} className="self-start text-xs font-semibold text-[#a3292e] underline underline-offset-2">Dismiss</button></div>}
-        <div className="mt-8 flex flex-col gap-3 border-b-2 border-[#171717] pb-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a3292e]">Selected publication</p><h2 className="mt-2 font-serif text-4xl sm:text-5xl">{publisherName}</h2><p className="mt-2 text-xs text-[#77736d]">WorldBrief headline selection · Original publisher attribution retained</p></div><a href={selected?.epaperUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center bg-[#a3292e] px-5 text-xs font-bold text-white">Read today's full e-paper ↗</a></div>
+        <div className="mt-8 flex flex-col gap-3 border-b-2 border-[#171717] pb-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a3292e]">Selected publication</p><h2 className="mt-2 font-serif text-4xl sm:text-5xl">{publisherName}</h2><p className="mt-2 text-xs text-[#77736d]">WorldBrief headline selection · Original publisher attribution retained</p></div>{selected && <a href={selected.epaperUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center bg-[#a3292e] px-5 text-xs font-bold text-white">Read today's full e-paper ↗</a>}</div>
 
-        {loading ? <p className="py-20 text-center text-sm text-[#77736d]">Gathering the latest headlines from {selected?.name}…</p> : error ? <div role="status" className="mt-7 border border-[#d8b8b8] bg-[#f7e9e8] p-5 text-sm text-[#842126]">{error}</div> : articles.length === 0 ? <p className="py-16 text-center text-sm text-[#77736d]">No stories available.</p> : (
+        {loading ? <p className="py-20 text-center text-sm text-[#77736d]">Gathering the latest headlines from {selected?.name || "all seven newspapers"}…</p> : error ? <div role="status" className="mt-7 border border-[#d8b8b8] bg-[#f7e9e8] p-5 text-sm text-[#842126]">{error}</div> : articles.length === 0 ? <p className="py-16 text-center text-sm text-[#77736d]">No stories available.</p> : (
           <div className="mt-7 grid gap-x-7 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
             {articles.map((article, index) => <article key={article.id} className={index === 0 ? "sm:col-span-2 lg:col-span-3" : ""}>
-              <a href={article.url} target="_blank" rel="noopener noreferrer" onClick={() => setOpenedStory(`${publisherName} — ${article.title}`)} className="group block">
+              <a href={article.url} target="_blank" rel="noopener noreferrer" onClick={() => setOpenedStory(`${article.publisherName} — ${article.title}`)} className="group block">
                 {article.imageUrl ? <img src={article.imageUrl} alt="" loading="lazy" className={index === 0 ? "aspect-[16/8] w-full bg-[#e5e1d9] object-cover" : "aspect-[16/9] w-full bg-[#e5e1d9] object-cover"} /> : <div className={index === 0 ? "aspect-[16/8] bg-[#ded9cf]" : "aspect-[16/9] bg-[#ded9cf]"} />}
-                <p className="mt-3 text-[9px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{publisherName} · {article.category}</p>
+                <p className="mt-3 text-[9px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{article.publisherName} · {article.category}</p>
                 <h3 className={index === 0 ? "mt-2 max-w-5xl font-serif text-3xl leading-tight tracking-[-.025em] group-hover:text-[#8f252a] sm:text-5xl" : "mt-2 font-serif text-2xl leading-tight group-hover:text-[#8f252a]"}>{article.title}</h3>
-                <p className="mt-2 text-[10px] text-[#88837b]">{article.publishedAt ? new Date(article.publishedAt).toLocaleString("en-IN") : "Publication date unavailable"} · Read at original source ↗</p>
+                <p className="mt-2 text-[10px] text-[#88837b]">{article.publishedAt ? new Date(article.publishedAt).toLocaleString("en-IN") : "Publication date unavailable"} · Source: {article.publisherName} · <span className="font-semibold text-[#a3292e]">Read original report ↗</span></p>
               </a>
             </article>)}
           </div>
