@@ -7,6 +7,7 @@ import type { WorldBriefArticle } from "@/lib/news/types";
 import type { NewsLanguage } from "@/lib/news/types";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 function getRequestedDateRange(request: NextRequest): { start: string; end: string } | null {
   const date = request.nextUrl.searchParams.get("date");
@@ -88,20 +89,14 @@ export async function GET(request: NextRequest) {
     const pibArticles = pibResult.articles;
     const googleArticles = googleResult.articles;
     if (liveArticles.length === 0 && archivedArticles.length === 0 && pibArticles.length === 0 && googleArticles.length === 0) {
-      const liveCode = liveResult.error instanceof Error ? liveResult.error.message : "NO_LIVE_ARTICLES";
-      const pibCode = pibResult.error instanceof Error ? pibResult.error.message : (pibArticles.length ? "ok" : "no_articles");
-      console.error("[WorldBrief public news] Both live news and archive fallback unavailable", {
-        language,
-        liveCode,
-        archiveStatus: archiveResult.status,
-        pibStatus: pibCode,
+      console.warn("[WorldBrief public news] No indexed reports returned for country", {
+        countryCode, language,
+        gdelt: liveResult.error instanceof Error ? liveResult.error.message : "no_articles",
+        googleNews: googleResult.error instanceof Error ? googleResult.error.message : "no_articles",
       });
       return NextResponse.json(
-        {
-          error: "Public headlines are temporarily unavailable.",
-          diagnostic: { liveProvider: liveCode, archive: archiveResult.status, pibFallback: pibCode },
-        },
-        { status: liveCode === "NEWS_PROVIDER_RATE_LIMIT" ? 429 : 502, headers: { "Cache-Control": "no-store" } },
+        { articles: [], language, countryCode: countryCode || null, edition: "country", publicPreview: true, aiBriefs: Boolean(process.env.GEMINI_API_KEY), providers: { gdelt: false, googleNews: false, pib: false, archive: false }, fetchedAt: new Date().toISOString(), message: "No matching indexed reports were returned. Try another language or refresh shortly." },
+        { headers: { "Cache-Control": "no-store" } },
       );
     }
     const liveByUrl = new Map(liveArticles.map((article) => [article.url, article]));
