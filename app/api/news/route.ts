@@ -58,10 +58,15 @@ export async function GET(request: NextRequest) {
     // Reuse the environment values validated before authentication.
     // Read the stored daily archive for the selected date. The archive contains
     // provider-approved metadata only; live historical results are merged below.
-    const archivePromise = range
-      ? getArchivedHeadlines(supabaseUrl, publishableKey, language, range.start, range.end, token)
-          .catch(() => [] as WorldBriefArticle[])
-      : Promise.resolve([] as WorldBriefArticle[]);
+    // Always include stored metadata: the selected day for archive editions,
+    // or the most recent 24 hours for the live front page.
+    const archiveRange = range ?? {
+      start: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+      end: new Date().toISOString(),
+    };
+    const archivePromise = getArchivedHeadlines(
+      supabaseUrl, publishableKey, language, archiveRange.start, archiveRange.end, token,
+    ).catch(() => [] as WorldBriefArticle[]);
 
     // Fetch live and archived editions concurrently so a slow upstream provider
     // does not delay the database fallback unnecessarily.
