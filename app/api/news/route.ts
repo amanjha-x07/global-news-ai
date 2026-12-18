@@ -57,8 +57,12 @@ export async function GET(request: NextRequest) {
     const range = getRequestedDateRange(request);
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-    const archiveStart = range?.start ?? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-    const archiveEnd = range?.end ?? new Date().toISOString();
+    // Read the stored daily archive for the selected date. The archive contains
+    // provider-approved metadata only; live historical results are merged below.
+    const archivePromise = range
+      ? getArchivedHeadlines(supabaseUrl, publishableKey, language, range.start, range.end, token)
+          .catch(() => [] as WorldBriefArticle[])
+      : Promise.resolve([] as WorldBriefArticle[]);
 
     // Fetch live and archived editions concurrently so a slow upstream provider
     // does not delay the database fallback unnecessarily.
@@ -70,10 +74,6 @@ export async function GET(request: NextRequest) {
       (articles) => ({ articles, error: null as unknown }),
       (error: unknown) => ({ articles: [] as WorldBriefArticle[], error }),
     );
-
-    // The archive table does not yet store a country code. Do not mix
-    // unfiltered worldwide archive rows into a user's country edition.
-    const archivePromise = Promise.resolve([] as WorldBriefArticle[]);
 
     const pibPromise = countryCode === "IN" && (!range || isCurrentEdition)
       ? getPibHeadlines(language === "hi" ? "hi" : "en").catch(() => [] as WorldBriefArticle[])
