@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
   if (profileError || !profile) return NextResponse.json({ error: "Your language preference could not be loaded." }, { status: 400 });
   const language = typeof profile.preferred_language === "string" ? profile.preferred_language : "en";
   const requestedCategory = (request.nextUrl.searchParams.get("category") || "").trim().toLowerCase();
-  const allowedCategories = new Set(["india", "world", "business", "technology", "science", "sports", "education", "entertainment", "health"]);
+  const allowedCategories = new Set(["india", "world", "business", "technology", "science", "sports", "education", "entertainment", "health", "local"]);
   const category = requestedCategory === "india" ? "country" : allowedCategories.has(requestedCategory) ? requestedCategory : undefined;
   const countryCode = typeof profile.country_code === "string" ? profile.country_code.toUpperCase() : "";
   if (!/^[A-Z]{2}$/.test(countryCode)) return NextResponse.json({ error: "Choose a valid country in Language & Region." }, { status: 422 });
