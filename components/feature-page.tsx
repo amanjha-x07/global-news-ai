@@ -19,6 +19,7 @@ export default function FeaturePage({ section }: { section: SiteSection }) {
   if (NEWS_DESKS[section.slug]) return <NewsSection mode="trending" category={NEWS_DESKS[section.slug]} />;
   if (section.slug === "daily-quiz") return <><SiteHeader /><DailyQuiz /></>;
   if (section.slug === "newspaper-edition") return <NewspaperEdition />;
+  if (section.slug === "newspaper") return <NewsSection mode="newspaper" />;
   const related = SITE_SECTIONS.filter(item => item.slug !== section.slug).slice(0, 6);
   return <main className="min-h-screen bg-[#f7f5f0] text-[#171717]">
     <SiteHeader />
