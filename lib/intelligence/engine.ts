@@ -105,7 +105,7 @@ export type IntelligenceBenchmarkMetrics = {
   citationCoverage: number;
   counts: { expectedClaims: number; predictedClaims: number; expectedEvidencePairs: number; predictedEvidencePairs: number };
 };
-const normalise = (value: string) => value.toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+const normalise = (value: string) => value.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 /** Compare reviewed gold annotations with engine output; this reports metrics, never fabricated benchmark scores. */
 export function evaluateEvidenceBenchmark(expected: IntelligenceBenchmarkCase, actual: IntelligenceResult): IntelligenceBenchmarkMetrics {
