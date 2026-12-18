@@ -25,7 +25,9 @@ export default function AuthCallbackPage() {
         if (userError) throw userError;
         if (!data.user) throw new Error("No signed-in user was returned. Please try again.");
         await ensureUserProfile(data.user);
-        window.location.replace("/");
+        const requestedPath = params.get("next");
+        const destination = requestedPath?.startsWith("/") && !requestedPath.startsWith("//") ? requestedPath : "/";
+        window.location.replace(destination);
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Sign-in could not be completed.");
       }
