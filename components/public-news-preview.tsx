@@ -24,7 +24,7 @@ export default function PublicNewsPreview() {
       setLoading(true);
       setError("");
       try {
-        const response = await fetch(`/api/public/news?language=${language}`, {
+        const response = await fetch(`/api/public/news?country=IN&language=${language}`, {
           cache: "no-store",
           signal: controller.signal,
         });
