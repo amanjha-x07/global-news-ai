@@ -84,12 +84,12 @@ export default function NewspaperEdition() {
         <header className="border-b-2 border-[#171717] pb-6">
           <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#a3292e]">WorldBrief · Publisher editions</p>
           <div className="mt-3 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div><h1 className="font-serif text-5xl tracking-[-.05em] sm:text-6xl">Newspaper Edition</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-[#77736d]">Choose a newspaper. WorldBrief assembles a clean daily front page from its publicly indexed headlines, with every story linking back to the original publisher.</p></div>
+            <div><h1 className="font-serif text-5xl tracking-[-.05em] sm:text-6xl">Newspaper Edition</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-[#77736d]">A curated front page of the latest available publisher headlines. Open any story to continue reading on its original newspaper website.</p></div>
             <Link href="/newspaper" className="text-sm font-semibold text-[#a3292e] underline underline-offset-4">Daily News & previous archive ↗</Link>
           </div>
         </header>
 
-        <section className="mt-7 border border-[#d8d4cc] bg-[#eeece6] p-4 sm:p-6">
+        <section className="mt-7 border-y border-[#d8d4cc] bg-[#eeece6] p-4 sm:p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <label className="grid flex-1 gap-2 text-xs font-bold uppercase tracking-[.12em] text-[#625f59]">Select your newspaper
               <select value={publisherId} onChange={event => setPublisherId(event.target.value as typeof publisherId)} className="min-h-12 w-full border border-[#c9c4bb] bg-white px-3 text-base font-medium normal-case tracking-normal text-[#171717]">
@@ -106,15 +106,25 @@ export default function NewspaperEdition() {
         <div className="mt-8 flex flex-col gap-3 border-b-2 border-[#171717] pb-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a3292e]">Selected publication</p><h2 className="mt-2 font-serif text-4xl sm:text-5xl">{publisherName}</h2><p className="mt-2 text-xs text-[#77736d]">WorldBrief headline selection · Original publisher attribution retained</p></div>{selected && <a href={selected.epaperUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center bg-[#a3292e] px-5 text-xs font-bold text-white">Read today's full e-paper ↗</a>}</div>
 
         {loading ? <p className="py-20 text-center text-sm text-[#77736d]">Gathering the latest headlines from {selected?.name || "all seven newspapers"}…</p> : error ? <div role="status" className="mt-7 border border-[#d8b8b8] bg-[#f7e9e8] p-5 text-sm text-[#842126]">{error}</div> : articles.length === 0 ? <p className="py-16 text-center text-sm text-[#77736d]">No stories available.</p> : (
-          <div className="mt-7 grid gap-x-7 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
-            {articles.map((article, index) => <article key={article.id} className={index === 0 ? "sm:col-span-2 lg:col-span-3" : ""}>
-              <a href={article.url} target="_blank" rel="noopener noreferrer" onClick={() => setOpenedStory(`${article.publisherName} — ${article.title}`)} className="group block">
-                {article.imageUrl ? <img src={article.imageUrl} alt="" loading="lazy" className={index === 0 ? "aspect-[16/8] w-full bg-[#e5e1d9] object-cover" : "aspect-[16/9] w-full bg-[#e5e1d9] object-cover"} /> : <div className={index === 0 ? "aspect-[16/8] bg-[#ded9cf]" : "aspect-[16/9] bg-[#ded9cf]"} />}
-                <p className="mt-3 text-[9px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{article.publisherName} · {article.category}</p>
-                <h3 className={index === 0 ? "mt-2 max-w-5xl font-serif text-3xl leading-tight tracking-[-.025em] group-hover:text-[#8f252a] sm:text-5xl" : "mt-2 font-serif text-2xl leading-tight group-hover:text-[#8f252a]"}>{article.title}</h3>
-                <p className="mt-2 text-[10px] text-[#88837b]">{article.publishedAt ? new Date(article.publishedAt).toLocaleString("en-IN") : "Publication date unavailable"} · Source: {article.publisherName} · <span className="font-semibold text-[#a3292e]">Read original report ↗</span></p>
-              </a>
-            </article>)}
+          <div className="mt-7 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+            {articles.map((article, index) => (
+              <article key={article.id} className={index === 0 ? "group overflow-hidden border-b-2 border-[#171717] pb-7 sm:col-span-2 lg:col-span-3" : "group border-b border-[#d8d4cc] pb-6"}>
+                <a href={article.url} target="_blank" rel="noopener noreferrer" onClick={() => setOpenedStory(`${article.publisherName} — ${article.title}`)} className={index === 0 ? "grid gap-5 md:grid-cols-[1.35fr_1fr] md:items-center" : "block"}>
+                  <div className={index === 0 ? "relative aspect-[16/9] overflow-hidden bg-[#ded9cf] md:aspect-[16/10]" : "relative aspect-[16/9] overflow-hidden bg-[#ded9cf]"}>
+                    <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-br from-[#ded9cf] via-[#d5cfc3] to-[#b9b0a2] p-5">
+                      <span className="font-serif text-4xl text-[#a3292e]/70">WB</span>
+                      <span className="mt-1 text-[9px] font-bold uppercase tracking-[.2em] text-[#625f59]">{article.publisherName}</span>
+                    </div>
+                    {article.imageUrl && <img src={article.imageUrl} alt={article.title} loading={index === 0 ? "eager" : "lazy"} onError={event => { event.currentTarget.style.display = "none"; }} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.025]" />}
+                  </div>
+                  <div className={index === 0 ? "py-1 md:pr-5" : "pt-3"}>
+                    <p className="text-[9px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{article.publisherName} <span className="text-[#aaa39a]">/</span> {article.category}</p>
+                    <h3 className={index === 0 ? "mt-3 max-w-3xl font-serif text-3xl leading-[1.08] tracking-[-.035em] group-hover:text-[#8f252a] sm:text-5xl" : "mt-2 font-serif text-2xl leading-tight tracking-[-.02em] group-hover:text-[#8f252a]"}>{article.title}</h3>
+                    <p className="mt-3 text-[10px] text-[#88837b]">{article.publishedAt ? new Date(article.publishedAt).toLocaleString("en-IN") : "Latest indexed report"} · <span className="font-semibold text-[#a3292e]">Read original report ↗</span></p>
+                  </div>
+                </a>
+              </article>
+            ))}
           </div>
         )}
         <footer className="mt-12 border-t border-[#d8d4cc] pt-5 text-xs leading-5 text-[#77736d]">Headlines are discovered through GDELT's public news index and linked to the publisher's own website. WorldBrief does not reproduce full newspaper articles or claim to be the publisher's official edition. Availability depends on indexing and each publisher's public pages.</footer>
