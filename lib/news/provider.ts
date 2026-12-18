@@ -222,12 +222,15 @@ function getTag(block:string,tag:string):string {
   return match ? decodeXml(match[1]) : "";
 }
 /** Google News RSS fallback: discovers current publisher reports for the selected country. */
-export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLanguage):Promise<WorldBriefArticle[]> {
+export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLanguage,category?:string):Promise<WorldBriefArticle[]> {
   const code=countryCode.toUpperCase();
   const countryName=COUNTRY_NAMES[code];
   if(!countryName) return [];
   const locale=language==="hi"?"hi":"en";
-  const params=new URLSearchParams({q:countryName+" when:1d",hl:locale,gl:code,ceid:code+":"+locale});
+  const normalizedCategory=(category||"").trim().toLowerCase();
+  const categoryTerms=CATEGORY_TERMS[normalizedCategory];
+  const scopedQuery=categoryTerms ? `${countryName} ${categoryTerms.replace(/^\\(|\\)$/g,"")}` : countryName;
+  const params=new URLSearchParams({q:scopedQuery+" when:1d",hl:locale,gl:code,ceid:code+":"+locale});
   const response=await fetch("https://news.google.com/rss/search?"+params.toString(),{
     headers:{Accept:"application/rss+xml, application/xml, text/xml","User-Agent":"WorldBrief/1.0"},
     cache:"no-store",signal:AbortSignal.timeout(10000)
