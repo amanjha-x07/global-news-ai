@@ -160,12 +160,57 @@ async function getPublisherRss(id: PublisherId) {
   });
 }
 
+async function getGoogleNewsPublisherRss(id: PublisherId) {
+  const publisher = publishers[id];
+  const language = id === "dainik-bhaskar" || id === "dainik-jagran" ? "hi" : "en";
+  const params = new URLSearchParams({
+    q: `site:${publisher.domain}`,
+    hl: language === "hi" ? "hi-IN" : "en-IN",
+    gl: "IN",
+    ceid: language === "hi" ? "IN:hi" : "IN:en",
+  });
+  const response = await fetch(`https://news.google.com/rss/search?${params.toString()}`, {
+    headers: { Accept: "application/rss+xml, application/xml, text/xml", "User-Agent": "Mozilla/5.0 (compatible; WorldBrief/1.0)" },
+    cache: "no-store",
+    signal: AbortSignal.timeout(9000),
+  });
+  if (!response.ok) throw new Error(`GOOGLE_NEWS_${id}_HTTP_${response.status}`);
+  const xml = await response.text();
+  const items = xml.match(/<item\\b[\\s\\S]*?<\\/item>/gi) || [];
+  return items.flatMap(item => {
+    const title = xmlTag(item, "title");
+    const link = safeUrl(xmlTag(item, "link"));
+    const sourceMatch = item.match(/<source\\b[^>]*url=["']([^"']+)["'][^>]*>([\\s\\S]*?)<\\/source>/i);
+    const sourceUrl = safeUrl(sourceMatch ? decodeXml(sourceMatch[1]) : null);
+    const sourceHost = sourceUrl ? new URL(sourceUrl).hostname.toLowerCase() : "";
+    if (!title || !link || !sourceUrl || !(sourceHost === publisher.domain || sourceHost.endsWith("." + publisher.domain))) return [];
+    const date = xmlTag(item, "pubDate");
+    const imageMatch = item.match(/<(?:media:content|media:thumbnail|enclosure)\\b[^>]*\\burl=["']([^"']+)["']/i);
+    return [{
+      id: link,
+      title: title.replace(/\\s+-\\s+[^-]+$/, "").trim(),
+      url: link,
+      imageUrl: safeUrl(imageMatch ? decodeXml(imageMatch[1]) : null),
+      publishedAt: date && !Number.isNaN(Date.parse(date)) ? new Date(date).toISOString() : null,
+      publisherName: publisher.name,
+      publisherUrl: sourceUrl,
+      category: "Top Stories",
+    }];
+  });
+}
+
 async function getPublisherEdition(id: PublisherId) {
   try {
     const rss = await getPublisherRss(id);
     if (rss.length) return { id, articles: rss, source: "Publisher RSS", failed: false };
   } catch {
-    // Continue to the independent public news index.
+    // Try a separate publisher-filtered Google News RSS index next.
+  }
+  try {
+    const indexedRss = await getGoogleNewsPublisherRss(id);
+    if (indexedRss.length) return { id, articles: indexedRss, source: "Google News publisher-filtered RSS", failed: false };
+  } catch {
+    // Continue to GDELT as the final independent fallback.
   }
   try {
     const publisher = publishers[id];
