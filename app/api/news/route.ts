@@ -86,7 +86,7 @@ export async function GET(request: NextRequest) {
     // Google News RSS is an independent fallback for signed-in country editions.
     // This prevents a GDELT outage from blanking the authenticated front page.
     const googlePromise = !range || isCurrentEdition
-      ? getGoogleNewsHeadlines(countryCode, newsLanguage).catch(() => [] as WorldBriefArticle[])
+      ? getGoogleNewsHeadlines(countryCode, newsLanguage, category).catch(() => [] as WorldBriefArticle[])
       : Promise.resolve([] as WorldBriefArticle[]);
 
     const [liveResult, archivedArticles, pibArticles, googleArticles] = await Promise.all([livePromise, archivePromise, pibPromise, googlePromise]);
