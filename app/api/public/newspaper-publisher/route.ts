@@ -13,7 +13,7 @@ const publishers = {
 } as const;
 
 type PublisherId = keyof typeof publishers;
-type GdeltArticle = { url?: string; title?: string; socialimage?: string; seendate?: string; domain?: string; language?: string };
+type GdeltArticle = { url?: string; title?: string; socialimage?: string; seendate?: string; domain?: string };
 type GdeltResponse = { articles?: GdeltArticle[] };
 
 function safeUrl(value: unknown): string | null {
@@ -22,6 +22,51 @@ function safeUrl(value: unknown): string | null {
     const url = new URL(value);
     return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
   } catch { return null; }
+}
+
+function decodeXml(value: string): string {
+  return value
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([\da-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
+    .trim();
+}
+
+function xmlTag(block: string, tag: string): string {
+  const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = block.match(new RegExp(`<(?:[\\w.-]+:)?${escaped}\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?${escaped}\\s*>`, "i"));
+  return match ? decodeXml(match[1].replace(/<[^>]+>/g, " ").replace(/\\s+/g, " ")) : "";
+}
+
+async function getTheHinduRss() {
+  const response = await fetch("https://www.thehindu.com/feeder/default.rss", {
+    headers: { Accept: "application/rss+xml, application/xml, text/xml", "User-Agent": "WorldBrief/1.0 (+https://global-news-ai-tau.vercel.app)" },
+    cache: "no-store",
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!response.ok) throw new Error(`The Hindu RSS returned HTTP ${response.status}`);
+  const xml = await response.text();
+  const items = xml.match(/<item\b[\s\S]*?<\/item>/gi) || [];
+  const articles = items.flatMap((item, index) => {
+    const title = xmlTag(item, "title");
+    const url = safeUrl(xmlTag(item, "link"));
+    if (!title || !url || new URL(url).hostname !== "www.thehindu.com" && !new URL(url).hostname.endsWith(".thehindu.com")) return [];
+    const date = xmlTag(item, "pubDate");
+    const imageMatch = item.match(/<(?:media:content|media:thumbnail|enclosure)\b[^>]*\burl=["']([^"']+)["']/i);
+    return [{
+      id: url,
+      title,
+      url,
+      imageUrl: safeUrl(imageMatch ? decodeXml(imageMatch[1]) : null),
+      publishedAt: date && !Number.isNaN(Date.parse(date)) ? new Date(date).toISOString() : null,
+      publisherName: publishers["the-hindu"].name,
+      publisherUrl: "https://www.thehindu.com/",
+      category: "Top Stories",
+    }];
+  });
+  return articles;
 }
 
 function publisherForDomain(value?: string) {
@@ -37,6 +82,25 @@ export async function GET(request: NextRequest) {
   const all = requested === "all";
   if (!requested || (!all && !(requested in publishers))) {
     return NextResponse.json({ error: "Choose a supported newspaper." }, { status: 400 });
+  }
+
+  // The Hindu has a publisher-provided RSS feed, so do not make its edition
+  // depend on the third-party GDELT index.
+  if (requested === "the-hindu") {
+    try {
+      const articles = await getTheHinduRss();
+      return NextResponse.json({
+        publisher: publishers["the-hindu"].name,
+        articles,
+        fetchedAt: new Date().toISOString(),
+        source: "The Hindu publisher RSS",
+        attribution: "Headlines, publication dates and links are taken from The Hindu's RSS feed. Read the full report on The Hindu's website.",
+      }, { headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300" } });
+    } catch {
+      return NextResponse.json({
+        error: "WorldBrief could not reach The Hindu's live RSS feed. Please refresh shortly.",
+      }, { status: 502, headers: { "Cache-Control": "no-store" } });
+    }
   }
 
   const language = request.nextUrl.searchParams.get("language") === "hi" ? "hindi" : "english";
