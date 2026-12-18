@@ -242,8 +242,15 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
     const publishedAt=date&&!Number.isNaN(Date.parse(date))?new Date(date).toISOString():null;
     const description=getTag(block,"description");
     const sourceExcerpt=description.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,700);
-    const imageMatch=block.match(/<(?:media:content|enclosure)[^>]*url=["']([^"']+)["']/i) || description.match(/<img[^>]+src=["']([^"']+)["']/i);
-    const imageUrl=safeHttpUrl(imageMatch?.[1]);
+    // Google News RSS can expose thumbnails through several Media RSS fields.
+    // Prefer an explicit media thumbnail, then media content/enclosure, then HTML images.
+    const imageCandidates = [
+      block.match(/<(?:media:thumbnail|media:content|enclosure)\b[^>]*\burl=["']([^"']+)["']/i)?.[1],
+      description.match(/<img\b[^>]*(?:src|data-src)=["']([^"']+)["']/i)?.[1],
+      description.match(/<img\b[^>]*srcset=["']([^"']+)["']/i)?.[1]?.split(",")[0]?.trim().split(/\s+/)[0],
+      block.match(/<image>\s*<url>([\s\S]*?)<\/url>\s*<\/image>/i)?.[1],
+    ].filter((value): value is string => Boolean(value));
+    const imageUrl = imageCandidates.map((value) => safeHttpUrl(decodeXml(value.startsWith("//") ? "https:" + value : value))).find(Boolean) || null;
     if(!title||!link) return [];
     return [{
       id:link,title,url:link,imageUrl,publishedAt,languageCode:language,
