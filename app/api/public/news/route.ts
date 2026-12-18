@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Choose a valid two-letter country code." }, { status: 400 });
   }
   const requestedCategory = (request.nextUrl.searchParams.get("category") || "").trim().toLowerCase();
-  const allowedCategories = new Set(["india", "world", "business", "technology", "science", "sports", "education", "entertainment", "health"]);
+  const allowedCategories = new Set(["india", "world", "business", "technology", "science", "sports", "education", "entertainment", "health", "local"]);
   const category = allowedCategories.has(requestedCategory) ? requestedCategory : undefined;
   try {
     const range = getRequestedDateRange(request);
