@@ -17,7 +17,7 @@ const COUNTRIES = [
 ] as const;
 
 type Article = { id:string; title:string; url:string; imageUrl:string|null; publishedAt:string|null; publisherName:string; publisherUrl:string|null; category:string|null; aiSummary?:string|null; aiGenerated?:boolean };
-type NewsPayload = { articles?: Article[]; error?: string; fetchedAt?: string; providers?: { gdelt?: boolean; pib?: boolean } };
+type NewsPayload = { articles?: Article[]; error?: string; message?: string; fetchedAt?: string; aiBriefs?: boolean; providers?: { gdelt?: boolean; googleNews?: boolean; pib?: boolean } };
 
 function timeLabel(value:string|null) {
   if (!value) return "Recently indexed";
@@ -73,7 +73,7 @@ export default function LiveUpdatesDesk() {
       const rows = Array.isArray(payload.articles) ? payload.articles : [];
       setArticles(rows);
       setLastUpdated(payload.fetchedAt || new Date().toISOString());
-      if (!rows.length) setError("No recent reports are available for this country right now. Please refresh shortly.");
+      if (!rows.length) setError(payload.message || "No recent reports are available for this country right now. Please refresh shortly.");
     } catch(cause) {
       setArticles([]);
       setError(cause instanceof Error ? cause.message : "Could not load live updates.");
