@@ -35,14 +35,38 @@ function formatDate(value: string | null, language: string) {
 }
 
 function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
-  const [imageFailed, setImageFailed] = useState(false);
-  useEffect(() => { setImageFailed(false); }, [article.image_url]);
+  const [imageSrc, setImageSrc] = useState(article.image_url || "");
+  const [fallbackStage, setFallbackStage] = useState(0);
+  useEffect(() => {
+    setImageSrc(article.image_url || "");
+    setFallbackStage(0);
+  }, [article.image_url, article.canonical_url]);
+  const publisherIcon = (() => {
+    try {
+      const host = new URL(article.canonical_url).hostname;
+      return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=256`;
+    } catch { return ""; }
+  })();
+  const handleImageError = () => {
+    if (fallbackStage === 0 && article.image_url) {
+      setImageSrc(`https://images.weserv.nl/?url=${encodeURIComponent(article.image_url)}&w=1200&h=675&fit=cover`);
+      setFallbackStage(1);
+      return;
+    }
+    if (fallbackStage <= 1 && publisherIcon) {
+      setImageSrc(publisherIcon);
+      setFallbackStage(2);
+      return;
+    }
+    setImageSrc("");
+    setFallbackStage(3);
+  };
   return (
     <div className={`relative flex w-full items-end overflow-hidden bg-[linear-gradient(135deg,#252525,#6d6258)] ${className}`}>
-      {article.image_url && !imageFailed ? <img src={article.image_url} alt={article.title} loading="lazy" decoding="async" onError={() => setImageFailed(true)} className="absolute inset-0 h-full w-full object-cover" /> : <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_15%,rgba(163,41,46,.45),transparent_38%),linear-gradient(135deg,#252525,#6d6258)]" />}
+      {imageSrc ? <img src={imageSrc} alt={article.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={handleImageError} className={`absolute inset-0 h-full w-full ${fallbackStage === 2 ? "object-contain p-12 opacity-80" : "object-cover"}`} /> : <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_15%,rgba(163,41,46,.45),transparent_38%),linear-gradient(135deg,#252525,#6d6258)]" />}
       <div className="relative z-10 w-full bg-gradient-to-t from-black/85 via-black/35 to-transparent p-4 pt-12 text-white">
         <span className="text-[10px] font-bold uppercase tracking-[.2em] text-white/75">WorldBrief visual desk · {article.category || "Top Stories"}</span>
-        {!article.image_url || imageFailed ? <span className="mt-2 block text-xs text-white/75">Publisher image unavailable</span> : null}
+        {!imageSrc ? <span className="mt-2 block text-xs text-white/75">Visual unavailable from publisher</span> : null}
       </div>
     </div>
   );
@@ -203,7 +227,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
     void loadArticles();
     const refreshInterval = window.setInterval(() => { void loadArticles(); }, 5 * 60 * 1000);
     return () => { active = false; window.clearInterval(refreshInterval); };
-  }, [profile, mode, selectedDate, isPublicPreview, publicLanguage]);
+  }, [profile, mode, selectedDate, isPublicPreview, publicLanguage, category, searchEnabled]);
 
   const grouped = useMemo(() => articles.filter(article => article.id !== articles[0]?.id).reduce<Record<string, Article[]>>((groups, article) => {
     const key = article.category?.trim() || "Top Stories";
