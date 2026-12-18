@@ -118,6 +118,74 @@ async function getTheHinduGdeltFallback() {
   });
 }
 
+const publisherFeeds: Partial<Record<PublisherId, string>> = {
+  "times-of-india": "https://timesofindia.indiatimes.com/rssfeedstopstories.cms",
+  "indian-express": "https://indianexpress.com/section/india/feed/",
+  "hindustan-times": "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml",
+  "economic-times": "https://economictimes.indiatimes.com/rssfeedstopstories.cms",
+  "dainik-bhaskar": "https://www.bhaskar.com/rss-v1--category-1061.xml",
+  "dainik-jagran": "https://www.jagran.com/rss/news.xml",
+};
+
+async function getPublisherRss(id: PublisherId) {
+  const feedUrl = id === "the-hindu"
+    ? "https://www.thehindu.com/feeder/default.rss"
+    : publisherFeeds[id];
+  if (!feedUrl) return [];
+  const response = await fetch(feedUrl, {
+    headers: { Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml", "User-Agent": "WorldBrief/1.0 (+https://global-news-ai-tau.vercel.app)" },
+    cache: "force-cache",
+    next: { revalidate: 120 },
+    signal: AbortSignal.timeout(7000),
+  });
+  if (!response.ok) throw new Error(`RSS_${id}_HTTP_${response.status}`);
+  const xml = await response.text();
+  const items = xml.match(/<(?:item|entry)\\b[\\s\\S]*?<\\/(?:item|entry)>/gi) || [];
+  return items.flatMap(item => {
+    const title = xmlTag(item, "title");
+    const linkTag = item.match(/<(?:[\\w.-]+:)?link\\b[^>]*href=["']([^"']+)["'][^>]*\\/?\\s*>/i);
+    const url = safeUrl(linkTag ? decodeXml(linkTag[1]) : xmlTag(item, "link"));
+    const host = url ? new URL(url).hostname.toLowerCase() : "";
+    const publisher = publishers[id];
+    if (!title || !url || !(host === publisher.domain || host.endsWith("." + publisher.domain))) return [];
+    const date = xmlTag(item, "pubDate") || xmlTag(item, "published") || xmlTag(item, "updated") || xmlTag(item, "dc:date");
+    const imageMatch = item.match(/<(?:media:content|media:thumbnail|enclosure)\\b[^>]*\\burl=["']([^"']+)["']/i);
+    return [{
+      id: url, title, url,
+      imageUrl: safeUrl(imageMatch ? decodeXml(imageMatch[1]) : null),
+      publishedAt: date && !Number.isNaN(Date.parse(date)) ? new Date(date).toISOString() : null,
+      publisherName: publisher.name, publisherUrl: `https://www.${publisher.domain}`,
+      category: "Top Stories",
+    }];
+  });
+}
+
+async function getPublisherEdition(id: PublisherId) {
+  try {
+    const rss = await getPublisherRss(id);
+    if (rss.length) return { id, articles: rss, source: "Publisher RSS", failed: false };
+  } catch {
+    // Continue to the independent public news index.
+  }
+  try {
+    const publisher = publishers[id];
+    const indexed = await fetchGdeltArticles(`domain:${publisher.domain}`, "100", "7d");
+    const articles = indexed.flatMap(item => {
+      const url = safeUrl(item.url);
+      const host = url ? new URL(url).hostname.toLowerCase() : "";
+      if (!url || !item.title?.trim() || !(host === publisher.domain || host.endsWith("." + publisher.domain))) return [];
+      return [{
+        id: url, title: item.title.trim(), url, imageUrl: safeUrl(item.socialimage),
+        publishedAt: item.seendate || null, publisherName: publisher.name,
+        publisherUrl: `https://www.${publisher.domain}`, category: "Top Stories",
+      }];
+    });
+    return { id, articles, source: articles.length ? "GDELT public news index" : "No indexed headlines", failed: false };
+  } catch {
+    return { id, articles: [], source: "Unavailable", failed: true };
+  }
+}
+
 function publisherForDomain(value?: string) {
   if (!value) return null;
   const domain = value.toLowerCase().replace(/^www\./, "");
@@ -133,98 +201,37 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Choose a supported newspaper." }, { status: 400 });
   }
 
-  // The Hindu has a publisher-provided RSS feed, so do not make its edition
-  // depend on the third-party GDELT index.
-  if (requested === "the-hindu") {
-    let articles: Awaited<ReturnType<typeof getTheHinduRss>> = [];
-    let source = "The Hindu publisher RSS";
-    try {
-      articles = await getTheHinduRss();
-    } catch {
-      // A publisher RSS outage must not prevent the independent index fallback.
-    }
-    if (!articles.length) {
-      try {
-        articles = await getTheHinduGdeltFallback();
-        source = "GDELT public news index (The Hindu domain)";
-      } catch {
-        return NextResponse.json({
-          error: "The Hindu's live feed is temporarily unavailable. Please try again shortly.",
-        }, { status: 502, headers: { "Cache-Control": "no-store" } });
-      }
-    }
-    return NextResponse.json({
-      publisher: publishers["the-hindu"].name,
-      articles,
-      fetchedAt: new Date().toISOString(),
-      source,
-      attribution: source === "The Hindu publisher RSS"
-        ? "Headlines, publication dates and links are taken from The Hindu's RSS feed. Read the full story on The Hindu's website."
-        : "Headlines and links are discovered from publicly indexed The Hindu pages. Read the full story on The Hindu's website.",
-    }, { headers: { "Cache-Control": "public, s-maxage=90, stale-while-revalidate=600" } });
-  }
-
-  const selectedPublisher = all ? null : publishers[requested as PublisherId];
-  const selectedIds = all ? Object.keys(publishers) as PublisherId[] : [requested as PublisherId];
-  const collected: GdeltArticle[] = [];
-  const failures: string[] = [];
-
-  if (!all) {
-    const publisher = publishers[requested as PublisherId];
-    try {
-      collected.push(...await fetchGdeltArticles(`domain:${publisher.domain}`, "100", "7d"));
-    } catch (error) {
-      failures.push(error instanceof Error ? error.message : "UPSTREAM_ERROR");
-    }
-  } else {
-    const domainItems = selectedIds.map(id => ({ id, domain: publishers[id].domain }));
-    const results = await fetchInBatches(domainItems, 3, async item => ({
-      id: item.id,
-      articles: await fetchGdeltArticles(`domain:${item.domain}`, "60", "7d"),
-    }));
-    for (const result of results) {
-      if (result.status === "fulfilled") collected.push(...result.value.articles);
-      else failures.push(result.reason instanceof Error ? result.reason.message : "UPSTREAM_ERROR");
-    }
-  }
-
-  if (!collected.length && failures.includes("RATE_LIMIT")) {
-    return NextResponse.json(
-      { error: "The news index is busy right now. Please wait a few seconds and refresh." },
-      { status: 429, headers: { "Retry-After": "8", "Cache-Control": "no-store" } }
-    );
-  }
-  if (!collected.length && failures.length) {
-    const timedOut = failures.some(value => value.includes("TimeoutError") || value.includes("AbortError"));
-    return NextResponse.json({
-      error: timedOut
-        ? "The newspaper service is taking longer than usual. Please refresh shortly."
-        : "The newspaper service is temporarily unavailable. Please try again shortly.",
-    }, { status: 502, headers: { "Cache-Control": "no-store" } });
-  }
-
+  const ids = (all ? Object.keys(publishers) : [requested]) as PublisherId[];
+  // Each newspaper has its own publisher RSS first, then an independent GDELT fallback.
+  // One provider outage no longer fails the complete edition.
+  const results = await Promise.all(ids.map(getPublisherEdition));
   const seen = new Set<string>();
-  const articles = collected.flatMap(item => {
-    const url = safeUrl(item.url);
-    const matched = publisherForDomain(item.domain || (url ? new URL(url).hostname : ""));
-    if (!url || !item.title?.trim() || !matched || seen.has(url)) return [];
-    const [publisherId, publisher] = matched;
-    if (!all && publisherId !== requested) return [];
-    seen.add(url);
-    return [{
-      id: url, title: item.title.trim(), url, imageUrl: safeUrl(item.socialimage),
-      publishedAt: item.seendate || null, publisherName: publisher.name,
-      publisherUrl: `https://www.${publisher.domain}`, category: "Top Stories",
-    }];
-  }).sort((a, b) => (b.publishedAt ? Date.parse(b.publishedAt) : 0) - (a.publishedAt ? Date.parse(a.publishedAt) : 0));
+  const articles = results.flatMap(result => result.articles).filter(article => {
+    if (seen.has(article.url)) return false;
+    seen.add(article.url);
+    return true;
+  }).sort((a, b) =>
+    (b.publishedAt ? Date.parse(b.publishedAt) : 0) - (a.publishedAt ? Date.parse(a.publishedAt) : 0)
+  );
 
+  const unavailablePublishers = results
+    .filter(result => result.failed || result.articles.length === 0)
+    .map(result => publishers[result.id].name);
+  if (!articles.length) {
+    return NextResponse.json({
+      error: "No newspaper feeds responded just now. Please refresh shortly.",
+      unavailablePublishers,
+    }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+
+  const sources = [...new Set(results.filter(result => result.articles.length).map(result => result.source))];
   return NextResponse.json({
-    publisher: all ? "All newspaper editions" : selectedPublisher!.name,
+    publisher: all ? "All 7 newspapers" : publishers[ids[0]].name,
     articles,
     fetchedAt: new Date().toISOString(),
-    source: "GDELT public news index",
-    partial: all && failures.length > 0,
-    unavailablePublishers: all ? selectedIds.filter(id => !articles.some(article => article.publisherName === publishers[id].name)).map(id => publishers[id].name) : [],
-    attribution: "Headlines and links are discovered from publicly indexed publisher pages. Full articles remain on the publisher's website.",
-  }, { headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300" } });
+    source: sources.join(" + "),
+    partial: unavailablePublishers.length > 0,
+    unavailablePublishers,
+    attribution: "Headlines and links are provided by publisher RSS feeds or discovered from publicly indexed publisher pages. Full stories remain on their original newspaper websites.",
+  }, { headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=600" } });
 }
