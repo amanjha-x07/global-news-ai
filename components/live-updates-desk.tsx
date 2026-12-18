@@ -67,7 +67,7 @@ export default function LiveUpdatesDesk() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(`/api/public/news?country=${encodeURIComponent(country)}&language=${encodeURIComponent(language)}`,{cache:"no-store"});
+      const response = await fetch(`/api/public/news?country=${encodeURIComponent(country)}&language=${encodeURIComponent(language)}&tzOffset=${new Date().getTimezoneOffset()}`,{cache:"no-store"});
       const payload = await response.json() as NewsPayload;
       if (!response.ok) throw new Error(payload.error || "Live news is temporarily unavailable.");
       const rows = Array.isArray(payload.articles) ? payload.articles : [];
