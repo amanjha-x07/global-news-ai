@@ -80,6 +80,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
   const [editionDate, setEditionDate] = useState("");
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [openedStory, setOpenedStory] = useState("");
+  const [selectedPublisher, setSelectedPublisher] = useState("the-hindu");
 
   useEffect(() => {
     let active = true;
@@ -249,17 +250,13 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
           <Link href="/trending" className={`border px-4 py-2.5 ${mode === "trending" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>{t("Top Stories")}</Link>
           <Link href="/newspaper" className={`border px-4 py-2.5 ${mode === "newspaper" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>{t("Newspaper & Archive")}</Link>
         </nav>
-        {mode === "newspaper" && <section className="mb-8 border border-[#d8d4cc] bg-[#eeece6] p-4 sm:p-6">
-          <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a3292e]">WorldBrief · Newspaper editions</p>
-          <h2 className="mt-2 font-serif text-3xl">Choose a publication</h2>
-          <p className="mt-2 max-w-2xl text-xs leading-5 text-[#77736d]">Open the latest publicly indexed headlines from your selected newspaper. Every story links to its original publisher.</p>
-          <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {NEWSPAPER_PUBLISHERS.map(publisher => <Link key={publisher.id} href={`/newspaper-edition?publisher=${publisher.id}`} className="flex min-h-20 flex-col justify-center border border-[#c9c4bb] bg-[#f7f5f0] px-4 py-3 transition hover:border-[#a3292e]">
-              <span className="font-serif text-lg">{publisher.name}</span>
-              <span className="mt-1 text-[9px] font-bold uppercase tracking-[.14em] text-[#a3292e]">{publisher.language} edition · Open ↗</span>
-            </Link>)}
-          </div>
-          <Link href="/newspaper-edition" className="mt-4 inline-flex text-xs font-bold text-[#a3292e] underline underline-offset-4">Browse all publisher editions ↗</Link>
+        {mode === "newspaper" && <section className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-[#dedbd4] bg-white px-3 py-3 shadow-sm sm:px-4">
+          <div className="mr-auto min-w-0"><p className="text-[9px] font-bold uppercase tracking-[.16em] text-[#a3292e]">Newspaper editions</p><p className="mt-0.5 text-xs text-[#77736d]">Select a publisher</p></div>
+          <label className="sr-only" htmlFor="newspaper-publisher">Choose publication</label>
+          <select id="newspaper-publisher" value={selectedPublisher} onChange={event => setSelectedPublisher(event.target.value)} className="min-h-10 min-w-[170px] max-w-full rounded-lg border border-[#d8d4cc] bg-[#fbfaf7] px-3 text-sm font-semibold text-[#292724]">
+            {NEWSPAPER_PUBLISHERS.map(publisher => <option key={publisher.id} value={publisher.id}>{publisher.name} · {publisher.language}</option>)}
+          </select>
+          <Link href={`/newspaper-edition?publisher=${selectedPublisher}`} className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#a3292e] px-4 text-xs font-bold text-white transition hover:bg-[#842126]">Open edition ↗</Link>
         </section>}
 
         {openedStory && <div role="status" aria-live="polite" className="mb-6 flex flex-col gap-2 border-l-4 border-[#a3292e] bg-[#f7e9e8] px-4 py-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-[9px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{t("You selected this report")}</p><p className="mt-1 text-sm font-semibold text-[#171717]">{openedStory}</p><p className="mt-1 text-xs text-[#625f59]">{t("The original publisher is opening in a new tab.")}</p></div><button type="button" onClick={() => setOpenedStory("")} className="self-start text-xs font-semibold text-[#a3292e] underline underline-offset-2">{t("Dismiss")}</button></div>}
