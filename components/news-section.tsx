@@ -35,10 +35,10 @@ function formatDate(value: string | null, language: string) {
 }
 
 function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
-  const [imageSrc, setImageSrc] = useState(article.image_url || "");
+  const [imageSrc, setImageSrc] = useState(article.image_url ? `/api/news/image?url=${encodeURIComponent(article.image_url)}` : "");
   const [proxyTried, setProxyTried] = useState(false);
   useEffect(() => {
-    setImageSrc(article.image_url || "");
+    setImageSrc(article.image_url ? `/api/news/image?url=${encodeURIComponent(article.image_url)}` : "");
     setProxyTried(false);
   }, [article.image_url, article.canonical_url]);
   const handleImageError = () => {
