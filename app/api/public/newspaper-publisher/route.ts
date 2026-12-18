@@ -40,9 +40,9 @@ export async function GET(request: NextRequest) {
   }
 
   const language = request.nextUrl.searchParams.get("language") === "hi" ? "hindi" : "english";
-  const selected = all ? Object.entries(publishers) : [[requested, publishers[requested as PublisherId]]];
-  const domainQuery = selected.map(([, publisher]) => `domain:${publisher.domain}`).join(" OR ");
-  const query = all ? `(${domainQuery})` : `domain:${selected[0][1].domain} sourcelang:${language}`;
+  const selectedPublisher = all ? null : publishers[requested as PublisherId];
+  const domainQuery = Object.values(publishers).map(publisher => `domain:${publisher.domain}`).join(" OR ");
+  const query = all ? `(${domainQuery})` : `domain:${selectedPublisher!.domain} sourcelang:${language}`;
   const params = new URLSearchParams({
     query,
     mode: "artlist",
@@ -98,7 +98,7 @@ export async function GET(request: NextRequest) {
     });
 
     return NextResponse.json({
-      publisher: all ? "All newspaper editions" : selected[0][1].name,
+      publisher: all ? "All newspaper editions" : selectedPublisher!.name,
       articles,
       fetchedAt: new Date().toISOString(),
       source: "GDELT public news index",
