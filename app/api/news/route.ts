@@ -47,6 +47,9 @@ export async function GET(request: NextRequest) {
     .select("country_code,preferred_language").eq("id", user.id).maybeSingle();
   if (profileError || !profile) return NextResponse.json({ error: "Your language preference could not be loaded." }, { status: 400 });
   const language = typeof profile.preferred_language === "string" ? profile.preferred_language : "en";
+  const requestedCategory = (request.nextUrl.searchParams.get("category") || "").trim().toLowerCase();
+  const allowedCategories = new Set(["india", "world", "business", "technology", "science", "sports", "education", "entertainment", "health"]);
+  const category = allowedCategories.has(requestedCategory) ? requestedCategory : undefined;
   const countryCode = typeof profile.country_code === "string" ? profile.country_code.toUpperCase() : "";
   if (!/^[A-Z]{2}$/.test(countryCode)) return NextResponse.json({ error: "Choose a valid country in Language & Region." }, { status: 422 });
   if (!/^[a-z]{2,3}(-[A-Z]{2})?$/.test(language)) return NextResponse.json({ error: "Choose a supported reading language in Language & Region." }, { status: 422 });
@@ -61,8 +64,8 @@ export async function GET(request: NextRequest) {
     // does not delay the database fallback unnecessarily.
     const isCurrentEdition = Boolean(range && Date.now() >= Date.parse(range.start) && Date.now() < Date.parse(range.end));
     const livePromise = (range && !isCurrentEdition
-      ? getGlobalHeadlinesForRange("en", range.start, range.end, countryCode)
-      : getGlobalHeadlines("en", countryCode)
+      ? getGlobalHeadlinesForRange("en", range.start, range.end, countryCode, category)
+      : getGlobalHeadlines("en", countryCode, category)
     ).then(
       (articles) => ({ articles, error: null as unknown }),
       (error: unknown) => ({ articles: [] as WorldBriefArticle[], error }),

@@ -16,6 +16,17 @@ type GdeltResponse = { articles?: GdeltArticle[] };
 
 const GDELT_DOC_API = "https://api.gdeltproject.org/api/v2/doc/doc";
 const SEARCH_TERMS = "(India OR world OR economy OR business OR politics OR technology OR science OR sports OR climate OR education OR health OR startup)";
+const CATEGORY_TERMS: Record<string, string> = {
+  india: "(India OR Indian OR New Delhi OR Mumbai OR Bengaluru OR Chennai OR Kolkata)",
+  world: "(international OR global OR world OR diplomacy OR foreign affairs OR United Nations)",
+  business: "(business OR economy OR markets OR companies OR trade OR inflation OR finance OR startups)",
+  technology: "(technology OR artificial intelligence OR software OR cybersecurity OR semiconductor OR digital)",
+  science: "(science OR research OR space OR NASA OR ISRO OR climate research OR discovery)",
+  sports: "(sports OR cricket OR football OR tennis OR hockey OR Olympics OR tournament)",
+  education: "(education OR university OR college OR school OR scholarship OR admissions OR students)",
+  entertainment: "(entertainment OR film OR cinema OR music OR television OR books OR culture)",
+  health: "(health OR medicine OR public health OR hospital OR medical research)",
+};
 
 function safeHttpUrl(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -75,9 +86,9 @@ function classifyArticleCategory(title: string, url: string): string {
  * public rate limit. The response is filtered into editions after retrieval.
  */
 const getCachedGlobalHeadlines = unstable_cache(
-  async (startDateTime?: string, endDateTime?: string, sourceCountry?: string): Promise<WorldBriefArticle[]> => {
+  async (startDateTime?: string, endDateTime?: string, sourceCountry?: string, category?: string): Promise<WorldBriefArticle[]> => {
     const params = new URLSearchParams({
-      query: sourceCountry ? `(government OR economy OR business OR technology OR science OR sports OR climate OR education OR health OR court OR policy OR parliament OR market OR company OR research OR university OR national OR local) sourcecountry:${sourceCountry}` : SEARCH_TERMS,
+      query: `${CATEGORY_TERMS[category || ""] || (sourceCountry ? "(government OR economy OR business OR technology OR science OR sports OR climate OR education OR health OR court OR policy OR parliament OR market OR company OR research OR university OR national OR local)" : SEARCH_TERMS)}${sourceCountry ? " sourcecountry:" + sourceCountry : ""}`,
       mode: "artlist",
       format: "json",
       maxrecords: sourceCountry ? "75" : "75",
@@ -141,14 +152,15 @@ const getCachedGlobalHeadlines = unstable_cache(
       })
       .filter((item): item is WorldBriefArticle => item !== null && item.title.length > 0);
   },
-  ["worldbrief-gdelt-country-headlines-v3"],
+  ["worldbrief-gdelt-country-category-headlines-v4"],
   { revalidate: 900 },
 );
 
-export async function getGlobalHeadlines(language: NewsLanguage, countryCode?: string): Promise<WorldBriefArticle[]> {
+export async function getGlobalHeadlines(language: NewsLanguage, countryCode?: string, category?: string): Promise<WorldBriefArticle[]> {
   const normalizedCountryCode = (countryCode || "").trim().toUpperCase();
   const sourceCountry = /^[A-Z]{2}$/.test(normalizedCountryCode) ? normalizedCountryCode : undefined;
-  const articles = await getCachedGlobalHeadlines(undefined, undefined, sourceCountry);
+  const normalizedCategory = (category || "").trim().toLowerCase();
+  const articles = await getCachedGlobalHeadlines(undefined, undefined, sourceCountry, normalizedCategory);
   return articles.filter((article) => article.languageCode === language);
 }
 
@@ -157,9 +169,11 @@ export async function getGlobalHeadlinesForRange(
   startDateTime: string,
   endDateTime: string,
   countryCode?: string,
+  category?: string,
 ): Promise<WorldBriefArticle[]> {
   const normalizedCountryCode = (countryCode || "").trim().toUpperCase();
   const sourceCountry = /^[A-Z]{2}$/.test(normalizedCountryCode) ? normalizedCountryCode : undefined;
-  const articles = await getCachedGlobalHeadlines(startDateTime, endDateTime, sourceCountry);
+  const normalizedCategory = (category || "").trim().toLowerCase();
+  const articles = await getCachedGlobalHeadlines(startDateTime, endDateTime, sourceCountry, normalizedCategory);
   return articles.filter((article) => article.languageCode === language);
 }

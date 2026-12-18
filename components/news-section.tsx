@@ -133,9 +133,10 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
         const { data: { session } } = await supabase.auth.getSession();
         const tzOffset = -new Date().getTimezoneOffset();
         const archiveQuery = mode === "newspaper" ? `&date=${selectedDate}&tzOffset=${tzOffset}` : "";
+        const categoryQuery = category ? `&category=${encodeURIComponent(category.toLowerCase())}` : "";
         const endpoint = session?.access_token
-          ? `/api/news${archiveQuery ? `?${archiveQuery.slice(1)}` : ""}`
-          : `/api/public/news?language=${preferredLanguage}${archiveQuery}`;
+          ? `/api/news?${[archiveQuery, categoryQuery].filter(Boolean).map(value => value.slice(1)).join("&")}`
+          : `/api/public/news?language=${preferredLanguage}${archiveQuery}${categoryQuery}`;
         const response = await fetch(endpoint, {
           ...(session?.access_token ? { headers: { Authorization: `Bearer ${session.access_token}` } } : {}),
           cache: "no-store",

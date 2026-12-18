@@ -31,6 +31,9 @@ function getRequestedDateRange(request: NextRequest): { start: string; end: stri
 export async function GET(request: NextRequest) {
   const requestedLanguage = request.nextUrl.searchParams.get("language");
   const language: NewsLanguage = requestedLanguage === "hi" ? "hi" : "en";
+  const requestedCategory = (request.nextUrl.searchParams.get("category") || "").trim().toLowerCase();
+  const allowedCategories = new Set(["india", "world", "business", "technology", "science", "sports", "education", "entertainment", "health"]);
+  const category = allowedCategories.has(requestedCategory) ? requestedCategory : undefined;
   try {
     const range = getRequestedDateRange(request);
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -42,8 +45,8 @@ export async function GET(request: NextRequest) {
     // does not delay the database fallback unnecessarily.
     const isCurrentEdition = Boolean(range && Date.now() >= Date.parse(range.start) && Date.now() < Date.parse(range.end));
     const livePromise = (range && !isCurrentEdition
-      ? getGlobalHeadlinesForRange(language, range.start, range.end)
-      : getGlobalHeadlines(language)
+      ? getGlobalHeadlinesForRange(language, range.start, range.end, undefined, category)
+      : getGlobalHeadlines(language, undefined, category)
     ).then(
       (articles) => ({ articles, error: null as unknown }),
       (error: unknown) => ({ articles: [] as WorldBriefArticle[], error }),
