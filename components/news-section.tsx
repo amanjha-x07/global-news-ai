@@ -68,7 +68,7 @@ const CATEGORY_ALIASES: Record<string, string[]> = {
   entertainment: ["entertainment"],
 };
 
-export default function NewsSection({ mode, showFutureFeatures = false, category }: { mode: "trending" | "newspaper"; showFutureFeatures?: boolean; category?: string }) {
+export default function NewsSection({ mode, showFutureFeatures = false, category, searchEnabled = false }: { mode: "trending" | "newspaper"; showFutureFeatures?: boolean; category?: string; searchEnabled?: boolean }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [publicLanguage, setPublicLanguage] = useState<"en" | "hi">("en");
   const [isPublicPreview, setIsPublicPreview] = useState(false);
@@ -83,6 +83,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [openedStory, setOpenedStory] = useState("");
   const [selectedPublisher, setSelectedPublisher] = useState("the-hindu");
+  const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -121,7 +122,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
     if (!profile) return;
     const preferredLanguage = isPublicPreview ? publicLanguage : profile.preferred_language;
     let active = true;
-    const cacheKey = `worldbrief:news:${mode}:${isPublicPreview ? "public" : profile.country_code || "unknown"}:${preferredLanguage}:${mode === "newspaper" ? selectedDate : "latest"}`;
+    const cacheKey = `worldbrief:news:${mode}:${category || "all"}:${isPublicPreview ? "public" : profile.country_code || "unknown"}:${preferredLanguage}:${mode === "newspaper" ? selectedDate : "latest"}`;
     let hasCachedEdition = false;
     try {
       const cached = window.localStorage.getItem(cacheKey);
@@ -214,9 +215,12 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
   })();
   const categorySlug = category?.toLowerCase();
   const categoryKey = categorySlug && categorySlug !== "india" ? (CATEGORY_ALIASES[categorySlug] || [categorySlug]).map(value => value.toLowerCase()) : null;
-  const visibleArticles = categoryKey
+  const categoryFilteredArticles = categoryKey
     ? articles.filter(article => categoryKey.includes((article.category || "").toLowerCase()))
     : articles;
+  const visibleArticles = searchEnabled && searchTerm.trim()
+    ? categoryFilteredArticles.filter(article => `${article.title} ${article.category || ""} ${publisherName(article)}`.toLowerCase().includes(searchTerm.trim().toLowerCase()))
+    : categoryFilteredArticles;
   const lead = visibleArticles[0];
   const sideStories = visibleArticles.slice(1, 6);
   const moreStories = visibleArticles.slice(6);
