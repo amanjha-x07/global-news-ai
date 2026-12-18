@@ -145,7 +145,7 @@ const getCachedGlobalHeadlines = unstable_cache(
       params.set("startdatetime", toGdeltDateTime(startDateTime));
       params.set("enddatetime", toGdeltDateTime(endDateTime));
     } else {
-      params.set("timespan", sourceCountry ? "30d" : "1d");
+      params.set("timespan", "1d");
     }
 
     const response = await fetch(`${GDELT_DOC_API}?${params.toString()}`, {
@@ -199,8 +199,8 @@ const getCachedGlobalHeadlines = unstable_cache(
       })
       .filter((item): item is WorldBriefArticle => item !== null && item.title.length > 0);
   },
-  ["worldbrief-gdelt-country-category-headlines-v5"],
-  { revalidate: 900 },
+  ["worldbrief-gdelt-country-category-headlines-v6"],
+  { revalidate: 60 },
 );
 
 
@@ -225,7 +225,7 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
   const countryName=COUNTRY_NAMES[code];
   if(!countryName) return [];
   const locale=language==="hi"?"hi":"en";
-  const params=new URLSearchParams({q:countryName+" when:7d",hl:locale,gl:code,ceid:code+":"+locale});
+  const params=new URLSearchParams({q:countryName+" when:1d",hl:locale,gl:code,ceid:code+":"+locale});
   const response=await fetch("https://news.google.com/rss/search?"+params.toString(),{
     headers:{Accept:"application/rss+xml, application/xml, text/xml","User-Agent":"WorldBrief/1.0"},
     cache:"no-store",signal:AbortSignal.timeout(10000)
