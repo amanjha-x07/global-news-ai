@@ -77,7 +77,7 @@ export async function GET(request: NextRequest) {
     // A second independent discovery path prevents a single GDELT outage or sparse
     // local-source index from leaving smaller country desks empty.
     const googlePromise = countryCode
-      ? getGoogleNewsHeadlines(countryCode, language).then(
+      ? getGoogleNewsHeadlines(countryCode, language, category).then(
           (articles) => ({ articles, error: null as unknown }),
           (error: unknown) => ({ articles: [] as WorldBriefArticle[], error }),
         )
@@ -115,8 +115,9 @@ export async function GET(request: NextRequest) {
     const now = Date.now();
     const clientOffset = Number(request.nextUrl.searchParams.get("tzOffset") ?? "0");
     const safeOffset = Number.isInteger(clientOffset) && clientOffset >= -720 && clientOffset <= 840 ? clientOffset : 0;
-    const localNow = new Date(now - safeOffset * 60_000);
-    const freshnessCutoff = Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth(), localNow.getUTCDate()) + safeOffset * 60_000;
+    // Use a rolling 24-hour window. A calendar-day boundary incorrectly hid
+    // valid reports published yesterday evening in many time zones.
+    const freshnessCutoff = now - 24 * 60 * 60 * 1000;
     const freshMerged = Array.from(merged.values()).filter((article) => {
       if (!article.publishedAt) return false;
       const published = Date.parse(article.publishedAt);
