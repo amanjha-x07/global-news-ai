@@ -16,7 +16,7 @@ const COUNTRIES = [
   ["NZ","New Zealand"],["IE","Ireland"],["SE","Sweden"],["NO","Norway"],["CH","Switzerland"]
 ] as const;
 
-type Article = { id:string; title:string; url:string; imageUrl:string|null; publishedAt:string|null; publisherName:string; publisherUrl:string|null; category:string|null };
+type Article = { id:string; title:string; url:string; imageUrl:string|null; publishedAt:string|null; publisherName:string; publisherUrl:string|null; category:string|null; aiSummary?:string|null; aiGenerated?:boolean };
 type NewsPayload = { articles?: Article[]; error?: string; fetchedAt?: string; providers?: { gdelt?: boolean; pib?: boolean } };
 
 function timeLabel(value:string|null) {
@@ -132,7 +132,7 @@ export default function LiveUpdatesDesk() {
                   </a>
                   <div className="flex min-w-0 flex-col justify-center py-1">
                     <div className="flex flex-wrap items-center gap-2 text-[9px] font-bold uppercase tracking-[.13em] text-[#a3292e]"><span>{article.category || "News"}</span><span className="text-[#c4bdb2]">·</span><span>{article.publisherName}</span></div>
-                    <a href={article.url} target="_blank" rel="noopener noreferrer" className="mt-2 break-words font-serif text-xl font-bold leading-snug tracking-[-.02em] hover:text-[#a3292e] sm:text-2xl [overflow-wrap:anywhere]">{article.title}</a>
+                    <a href={article.url} target="_blank" rel="noopener noreferrer" className="mt-2 break-words font-serif text-xl font-bold leading-snug tracking-[-.02em] hover:text-[#a3292e] sm:text-2xl [overflow-wrap:anywhere]">{article.title}</a>\n                    {article.aiSummary && <div className="mt-3 rounded-lg border-l-[3px] border-[#a3292e] bg-[#f7f5f0] px-3 py-2.5"><div className="mb-1 flex items-center gap-2 text-[9px] font-bold uppercase tracking-[.14em] text-[#a3292e]"><span>WorldBrief AI brief</span><span className="rounded bg-[#e9e1d9] px-1.5 py-0.5 text-[#625f59]">Source-linked</span></div><p className="text-xs leading-5 text-[#55514a]">{article.aiSummary}</p></div>}
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#88837b]"><span>{timeLabel(article.publishedAt)}</span><a href={article.url} target="_blank" rel="noopener noreferrer" className="font-bold text-[#a3292e]">Original report ↗</a></div>
                   </div>
                 </article>)}
@@ -141,8 +141,8 @@ export default function LiveUpdatesDesk() {
             <aside className="h-fit rounded-xl border border-[#dedbd4] bg-[#eeece6] p-5">
               <p className="text-[9px] font-bold uppercase tracking-[.2em] text-[#a3292e]">How to read this feed</p>
               <h3 className="mt-2 font-serif text-2xl">Clear sources. Clear timestamps.</h3>
-              <ul className="mt-4 space-y-3 text-xs leading-5 text-[#625f59]"><li>• Stories are ordered by the timestamp supplied by the news index.</li><li>• Every report links to its original publisher.</li><li>• “Live” means a frequently refreshed news feed, not a verified minute-by-minute newsroom bulletin.</li><li>• Developing or disputed labels are not added unless independently supported.</li></ul>
-              <p className="mt-5 border-t border-[#d2cdc3] pt-4 text-[10px] leading-5 text-[#77736d]">News index: GDELT. Image availability depends on the original publisher and index metadata.</p>
+              <ul className="mt-4 space-y-3 text-xs leading-5 text-[#625f59]"><li>• Stories are ordered by the timestamp supplied by the news index.</li><li>• Every report links to its original publisher.</li><li>• “Live” means a frequently refreshed news feed, not a verified minute-by-minute newsroom bulletin.</li><li>• AI briefs are generated from indexed headlines and metadata only; open the source for full context and verification.</li><li>• Developing or disputed labels are not added unless independently supported.</li></ul>
+              <p className="mt-5 border-t border-[#d2cdc3] pt-4 text-[10px] leading-5 text-[#77736d]">News discovery: GDELT + Google News RSS fallback. AI briefs are generated with Gemini from source headlines; images appear when available in source metadata.</p>
             </aside>
           </div>}
         <footer className="mt-10 border-t border-[#d8d4cc] pt-5 text-xs text-[#77736d]">WorldBrief · The world is moving. Stay informed. · <Link href="/about" className="underline">About</Link></footer>
