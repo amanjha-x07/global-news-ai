@@ -13,7 +13,7 @@ type Article = {
   image_url: string | null;
   category: string | null;
   published_at: string | null;
-  is_breaking: boolean;
+  is_breaking: boolean;\n  aiSummary?: string | null;\n  aiGenerated?: boolean;
   publishers: { name: string; website_url: string } | { name: string; website_url: string }[] | null;
 };
 type Profile = { country_code: string | null; preferred_language: string; interests: string[]; display_name: string | null };
@@ -34,13 +34,13 @@ function formatDate(value: string | null, language: string) {
 function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
   const [imageFailed, setImageFailed] = useState(false);
   useEffect(() => { setImageFailed(false); }, [article.image_url]);
-  if (article.image_url && !imageFailed) {
-    return <img src={article.image_url} alt={article.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} className={`block w-full bg-[#e5e1d9] object-cover ${className}`} />;
-  }
   return (
-    <div className={`flex w-full flex-col justify-between bg-[linear-gradient(135deg,#252525,#6d6258)] p-4 text-white ${className}`}>
-      <span className="text-[10px] font-bold uppercase tracking-[.2em] text-white/65">WorldBrief · {article.category || "Top Stories"}</span>
-      <span className="font-serif text-xl leading-tight">{"The story behind the headline."}</span>
+    <div className={`relative flex w-full items-end overflow-hidden bg-[linear-gradient(135deg,#252525,#6d6258)] ${className}`}>
+      {article.image_url && !imageFailed ? <img src={article.image_url} alt={article.title} loading="lazy" decoding="async" onError={() => setImageFailed(true)} className="absolute inset-0 h-full w-full object-cover" /> : <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_15%,rgba(163,41,46,.45),transparent_38%),linear-gradient(135deg,#252525,#6d6258)]" />}
+      <div className="relative z-10 w-full bg-gradient-to-t from-black/85 via-black/35 to-transparent p-4 pt-12 text-white">
+        <span className="text-[10px] font-bold uppercase tracking-[.2em] text-white/75">WorldBrief visual desk · {article.category || "Top Stories"}</span>
+        {!article.image_url || imageFailed ? <span className="mt-2 block text-xs text-white/75">Publisher image unavailable</span> : null}
+      </div>
     </div>
   );
 }
@@ -165,7 +165,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
           image_url: item.imageUrl,
           category: item.category || "Top Stories",
           published_at: item.publishedAt,
-          is_breaking: false,
+          is_breaking: false,\n          aiSummary: item.aiSummary || null,\n          aiGenerated: Boolean(item.aiGenerated),
           publishers: { name: item.publisherName || "Original publisher", website_url: item.publisherUrl || "" },
         }));
         if (!active) return;
