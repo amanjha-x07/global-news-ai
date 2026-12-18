@@ -232,11 +232,11 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
   });
   if(!response.ok) throw new Error("GOOGLE_NEWS_RSS_UNAVAILABLE");
   const xml=await response.text();
-  const blocks=xml.match(/<item(?:\\s[^>]*)?>[\\s\\S]*?<\\/item>/gi)||[];
+  const blocks=xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi)||[];
   return blocks.slice(0,35).map((block)=>{
     const rawTitle=getTag(block,"title");
-    const title=rawTitle.replace(/\\s+-\\s+[^-]+$/,"").trim();
-    const publisher=rawTitle.match(/\\s+-\\s+([^-]+)$/)?.[1]?.trim()||"Google News publisher index";
+    const title=rawTitle.replace(/\s+-\s+[^-]+$/,"").trim();
+    const publisher=rawTitle.match(/\s+-\s+([^-]+)$/)?.[1]?.trim()||"Google News publisher index";
     const link=safeHttpUrl(getTag(block,"link"));
     const date=getTag(block,"pubDate");
     const publishedAt=date&&!Number.isNaN(Date.parse(date))?new Date(date).toISOString():null;
