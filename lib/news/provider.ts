@@ -140,7 +140,7 @@ const getCachedGlobalHeadlines = unstable_cache(
         : (CATEGORY_TERMS[category || ""] || SEARCH_TERMS),
       mode: "artlist",
       format: "json",
-      maxrecords: sourceCountry ? "75" : "75",
+      maxrecords: "250",
       sort: "datedesc",
     });
     if (startDateTime && endDateTime) {
@@ -245,7 +245,7 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
     if(found.length>=12) break;
   }
   const uniqueBlocks=Array.from(new Set(blocks));
-  return uniqueBlocks.slice(0,50).flatMap((block): WorldBriefArticle[] => {
+  return uniqueBlocks.slice(0,100).flatMap((block): WorldBriefArticle[] => {
     const rawTitle=getTag(block,"title");
     const title=rawTitle.replace(/\s+-\s+[^-]+$/,"").trim();
     const publisher=rawTitle.match(/\s+-\s+([^-]+)$/)?.[1]?.trim()||"Google News publisher index";
