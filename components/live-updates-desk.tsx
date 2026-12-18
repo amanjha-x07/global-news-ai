@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/site-header";
+import IntelligenceEnginePanel from "@/components/intelligence-engine-panel";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 const COUNTRIES = [
