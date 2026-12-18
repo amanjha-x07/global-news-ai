@@ -233,7 +233,7 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
   if(!response.ok) throw new Error("GOOGLE_NEWS_RSS_UNAVAILABLE");
   const xml=await response.text();
   const blocks=xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi)||[];
-  return blocks.slice(0,35).map((block)=>{
+  return blocks.slice(0,35).flatMap((block): WorldBriefArticle[] => {
     const rawTitle=getTag(block,"title");
     const title=rawTitle.replace(/\s+-\s+[^-]+$/,"").trim();
     const publisher=rawTitle.match(/\s+-\s+([^-]+)$/)?.[1]?.trim()||"Google News publisher index";
@@ -244,13 +244,13 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
     const sourceExcerpt=description.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,700);
     const imageMatch=block.match(/<(?:media:content|enclosure)[^>]*url=["']([^"']+)["']/i) || description.match(/<img[^>]+src=["']([^"']+)["']/i);
     const imageUrl=safeHttpUrl(imageMatch?.[1]);
-    if(!title||!link) return null;
+    if(!title||!link) return [];
     return {
       id:link,title,url:link,imageUrl,publishedAt,languageCode:language,
       publisherName:publisher,publisherUrl:null,publisherCountryCode:code,
       category:classifyArticleCategory(title,link),sourceExcerpt:sourceExcerpt.length>30?sourceExcerpt:null
-    } satisfies WorldBriefArticle;
-  }).filter((item):item is WorldBriefArticle=>item!==null);
+    }];
+  });
 }
 
 export async function getGlobalHeadlines(language: NewsLanguage, countryCode?: string, category?: string): Promise<WorldBriefArticle[]> {
