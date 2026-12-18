@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/site-header";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import IntelligenceEnginePanel from "@/components/intelligence-engine-panel";
 
 const publishers = [
   { id: "the-hindu", name: "The Hindu", language: "English", epaperUrl: "https://epaper.thehindu.com/reader" },
