@@ -13,7 +13,9 @@ type Article = {
   image_url: string | null;
   category: string | null;
   published_at: string | null;
-  is_breaking: boolean;\n  aiSummary?: string | null;\n  aiGenerated?: boolean;
+  is_breaking: boolean;
+  aiSummary?: string | null;
+  aiGenerated?: boolean;
   publishers: { name: string; website_url: string } | { name: string; website_url: string }[] | null;
 };
 type Profile = { country_code: string | null; preferred_language: string; interests: string[]; display_name: string | null };
@@ -277,7 +279,8 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
                     <NewsImage article={lead} className="aspect-[16/9] max-h-[560px]" />
                     <p className="mt-4 text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{lead.category || "Top Story"} · {publisherName(lead)}</p>
                     <h2 className="mt-2 w-full break-words font-serif text-3xl leading-tight tracking-[-.025em] group-hover:text-[#8f252a] sm:text-4xl [overflow-wrap:anywhere]">{lead.title}</h2>
-                    <p className="mt-3 text-xs text-[#77736d]">{formatDate(lead.published_at, language)} · <span className="font-semibold text-[#a3292e] underline underline-offset-2">{t("Read original report")} ↗</span></p>\n                    {lead.aiSummary && <div className="mt-4 rounded-lg border-l-[3px] border-[#a3292e] bg-[#eeece6] px-4 py-3"><p className="text-[9px] font-bold uppercase tracking-[.16em] text-[#a3292e]">WorldBrief AI brief · Source-linked</p><p className="mt-1 text-sm leading-6 text-[#4e4a44]">{lead.aiSummary}</p></div>}
+                    <p className="mt-3 text-xs text-[#77736d]">{formatDate(lead.published_at, language)} · <span className="font-semibold text-[#a3292e] underline underline-offset-2">{t("Read original report")} ↗</span></p>
+                    {lead.aiSummary && <div className="mt-4 rounded-lg border-l-[3px] border-[#a3292e] bg-[#eeece6] px-4 py-3"><p className="text-[9px] font-bold uppercase tracking-[.16em] text-[#a3292e]">WorldBrief AI brief · Source-linked</p><p className="mt-1 text-sm leading-6 text-[#4e4a44]">{lead.aiSummary}</p></div>}
                   </a>
                 </article>
                 {sideStories.length > 0 && <aside className="w-full border-t-4 border-[#a3292e] bg-[#eeece6] px-4 py-4 sm:px-5">
