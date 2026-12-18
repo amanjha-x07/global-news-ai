@@ -113,7 +113,10 @@ export async function GET(request: NextRequest) {
     // Live Updates is a recent-news desk: exclude reports older than the last 24 hours
     // and timestamps implausibly ahead of the current server time.
     const now = Date.now();
-    const freshnessCutoff = now - 24 * 60 * 60 * 1000;
+    const clientOffset = Number(request.nextUrl.searchParams.get("tzOffset") ?? "0");
+    const safeOffset = Number.isInteger(clientOffset) && clientOffset >= -720 && clientOffset <= 840 ? clientOffset : 0;
+    const localNow = new Date(now - safeOffset * 60_000);
+    const freshnessCutoff = Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth(), localNow.getUTCDate()) + safeOffset * 60_000;
     const freshMerged = Array.from(merged.values()).filter((article) => {
       if (!article.publishedAt) return false;
       const published = Date.parse(article.publishedAt);
