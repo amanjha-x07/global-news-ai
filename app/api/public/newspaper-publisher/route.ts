@@ -164,7 +164,6 @@ export async function GET(request: NextRequest) {
     }, { headers: { "Cache-Control": "public, s-maxage=90, stale-while-revalidate=600" } });
   }
 
-  const language = request.nextUrl.searchParams.get("language") === "hi" ? "hindi" : "english";
   const selectedPublisher = all ? null : publishers[requested as PublisherId];
   const selectedIds = all ? Object.keys(publishers) as PublisherId[] : [requested as PublisherId];
   const collected: GdeltArticle[] = [];
