@@ -19,7 +19,6 @@ type EditionPayload = { publisher?: string; articles?: Article[]; fetchedAt?: st
 
 export default function NewspaperEdition() {
   const [publisherId, setPublisherId] = useState<(typeof publishers)[number]["id"] | "all">("all");
-  const [language, setLanguage] = useState<"en" | "hi">("en");
   const [articles, setArticles] = useState<Article[]>([]);
   const [publisherName, setPublisherName] = useState("All 7 newspapers");
   const [loading, setLoading] = useState(false);
@@ -34,19 +33,31 @@ export default function NewspaperEdition() {
     }
   }, []);
 
-  useEffect(() => {
-    const selected = publishers.find(item => item.id === publisherId);
-    setLanguage(selected?.language === "Hindi" ? "hi" : "en");
-  }, [publisherId]);
-
   async function loadEdition() {
     const currentSelection = publishers.find(item => item.id === publisherId);
+    const endpointLanguage = currentSelection?.language === "Hindi" ? "hi" : "en";
+    const cacheKey = `worldbrief:newspaper:${publisherId}:${endpointLanguage}`;
     setPublisherName(publisherId === "all" ? "All 7 newspapers" : currentSelection?.name || "Selected publication");
-    setLoading(true);
     setError("");
-    setArticles([]);
+
+    // Paint the last successful edition immediately; refresh it in the background.
+    let hasCachedEdition = false;
     try {
-      const endpointLanguage = publisherId === "all" ? "en" : language;
+      const cached = window.localStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached) as EditionPayload;
+        if (Array.isArray(parsed.articles) && parsed.articles.length) {
+          hasCachedEdition = true;
+          setArticles(parsed.articles);
+          setUpdated(parsed.fetchedAt || "");
+        }
+      }
+    } catch {
+      // Ignore unavailable or malformed browser cache and request a fresh edition.
+    }
+    setLoading(!hasCachedEdition);
+
+    try {
       const response = await fetch(
         `/api/public/newspaper-publisher?publisher=${publisherId}&language=${endpointLanguage}`,
         { cache: "no-store" }
@@ -55,25 +66,38 @@ export default function NewspaperEdition() {
       if (!response.ok) throw new Error(payload.error || "This edition is temporarily unavailable.");
 
       const loaded = payload.articles || [];
-      setArticles(loaded);
-      setPublisherName(publisherId === "all" ? "All 7 newspapers" : payload.publisher || (selected?.name ?? "Selected publication"));
-      setUpdated(payload.fetchedAt || new Date().toISOString());
-
-      if (!loaded.length) {
+      if (loaded.length) {
+        setArticles(loaded);
+        setUpdated(payload.fetchedAt || new Date().toISOString());
+        try {
+          window.localStorage.setItem(cacheKey, JSON.stringify({
+            articles: loaded,
+            publisher: payload.publisher,
+            fetchedAt: payload.fetchedAt || new Date().toISOString(),
+          }));
+        } catch {
+          // Storage can be disabled or full; live results still render normally.
+        }
+      } else if (!hasCachedEdition) {
+        setArticles([]);
         setError(
           publisherId === "all"
             ? "No recent headlines were found across these publishers. Try refreshing shortly."
-            : `No recent ${selected?.language.toLowerCase() || ""} headlines were found for this publisher. Try refreshing shortly.`
+            : `No recent ${currentSelection?.language.toLowerCase() || ""} headlines were found for this publisher. Try refreshing shortly.`
         );
       }
+      setPublisherName(publisherId === "all" ? "All 7 newspapers" : payload.publisher || (currentSelection?.name ?? "Selected publication"));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not load this edition.");
+      if (!hasCachedEdition) {
+        setArticles([]);
+        setError(cause instanceof Error ? cause.message : "Could not load this edition.");
+      }
     } finally {
       setLoading(false);
     }
   }
 
-  useEffect(() => { void loadEdition(); }, [publisherId, language]);
+  useEffect(() => { void loadEdition(); }, [publisherId]);
 
   const selected = publishers.find(item => item.id === publisherId);
 
@@ -105,7 +129,7 @@ export default function NewspaperEdition() {
         {openedStory && <div role="status" aria-live="polite" className="mt-6 flex flex-col gap-2 border-l-4 border-[#a3292e] bg-[#f7e9e8] px-4 py-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-[9px] font-bold uppercase tracking-[.16em] text-[#a3292e]">You selected this newspaper story</p><p className="mt-1 text-sm font-semibold text-[#171717]">{openedStory}</p><p className="mt-1 text-xs text-[#625f59]">The original publisher is opening in a new tab.</p></div><button type="button" onClick={() => setOpenedStory("")} className="self-start text-xs font-semibold text-[#a3292e] underline underline-offset-2">Dismiss</button></div>}
         <div className="mt-8 flex flex-col gap-3 border-b-2 border-[#171717] pb-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a3292e]">Selected publication</p><h2 className="mt-2 font-serif text-4xl sm:text-5xl">{publisherName}</h2><p className="mt-2 text-xs text-[#77736d]">WorldBrief headline selection · Original publisher attribution retained</p></div>{selected && <a href={selected.epaperUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center bg-[#a3292e] px-5 text-xs font-bold text-white">Read today's full e-paper ↗</a>}</div>
 
-        {loading ? <p className="py-20 text-center text-sm text-[#77736d]">Gathering the latest headlines from {selected?.name || "all seven newspapers"}…</p> : error ? <div role="status" className="mt-7 border border-[#d8b8b8] bg-[#f7e9e8] p-5 text-sm text-[#842126]">{error}</div> : articles.length === 0 ? <p className="py-16 text-center text-sm text-[#77736d]">No stories available.</p> : (
+        {loading && articles.length === 0 ? <p className="py-20 text-center text-sm text-[#77736d]">Gathering the latest headlines from {selected?.name || "all seven newspapers"}…</p> : articles.length === 0 && error ? <div role="status" className="mt-7 border border-[#d8b8b8] bg-[#f7e9e8] p-5 text-sm text-[#842126]">{error}</div> : articles.length === 0 ? <p className="py-16 text-center text-sm text-[#77736d]">No stories available.</p> : (
           <div className="mt-7 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
             {articles.map((article, index) => (
               <article key={article.id} className={index === 0 ? "group overflow-hidden border-b-2 border-[#171717] pb-7 sm:col-span-2 lg:col-span-3" : "group border-b border-[#d8d4cc] pb-6"}>
