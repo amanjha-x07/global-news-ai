@@ -113,8 +113,6 @@ export async function GET(request: NextRequest) {
     // Live Updates is a recent-news desk: exclude reports older than the last 24 hours
     // and timestamps implausibly ahead of the current server time.
     const now = Date.now();
-    const clientOffset = Number(request.nextUrl.searchParams.get("tzOffset") ?? "0");
-    const safeOffset = Number.isInteger(clientOffset) && clientOffset >= -720 && clientOffset <= 840 ? clientOffset : 0;
     // Use a rolling 24-hour window. A calendar-day boundary incorrectly hid
     // valid reports published yesterday evening in many time zones.
     const freshnessCutoff = now - 24 * 60 * 60 * 1000;
