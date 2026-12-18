@@ -18,39 +18,73 @@ type GdeltResponse = { articles?: GdeltArticle[] };
 
 function safeUrl(value: unknown): string | null {
   if (typeof value !== "string") return null;
-  try { const url = new URL(value); return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null; }
-  catch { return null; }
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
+  } catch { return null; }
+}
+
+function publisherForDomain(value?: string) {
+  if (!value) return null;
+  const domain = value.toLowerCase().replace(/^www\./, "");
+  return Object.entries(publishers).find(([, publisher]) =>
+    domain === publisher.domain || domain.endsWith("." + publisher.domain)
+  ) as [PublisherId, (typeof publishers)[PublisherId]] | undefined;
 }
 
 export async function GET(request: NextRequest) {
-  const publisherId = request.nextUrl.searchParams.get("publisher") as PublisherId | null;
-  const language = request.nextUrl.searchParams.get("language") === "hi" ? "Hindi" : "English";
-  if (!publisherId || !(publisherId in publishers)) {
+  const requested = request.nextUrl.searchParams.get("publisher");
+  const all = requested === "all";
+  if (!requested || (!all && !(requested in publishers))) {
     return NextResponse.json({ error: "Choose a supported newspaper." }, { status: 400 });
   }
-  const publisher = publishers[publisherId];
+
+  const language = request.nextUrl.searchParams.get("language") === "hi" ? "hindi" : "english";
+  const selected = all ? Object.entries(publishers) : [[requested, publishers[requested as PublisherId]]];
+  const domainQuery = selected.map(([, publisher]) => `domain:${publisher.domain}`).join(" OR ");
+  const query = all ? `(${domainQuery})` : `domain:${selected[0][1].domain} sourcelang:${language}`;
   const params = new URLSearchParams({
-    query: `domain:${publisher.domain} language:${language}`,
+    query,
     mode: "artlist",
     format: "json",
-    maxrecords: "50",
+    maxrecords: all ? "250" : "75",
     sort: "datedesc",
     timespan: "1d",
   });
+
   try {
     const response = await fetch(`https://api.gdeltproject.org/api/v2/doc/doc?${params.toString()}`, {
-      headers: { Accept: "application/json", "User-Agent": "WorldBrief/1.0" },
+      headers: { Accept: "application/json", "User-Agent": "WorldBrief/1.0 (news discovery)" },
       cache: "no-store",
-      signal: AbortSignal.timeout(9000),
+      signal: AbortSignal.timeout(18000),
     });
-    if (!response.ok) return NextResponse.json({ error: response.status === 429 ? "News source is temporarily rate-limited. Please try again shortly." : "Publisher headlines are temporarily unavailable." }, { status: response.status === 429 ? 429 : 502 });
+
+    if (response.status === 429) {
+      return NextResponse.json(
+        { error: "The news index is receiving too many requests. Please wait a few seconds and refresh." },
+        { status: 429, headers: { "Retry-After": "5", "Cache-Control": "no-store" } }
+      );
+    }
+    if (!response.ok) {
+      return NextResponse.json(
+        { error: `The news index returned an error (${response.status}). Please refresh shortly.` },
+        { status: 502 }
+      );
+    }
+
     const raw = await response.text();
     let payload: GdeltResponse;
     try { payload = JSON.parse(raw) as GdeltResponse; }
-    catch { return NextResponse.json({ error: "The news provider returned an unreadable response." }, { status: 502 }); }
-    const articles = (payload.articles || []).flatMap((item, index) => {
+    catch {
+      return NextResponse.json({ error: "The news index returned an unreadable response. Please refresh shortly." }, { status: 502 });
+    }
+
+    const articles = (payload.articles || []).flatMap(item => {
       const url = safeUrl(item.url);
-      if (!url || !item.title?.trim()) return [];
+      const matched = publisherForDomain(item.domain || (url ? new URL(url).hostname : ""));
+      if (!url || !item.title?.trim() || !matched) return [];
+      const [publisherId, publisher] = matched;
+      if (!all && publisherId !== requested) return [];
       return [{
         id: url,
         title: item.title.trim(),
@@ -62,8 +96,22 @@ export async function GET(request: NextRequest) {
         category: "Top Stories",
       }];
     });
-    return NextResponse.json({ publisher: publisher.name, domain: publisher.domain, language, articles, fetchedAt: new Date().toISOString(), attribution: "Headlines and links are sourced from the selected publisher's publicly indexed pages. Full articles remain on the publisher's website." }, { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } });
-  } catch {
-    return NextResponse.json({ error: "Could not reach the news provider. Please try again." }, { status: 502 });
+
+    return NextResponse.json({
+      publisher: all ? "All newspaper editions" : selected[0][1].name,
+      articles,
+      fetchedAt: new Date().toISOString(),
+      source: "GDELT public news index",
+      attribution: "Headlines and links are discovered from publicly indexed publisher pages. Full articles remain on the publisher's website.",
+    }, {
+      headers: { "Cache-Control": "public, s-maxage=180, stale-while-revalidate=300" },
+    });
+  } catch (error) {
+    const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+    return NextResponse.json({
+      error: timedOut
+        ? "The news index took too long to respond. Please refresh in a moment."
+        : "WorldBrief could not connect to the news index. Please check again shortly.",
+    }, { status: 502 });
   }
 }
