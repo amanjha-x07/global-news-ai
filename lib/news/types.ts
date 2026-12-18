@@ -18,6 +18,7 @@ export type WorldBriefArticle = {
   publisherUrl: string | null;
   publisherCountryCode: string | null;
   category: string | null;
+  sourceExcerpt?: string | null;
 };
 
 export type NewsProviderErrorCode =
