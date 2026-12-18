@@ -238,4 +238,3 @@ export async function GET(request: NextRequest) {
     attribution: "Headlines and links are discovered from publicly indexed publisher pages. Full articles remain on the publisher's website.",
   }, { headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300" } });
 }
-}
