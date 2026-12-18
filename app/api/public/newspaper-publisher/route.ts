@@ -55,8 +55,8 @@ function decodeXml(value: string): string {
 }
 
 function xmlTag(block: string, tag: string): string {
-  const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = block.match(new RegExp(`<(?:[\\w.-]+:)?${escaped}\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?${escaped}\\s*>`, "i"));
+  const escaped = tag.replace(/[.*+?^${}()|[\]\]/g, "\$&");
+  const match = block.match(new RegExp(`<(?:[\w.-]+:)?${escaped}\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?${escaped}\s*>`, "i"));
   return match ? decodeXml(match[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")) : "";
 }
 
@@ -140,16 +140,16 @@ async function getPublisherRss(id: PublisherId) {
   });
   if (!response.ok) throw new Error(`RSS_${id}_HTTP_${response.status}`);
   const xml = await response.text();
-  const items = xml.match(/<(?:item|entry)\\b[\\s\\S]*?<\\/(?:item|entry)>/gi) || [];
+  const items = xml.match(/<(?:item|entry)\b[\s\S]*?<\/(?:item|entry)>/gi) || [];
   return items.flatMap(item => {
     const title = xmlTag(item, "title");
-    const linkTag = item.match(/<(?:[\\w.-]+:)?link\\b[^>]*href=["']([^"']+)["'][^>]*\\/?\\s*>/i);
+    const linkTag = item.match(/<(?:[\w.-]+:)?link\b[^>]*href=["']([^"']+)["'][^>]*\/?\s*>/i);
     const url = safeUrl(linkTag ? decodeXml(linkTag[1]) : xmlTag(item, "link"));
     const host = url ? new URL(url).hostname.toLowerCase() : "";
     const publisher = publishers[id];
     if (!title || !url || !(host === publisher.domain || host.endsWith("." + publisher.domain))) return [];
     const date = xmlTag(item, "pubDate") || xmlTag(item, "published") || xmlTag(item, "updated") || xmlTag(item, "dc:date");
-    const imageMatch = item.match(/<(?:media:content|media:thumbnail|enclosure)\\b[^>]*\\burl=["']([^"']+)["']/i);
+    const imageMatch = item.match(/<(?:media:content|media:thumbnail|enclosure)\b[^>]*\burl=["']([^"']+)["']/i);
     return [{
       id: url, title, url,
       imageUrl: safeUrl(imageMatch ? decodeXml(imageMatch[1]) : null),
