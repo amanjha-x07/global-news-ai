@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getGlobalHeadlines, getGlobalHeadlinesForRange } from "@/lib/news/provider";
+import { getGlobalHeadlines, getGlobalHeadlinesForRange, getGoogleNewsHeadlines } from "@/lib/news/provider";
+import { addAiNewsBriefs } from "@/lib/news/ai-editor";
 import { getArchivedHeadlines } from "@/lib/news/archive";
 import { getPibHeadlines } from "@/lib/news/pib";
 import type { WorldBriefArticle } from "@/lib/news/types";
@@ -72,12 +73,21 @@ export async function GET(request: NextRequest) {
           (error: unknown) => ({ articles: [] as WorldBriefArticle[], error }),
         )
       : Promise.resolve({ articles: [] as WorldBriefArticle[], error: null as unknown });
+    // A second independent discovery path prevents a single GDELT outage or sparse
+    // local-source index from leaving smaller country desks empty.
+    const googlePromise = countryCode
+      ? getGoogleNewsHeadlines(countryCode, language).then(
+          (articles) => ({ articles, error: null as unknown }),
+          (error: unknown) => ({ articles: [] as WorldBriefArticle[], error }),
+        )
+      : Promise.resolve({ articles: [] as WorldBriefArticle[], error: null as unknown });
 
-    const [liveResult, archiveResult, pibResult] = await Promise.all([livePromise, archivePromise, pibPromise]);
+    const [liveResult, archiveResult, pibResult, googleResult] = await Promise.all([livePromise, archivePromise, pibPromise, googlePromise]);
     const liveArticles = liveResult.articles;
     const archivedArticles = archiveResult.articles;
     const pibArticles = pibResult.articles;
-    if (liveArticles.length === 0 && archivedArticles.length === 0 && pibArticles.length === 0) {
+    const googleArticles = googleResult.articles;
+    if (liveArticles.length === 0 && archivedArticles.length === 0 && pibArticles.length === 0 && googleArticles.length === 0) {
       const liveCode = liveResult.error instanceof Error ? liveResult.error.message : "NO_LIVE_ARTICLES";
       const pibCode = pibResult.error instanceof Error ? pibResult.error.message : (pibArticles.length ? "ok" : "no_articles");
       console.error("[WorldBrief public news] Both live news and archive fallback unavailable", {
@@ -96,7 +106,7 @@ export async function GET(request: NextRequest) {
     }
     const liveByUrl = new Map(liveArticles.map((article) => [article.url, article]));
     const merged = new Map<string, WorldBriefArticle>();
-    for (const article of [...archivedArticles, ...pibArticles, ...liveArticles]) {
+    for (const article of [...archivedArticles, ...pibArticles, ...googleArticles, ...liveArticles]) {
       const live = liveByUrl.get(article.url);
       merged.set(article.url, {
         ...article,
@@ -108,8 +118,9 @@ export async function GET(request: NextRequest) {
     const articles = Array.from(merged.values()).sort((a, b) =>
       (b.publishedAt ? Date.parse(b.publishedAt) : 0) - (a.publishedAt ? Date.parse(a.publishedAt) : 0)
     );
+    const aiArticles = countryCode ? await addAiNewsBriefs(articles, language) : articles;
     return NextResponse.json(
-      { articles, language, countryCode: countryCode || null, edition: countryCode ? "country" : "global", publicPreview: true, providers: { gdelt: liveArticles.length > 0, pib: pibArticles.length > 0, archive: archivedArticles.length > 0 }, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
+      { articles: aiArticles, language, countryCode: countryCode || null, edition: countryCode ? "country" : "global", publicPreview: true, aiBriefs: Boolean(process.env.GEMINI_API_KEY), providers: { gdelt: liveArticles.length > 0, googleNews: googleArticles.length > 0, pib: pibArticles.length > 0, archive: archivedArticles.length > 0 }, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
       { headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=900" } },
     );
   } catch (error) {
