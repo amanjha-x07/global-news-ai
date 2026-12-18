@@ -52,7 +52,7 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
   return (
     <div className={`relative flex w-full items-end overflow-hidden bg-[#292724] ${className}`}>
       {imageSrc ? (
-        <img src={imageSrc} alt={article.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={handleImageError} className="absolute inset-0 h-full w-full object-cover" />
+        <img src={imageSrc} alt={article.title} loading="lazy" decoding="async" onError={handleImageError} className="absolute inset-0 h-full w-full object-cover" />
       ) : (
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_75%_20%,rgba(163,41,46,.55),transparent_42%),linear-gradient(135deg,#292724,#51483f)]">
           <div className="absolute left-5 top-5 h-8 w-1 bg-[#c54b4f]" />
