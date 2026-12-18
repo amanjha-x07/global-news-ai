@@ -88,3 +88,52 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
     generatedAt: new Date().toISOString(),
   };
 }
+
+export type IntelligenceBenchmarkCase = {
+  expectedClaims: string[];
+  expectedEvidencePairs: Array<{ claim: string; sourceId: string }>;
+  expectedAssessments?: Array<{ claim: string; assessment: IntelligenceClaim["assessment"] }>;
+};
+export type IntelligenceBenchmarkMetrics = {
+  claimPrecision: number;
+  claimRecall: number;
+  claimF1: number;
+  evidencePrecision: number;
+  evidenceRecall: number;
+  evidenceF1: number;
+  assessmentAccuracy: number | null;
+  citationCoverage: number;
+  counts: { expectedClaims: number; predictedClaims: number; expectedEvidencePairs: number; predictedEvidencePairs: number };
+};
+const normalise = (value: string) => value.toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+
+/** Compare reviewed gold annotations with engine output; this reports metrics, never fabricated benchmark scores. */
+export function evaluateEvidenceBenchmark(expected: IntelligenceBenchmarkCase, actual: IntelligenceResult): IntelligenceBenchmarkMetrics {
+  const expectedClaims = new Set(expected.expectedClaims.map(normalise).filter(Boolean));
+  const predictedClaims = new Set(actual.claims.map(item => normalise(item.claim)).filter(Boolean));
+  const matchedClaims = [...predictedClaims].filter(item => expectedClaims.has(item)).length;
+  const claimPrecision = predictedClaims.size ? matchedClaims / predictedClaims.size : 0;
+  const claimRecall = expectedClaims.size ? matchedClaims / expectedClaims.size : 0;
+  const f1 = (precision: number, recall: number) => precision + recall ? 2 * precision * recall / (precision + recall) : 0;
+  const pairKey = (claim: string, sourceId: string) => normalise(claim) + "::" + sourceId;
+  const expectedPairs = new Set(expected.expectedEvidencePairs.map(item => pairKey(item.claim, item.sourceId)));
+  const predictedPairs = new Set(actual.claims.flatMap(item => item.evidenceSourceIds.map(sourceId => pairKey(item.claim, sourceId))));
+  const matchedPairs = [...predictedPairs].filter(item => expectedPairs.has(item)).length;
+  const evidencePrecision = predictedPairs.size ? matchedPairs / predictedPairs.size : 0;
+  const evidenceRecall = expectedPairs.size ? matchedPairs / expectedPairs.size : 0;
+  const assessments = expected.expectedAssessments || [];
+  let assessmentAccuracy: number | null = null;
+  if (assessments.length) {
+    const actualByClaim = new Map(actual.claims.map(item => [normalise(item.claim), item.assessment]));
+    const correct = assessments.filter(item => actualByClaim.get(normalise(item.claim)) === item.assessment).length;
+    assessmentAccuracy = correct / assessments.length;
+  }
+  const citedClaims = actual.claims.filter(item => item.evidenceSourceIds.length > 0).length;
+  return {
+    claimPrecision, claimRecall, claimF1: f1(claimPrecision, claimRecall),
+    evidencePrecision, evidenceRecall, evidenceF1: f1(evidencePrecision, evidenceRecall),
+    assessmentAccuracy,
+    citationCoverage: actual.claims.length ? citedClaims / actual.claims.length : 0,
+    counts: { expectedClaims: expectedClaims.size, predictedClaims: predictedClaims.size, expectedEvidencePairs: expectedPairs.size, predictedEvidencePairs: predictedPairs.size },
+  };
+}
