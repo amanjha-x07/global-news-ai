@@ -373,7 +373,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
                 <Link href="/newspaper-edition" className="mt-4 inline-flex text-xs font-bold text-[#a3292e] underline underline-offset-4">{t("Browse publisher editions")} ↗</Link>
               </section>
             </div>
-          )}}
+          )}
       </div>
 
       {showFutureFeatures && <section id="experiences" className="border-t border-[#d8d4cc] bg-[#eeece6]">
