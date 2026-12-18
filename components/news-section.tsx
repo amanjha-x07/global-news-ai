@@ -157,7 +157,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
         const rows: Article[] = (payload.articles || []).map((item: {
           id: string; title: string; url: string; imageUrl: string | null;
           publishedAt: string | null; publisherName: string; publisherUrl: string | null;
-          category: string | null;
+          category: string | null; aiSummary?: string | null; aiGenerated?: boolean;
         }): Article => ({
           id: item.id || item.url,
           title: item.title,
@@ -165,7 +165,9 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
           image_url: item.imageUrl,
           category: item.category || "Top Stories",
           published_at: item.publishedAt,
-          is_breaking: false,\n          aiSummary: item.aiSummary || null,\n          aiGenerated: Boolean(item.aiGenerated),
+          is_breaking: false,
+          aiSummary: item.aiSummary || null,
+          aiGenerated: Boolean(item.aiGenerated),
           publishers: { name: item.publisherName || "Original publisher", website_url: item.publisherUrl || "" },
         }));
         if (!active) return;
