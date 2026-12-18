@@ -33,7 +33,7 @@ function getRequestedDateRange(request: NextRequest): { start: string; end: stri
 export async function GET(request: NextRequest) {
   const requestedLanguage = request.nextUrl.searchParams.get("language");
   const language: NewsLanguage = requestedLanguage === "hi" ? "hi" : "en";
-  const requestedCountry = (request.nextUrl.searchParams.get("country") || "").trim().toUpperCase();
+  const requestedCountry = (request.nextUrl.searchParams.get("country") || "IN").trim().toUpperCase();
   const countryCode = /^[A-Z]{2}$/.test(requestedCountry) ? requestedCountry : undefined;
   if (requestedCountry && !countryCode) {
     return NextResponse.json({ error: "Choose a valid two-letter country code." }, { status: 400 });
