@@ -241,13 +241,14 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
     const date=getTag(block,"pubDate");
     const publishedAt=date&&!Number.isNaN(Date.parse(date))?new Date(date).toISOString():null;
     const description=getTag(block,"description");
+    const sourceExcerpt=description.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,700);
     const imageMatch=block.match(/<(?:media:content|enclosure)[^>]*url=["']([^"']+)["']/i) || description.match(/<img[^>]+src=["']([^"']+)["']/i);
     const imageUrl=safeHttpUrl(imageMatch?.[1]);
     if(!title||!link) return null;
     return {
       id:link,title,url:link,imageUrl,publishedAt,languageCode:language,
       publisherName:publisher,publisherUrl:null,publisherCountryCode:code,
-      category:classifyArticleCategory(title,link)
+      category:classifyArticleCategory(title,link),sourceExcerpt:sourceExcerpt.length>30?sourceExcerpt:null
     } satisfies WorldBriefArticle;
   }).filter((item):item is WorldBriefArticle=>item!==null);
 }
