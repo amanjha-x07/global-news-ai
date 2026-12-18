@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { getGlobalHeadlines, getGlobalHeadlinesForRange } from "@/lib/news/provider";
+import { getGlobalHeadlines, getGlobalHeadlinesForRange, getGoogleNewsHeadlines } from "@/lib/news/provider";
+import { addAiNewsBriefs } from "@/lib/news/ai-editor";
 import { getArchivedHeadlines } from "@/lib/news/archive";
 import { getPibHeadlines } from "@/lib/news/pib";
 import type { WorldBriefArticle } from "@/lib/news/types";
@@ -27,6 +28,7 @@ function getRequestedDateRange(request: NextRequest): { start: string; end: stri
 
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 export const maxDuration = 60;
 
 export async function GET(request: NextRequest) {
@@ -79,16 +81,22 @@ export async function GET(request: NextRequest) {
       (error: unknown) => ({ articles: [] as WorldBriefArticle[], error }),
     );
 
+    const newsLanguage = language === "hi" ? "hi" : "en";
     const pibPromise = countryCode === "IN" && (!range || isCurrentEdition)
-      ? getPibHeadlines(language === "hi" ? "hi" : "en").catch(() => [] as WorldBriefArticle[])
+      ? getPibHeadlines(newsLanguage).catch(() => [] as WorldBriefArticle[])
+      : Promise.resolve([] as WorldBriefArticle[]);
+    // Google News RSS is an independent fallback for signed-in country editions.
+    // This prevents a GDELT outage from blanking the authenticated front page.
+    const googlePromise = !range || isCurrentEdition
+      ? getGoogleNewsHeadlines(countryCode, newsLanguage).catch(() => [] as WorldBriefArticle[])
       : Promise.resolve([] as WorldBriefArticle[]);
 
-    const [liveResult, archivedArticles, pibArticles] = await Promise.all([livePromise, archivePromise, pibPromise]);
+    const [liveResult, archivedArticles, pibArticles, googleArticles] = await Promise.all([livePromise, archivePromise, pibPromise, googlePromise]);
     const liveArticles = liveResult.articles;
-    if (liveResult.error && archivedArticles.length === 0 && pibArticles.length === 0) throw liveResult.error;
+    if (liveResult.error && archivedArticles.length === 0 && pibArticles.length === 0 && googleArticles.length === 0) throw liveResult.error;
     const liveByUrl = new Map(liveArticles.map((article) => [article.url, article]));
     const merged = new Map<string, WorldBriefArticle>();
-    for (const article of [...archivedArticles, ...pibArticles, ...liveArticles]) {
+    for (const article of [...archivedArticles, ...pibArticles, ...googleArticles, ...liveArticles]) {
       const live = liveByUrl.get(article.url);
       merged.set(article.url, {
         ...article,
@@ -104,7 +112,8 @@ export async function GET(request: NextRequest) {
       const { translateNewsTitles } = await import("@/lib/news/translate");
       articles = await translateNewsTitles(articles, language);
     }
-    return NextResponse.json({ articles, language, countryCode, edition: "country", providers: { gdelt: liveArticles.length > 0, pib: pibArticles.length > 0, archive: archivedArticles.length > 0 }, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
+    const enrichedArticles = await addAiNewsBriefs(articles, language === "hi" ? "hi" : "en");
+    return NextResponse.json({ articles: enrichedArticles, language, countryCode, edition: "country", aiBriefs: Boolean(process.env.GEMINI_API_KEY), providers: { gdelt: liveArticles.length > 0, googleNews: googleArticles.length > 0, pib: pibArticles.length > 0, archive: archivedArticles.length > 0 }, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
       { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     const code = error instanceof Error ? error.message : "NEWS_PROVIDER_UPSTREAM_ERROR";
