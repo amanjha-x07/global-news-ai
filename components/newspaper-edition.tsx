@@ -40,33 +40,35 @@ export default function NewspaperEdition() {
   }, [publisherId]);
 
   async function loadEdition() {
-    setLoading(true); setError(""); setArticles([]);
+    setLoading(true);
+    setError("");
+    setArticles([]);
     try {
-      if (publisherId === "all") {
-        const editions = await Promise.all(publishers.map(async publisher => {
-          const editionLanguage = publisher.language === "Hindi" ? "hi" : "en";
-          const response = await fetch(`/api/public/newspaper-publisher?publisher=${publisher.id}&language=${editionLanguage}`, { cache: "no-store" });
-          const payload = await response.json() as EditionPayload;
-          if (!response.ok) throw new Error(payload.error || `${publisher.name} is temporarily unavailable.`);
-          return payload.articles || [];
-        }));
-        const combined = editions.flat();
-        setArticles(combined);
-        setPublisherName("All newspaper editions");
-        setUpdated(new Date().toISOString());
-        if (!combined.length) setError("No recent headlines were found across the selected publishers. Try again later.");
-      } else {
-        const response = await fetch(`/api/public/newspaper-publisher?publisher=${publisherId}&language=${language}`, { cache: "no-store" });
-        const payload = await response.json() as EditionPayload;
-        if (!response.ok) throw new Error(payload.error || "This edition is temporarily unavailable.");
-        setArticles(payload.articles || []);
-        setPublisherName(payload.publisher || "Selected publisher");
-        setUpdated(payload.fetchedAt || "");
-        if (!payload.articles?.length) setError("No recent headlines were found for this publisher. Try again later.");
+      const endpointLanguage = publisherId === "all" ? "en" : language;
+      const response = await fetch(
+        `/api/public/newspaper-publisher?publisher=${publisherId}&language=${endpointLanguage}`,
+        { cache: "no-store" }
+      );
+      const payload = await response.json() as EditionPayload;
+      if (!response.ok) throw new Error(payload.error || "This edition is temporarily unavailable.");
+
+      const loaded = payload.articles || [];
+      setArticles(loaded);
+      setPublisherName(payload.publisher || (selected?.name ?? "Selected publication"));
+      setUpdated(payload.fetchedAt || new Date().toISOString());
+
+      if (!loaded.length) {
+        setError(
+          publisherId === "all"
+            ? "No recent headlines were found across these publishers. Try refreshing shortly."
+            : `No recent ${selected?.language.toLowerCase() || ""} headlines were found for this publisher. Try refreshing shortly.`
+        );
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load this edition.");
-    } finally { setLoading(false); }
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => { void loadEdition(); }, [publisherId, language]);
