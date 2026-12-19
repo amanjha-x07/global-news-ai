@@ -38,13 +38,12 @@ function formatDate(value: string | null, language: string) {
 function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
   const articleUrl = encodeURIComponent(article.canonical_url);
   const originalImage = article.image_url || "";
-  // The article metadata endpoint is known to return publisher hero images.
-  // Keep each candidate as a separate keyed image element so a failed request
-  // cannot leave a stale/broken <img> node in the card.
+  // Try the image URL supplied by the publisher/feed first. If hotlinking is
+  // blocked, retry through our same-origin proxy, then extract the article OG image.
   const candidates = [
-    `/api/news/image?article=${articleUrl}`,
-    ...(originalImage ? [`/api/news/image?url=${encodeURIComponent(originalImage)}&article=${articleUrl}`] : []),
     ...(originalImage ? [originalImage] : []),
+    ...(originalImage ? [`/api/news/image?url=${encodeURIComponent(originalImage)}&article=${articleUrl}`] : []),
+    `/api/news/image?article=${articleUrl}`,
   ];
   const [imageIndex, setImageIndex] = useState(0);
   const imageSrc = candidates[imageIndex] || "";
@@ -54,27 +53,27 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
   }, [article.canonical_url, article.image_url]);
 
   return (
-    <div className={`relative block w-full overflow-hidden bg-[#292724] ${className}`}>
+    <div className={`relative block aspect-[16/9] w-full overflow-hidden bg-[#292724] ${className}`}>
       {imageSrc ? (
         <img
           key={`${article.id}-image-${imageIndex}`}
           src={imageSrc}
           alt={article.title}
-          loading={imageIndex === 0 ? "eager" : "lazy"}
-          fetchPriority={imageIndex === 0 ? "high" : "auto"}
+          loading="eager"
+          fetchPriority="high"
           decoding="async"
+          referrerPolicy="no-referrer"
           onError={() => setImageIndex((current) => Math.min(current + 1, candidates.length))}
-          className="absolute inset-0 block h-full w-full object-cover"
-          style={{ minWidth: "100%", minHeight: "100%" }}
+          className="absolute inset-0 z-0 block h-full w-full object-cover"
         />
       ) : (
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_75%_20%,rgba(163,41,46,.55),transparent_42%),linear-gradient(135deg,#292724,#51483f)]">
+        <div className="absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_75%_20%,rgba(163,41,46,.55),transparent_42%),linear-gradient(135deg,#292724,#51483f)]">
           <div className="absolute left-5 top-5 h-8 w-1 bg-[#c54b4f]" />
           <span className="absolute left-8 top-5 text-[10px] font-bold uppercase tracking-[.22em] text-white/70">WorldBrief · {article.category || "News"}</span>
         </div>
       )}
-      <div className="relative z-10 w-full bg-gradient-to-t from-black/85 via-black/25 to-transparent p-4 pt-12 text-white">
-        <span className="text-[10px] font-bold uppercase tracking-[.2em] text-white/75">{article.category || "Top Stories"}</span>
+      <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 via-black/25 to-transparent px-4 pb-4 pt-12 text-white">
+        <span className="text-[10px] font-bold uppercase tracking-[.2em] text-white/90">{article.category || "Top Stories"}</span>
       </div>
     </div>
   );
