@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import IntelligenceEnginePanel from "@/components/intelligence-engine-panel";
+import { personalizeStories } from "@/lib/personalization/engine";
 
 type Question = {
   id: number;
@@ -202,6 +203,7 @@ type PaperQuestion = Question & { displayOptions: string[]; correctDisplayIndex:
 export default function DailyQuiz() {
   const [countryCode, setCountryCode] = useState("IN");
   const [preferredLanguage, setPreferredLanguage] = useState("en");
+  const [interests, setInterests] = useState<string[]>([]);
   const [profileLoading, setProfileLoading] = useState(true);
   const exams = useMemo(() => getExamsForCountry(countryCode), [countryCode]);
   const countryName = useMemo(() => {
@@ -252,13 +254,14 @@ export default function DailyQuiz() {
         const supabase = getSupabaseBrowserClient();
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) { if (active) setGenerationStatus("Please sign in to load your country’s current-affairs quiz."); return; }
-        const { data, error } = await supabase.from("profiles").select("country_code,preferred_language").eq("id", user.id).maybeSingle();
+        const { data, error } = await supabase.from("profiles").select("country_code,preferred_language,interests").eq("id", user.id).maybeSingle();
         if (error) throw error;
         if (active && data) {
           const nextCountry = String(data.country_code || "IN").toUpperCase();
           const nextLanguage = String(data.preferred_language || "en").toLowerCase();
           setCountryCode(nextCountry);
           setPreferredLanguage(nextLanguage);
+          setInterests(Array.isArray(data.interests) ? data.interests.filter((value: unknown): value is string => typeof value === "string" && value.trim().length > 0) : []);
           const nextExams = getExamsForCountry(nextCountry);
           setExam(current => nextExams.includes(current) ? current : nextExams[0]);
           const { data: sessionData } = await supabase.auth.getSession();
@@ -293,11 +296,15 @@ export default function DailyQuiz() {
     })) : []),
     ...generatedBank,
   ], [countryCode, generatedBank]);
-  const topicOptions = useMemo(() => Array.from(new Set(countryFilteredBank.map(q => q.topic))).sort(), [countryFilteredBank]);
-  const available = useMemo(() => countryFilteredBank.filter(q =>
+  const interestFilteredBank = useMemo(() => personalizeStories(
+    countryFilteredBank.map(q => ({ ...q, title: q.question, category: q.topic, sourceExcerpt: q.explanation })),
+    interests,
+  ), [countryFilteredBank, interests]);
+  const topicOptions = useMemo(() => Array.from(new Set(interestFilteredBank.map(q => q.topic))).sort(), [interestFilteredBank]);
+  const available = useMemo(() => interestFilteredBank.filter(q =>
     (topic === "All current-affairs topics" || q.topic === topic) &&
     (difficulty === "All levels" || q.difficulty === difficulty)
-  ), [countryFilteredBank, topic, difficulty]);
+  ), [interestFilteredBank, topic, difficulty]);
   const difficultyCounts = useMemo(() => ({
     easy: available.filter(q => q.difficulty === "Easy").length,
     medium: available.filter(q => q.difficulty === "Medium").length,
