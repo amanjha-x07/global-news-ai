@@ -112,7 +112,7 @@ export async function GET(request: NextRequest) {
     // The saved interests are the content allow-list for every signed-in news desk.
     // Apply section relevance first, then saved interests within that section.
     // A narrowly defined public-interest override keeps major urgent updates visible.
-    const requestedSection = request.nextUrl.searchParams.get("category") || request.nextUrl.searchParams.get("section") || "";
+
     articles = requestedSection
       ? personalizeStoriesForSection(articles, interests, requestedSection)
       : personalizeStoriesForSection(articles, interests, "");
