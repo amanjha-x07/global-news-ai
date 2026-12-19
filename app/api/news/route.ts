@@ -72,9 +72,11 @@ export async function GET(request: NextRequest) {
     // Fetch live and archived editions concurrently so a slow upstream provider
     // does not delay the database fallback unnecessarily.
     const isCurrentEdition = Boolean(range && Date.now() >= Date.parse(range.start) && Date.now() < Date.parse(range.end));
+    const requestedSection = request.nextUrl.searchParams.get("category") || request.nextUrl.searchParams.get("section") || "";
+    const providerCategory = requestedSection.toLowerCase().replace(/&/g, "and").replace(/\s+/g, "-");
     const livePromise = (range && !isCurrentEdition
-      ? getGlobalHeadlinesForRange("en", range.start, range.end, countryCode)
-      : getGlobalHeadlines("en", countryCode)
+      ? getGlobalHeadlinesForRange("en", range.start, range.end, countryCode, providerCategory)
+      : getGlobalHeadlines("en", countryCode, providerCategory)
     ).then(
       (articles) => ({ articles, error: null as unknown }),
       (error: unknown) => ({ articles: [] as WorldBriefArticle[], error }),
@@ -87,7 +89,7 @@ export async function GET(request: NextRequest) {
     // Google News RSS is an independent fallback for signed-in country editions.
     // This prevents a GDELT outage from blanking the authenticated front page.
     const googlePromise = !range || isCurrentEdition
-      ? getGoogleNewsHeadlines(countryCode, newsLanguage).catch(() => [] as WorldBriefArticle[])
+      ? getGoogleNewsHeadlines(countryCode, newsLanguage, providerCategory).catch(() => [] as WorldBriefArticle[])
       : Promise.resolve([] as WorldBriefArticle[]);
 
     const [liveResult, archivedArticles, pibArticles, googleArticles] = await Promise.all([livePromise, archivePromise, pibPromise, googlePromise]);
