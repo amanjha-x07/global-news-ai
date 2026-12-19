@@ -36,35 +36,19 @@ function formatDate(value: string | null, language: string) {
 }
 
 function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
-  const articleUrl = encodeURIComponent(article.canonical_url);
-  const originalImage = article.image_url || "";
-  // Resolve the publisher page's own OG/Twitter image first. This avoids
-  // depending on third-party hotlink permissions and stale feed thumbnails.
-  // If metadata is unavailable, try the feed image through our proxy, then direct.
-  const candidates = [
-    `/api/news/image?article=${articleUrl}`,
-    ...(originalImage ? [`/api/news/image?url=${encodeURIComponent(originalImage)}&article=${articleUrl}`] : []),
-    ...(originalImage ? [originalImage] : []),
-  ];
-  const [imageIndex, setImageIndex] = useState(0);
-  const imageSrc = candidates[imageIndex] || "";
-
-  useEffect(() => {
-    setImageIndex(0);
-  }, [article.canonical_url, article.image_url]);
+  // Display only the exact original image URL supplied by the news provider.
+  // No publisher-page scraping, image proxy, or alternate image fallback.
+  const imageSrc = article.image_url || "";
 
   return (
     <div className={`relative block aspect-[16/9] w-full overflow-hidden bg-[#292724] ${className}`}>
       {imageSrc ? (
         <img
-          key={`${article.id}-image-${imageIndex}`}
           src={imageSrc}
           alt={article.title}
           loading="eager"
           fetchPriority="high"
           decoding="async"
-          referrerPolicy="no-referrer"
-          onError={() => setImageIndex((current) => Math.min(current + 1, candidates.length))}
           className="absolute inset-0 z-0 block h-full w-full object-cover"
         />
       ) : (
