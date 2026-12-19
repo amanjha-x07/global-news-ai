@@ -38,55 +38,34 @@ function formatDate(value: string | null, language: string) {
 function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
   const articleUrl = encodeURIComponent(article.canonical_url);
   const originalImage = article.image_url || "";
-  // Prefer the article-page metadata endpoint first. It has been verified to
-  // return the real publisher hero image for articles whose feed thumbnail URL
-  // is absent, stale, or blocked.
-  const metadataImage = `/api/news/image?article=${articleUrl}`;
-  const proxyImage = originalImage
-    ? `/api/news/image?url=${encodeURIComponent(originalImage)}&article=${articleUrl}`
-    : "";
-  const cdnImage = originalImage
-    ? `https://images.weserv.nl/?url=${encodeURIComponent(originalImage)}&output=webp`
-    : "";
-  const [imageSrc, setImageSrc] = useState(metadataImage);
-  const [imageStage, setImageStage] = useState(0);
+  // The article metadata endpoint is known to return publisher hero images.
+  // Keep each candidate as a separate keyed image element so a failed request
+  // cannot leave a stale/broken <img> node in the card.
+  const candidates = [
+    `/api/news/image?article=${articleUrl}`,
+    ...(originalImage ? [`/api/news/image?url=${encodeURIComponent(originalImage)}&article=${articleUrl}`] : []),
+    ...(originalImage ? [originalImage] : []),
+  ];
+  const [imageIndex, setImageIndex] = useState(0);
+  const imageSrc = candidates[imageIndex] || "";
 
   useEffect(() => {
-    setImageSrc(metadataImage);
-    setImageStage(0);
+    setImageIndex(0);
   }, [article.canonical_url, article.image_url]);
 
-  const handleImageError = () => {
-    if (imageStage === 0 && proxyImage) {
-      setImageSrc(proxyImage);
-      setImageStage(1);
-      return;
-    }
-    if (imageStage <= 1 && originalImage) {
-      setImageSrc(originalImage);
-      setImageStage(2);
-      return;
-    }
-    if (imageStage <= 2 && cdnImage) {
-      setImageSrc(cdnImage);
-      setImageStage(3);
-      return;
-    }
-    setImageSrc("");
-    setImageStage(4);
-  };
-
   return (
-    <div className={`relative flex w-full items-end overflow-hidden bg-[#292724] ${className}`}>
+    <div className={`relative block w-full overflow-hidden bg-[#292724] ${className}`}>
       {imageSrc ? (
         <img
+          key={`${article.id}-image-${imageIndex}`}
           src={imageSrc}
           alt={article.title}
-          loading="lazy"
+          loading={imageIndex === 0 ? "eager" : "lazy"}
+          fetchPriority={imageIndex === 0 ? "high" : "auto"}
           decoding="async"
-          referrerPolicy="no-referrer"
-          onError={handleImageError}
-          className="absolute inset-0 h-full w-full object-cover"
+          onError={() => setImageIndex((current) => Math.min(current + 1, candidates.length))}
+          className="absolute inset-0 block h-full w-full object-cover"
+          style={{ minWidth: "100%", minHeight: "100%" }}
         />
       ) : (
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_75%_20%,rgba(163,41,46,.55),transparent_42%),linear-gradient(135deg,#292724,#51483f)]">
@@ -100,7 +79,6 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
     </div>
   );
 }
-
 const NEWSPAPER_PUBLISHERS = [
   { id: "the-hindu", name: "The Hindu", language: "English" },
   { id: "times-of-india", name: "Times of India", language: "English" },
