@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 const MODEL = "gemini-3.1-flash-image";
 const RATE_WINDOW_MS = 60_000;
-const MAX_REQUESTS_PER_WINDOW = 12;
+const MAX_REQUESTS_PER_WINDOW = 40;
 const requestsByIp = new Map<string, number[]>();
 
 function allowedRequest(ip: string): boolean {
@@ -84,10 +84,13 @@ export async function GET(request: NextRequest) {
         response_format: { type: "image", mime_type: "image/jpeg", aspect_ratio: "16:9", image_size: "1K" },
       }),
       cache: "no-store",
-      signal: AbortSignal.timeout(25_000),
+      signal: AbortSignal.timeout(55_000),
+      store: false,
     });
 
     if (!response.ok) {
+      const detail = (await response.text()).slice(0, 600);
+      console.error("[WorldBrief illustration] Gemini request failed", { status: response.status, detail });
       return NextResponse.json({ error: "The AI illustration could not be generated." }, {
         status: response.status === 429 ? 429 : 502,
         headers: { "Cache-Control": "no-store" },
@@ -123,7 +126,8 @@ export async function GET(request: NextRequest) {
         "X-WorldBrief-Image-Type": "ai-illustration",
       },
     });
-  } catch {
+  } catch (error) {
+    console.error("[WorldBrief illustration] Request failed", error instanceof Error ? error.message : "Unknown error");
     return NextResponse.json({ error: "The AI illustration service is temporarily unavailable." }, {
       status: 502,
       headers: { "Cache-Control": "no-store" },
