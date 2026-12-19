@@ -200,7 +200,7 @@ const getCachedGlobalHeadlines = unstable_cache(
         };
       })
       .filter((item): item is WorldBriefArticle => item !== null && item.title.length > 0);
-    return enrichMissingArticleImages(articles,12);
+    return enrichMissingArticleImages(articles,40);
   },
   ["worldbrief-gdelt-country-category-headlines-v6"],
   { revalidate: 60 },
@@ -324,7 +324,7 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
     }];
   });
   // Resolve missing lead-story photos from publisher metadata; never substitute logos.
-  return enrichMissingArticleImages(parsedArticles,16);
+  return enrichMissingArticleImages(parsedArticles,40);
 }
 
 export async function getGlobalHeadlines(language: NewsLanguage, countryCode?: string, category?: string): Promise<WorldBriefArticle[]> {
