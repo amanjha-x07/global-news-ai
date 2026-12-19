@@ -6,6 +6,7 @@ import SiteHeader from "@/components/site-header";
 import IntelligenceEnginePanel from "@/components/intelligence-engine-panel";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { uiText } from "@/lib/ui-translations";
+import { interestsForSection } from "@/lib/personalization/engine";
 
 type Article = {
   id: string;
@@ -281,7 +282,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
             </div>
             {mode === "newspaper" && <label className="grid gap-2 text-xs font-semibold text-[#55534f]">{t("Choose edition date")}<input aria-label="Choose newspaper date" type="date" value={selectedDate} max={today} onChange={event => setSelectedDate(event.target.value)} className="min-h-11 border border-[#c9c4bb] bg-white px-3 text-sm text-[#171717]" /></label>}
           </div>
-          {!isPublicPreview && profile?.interests?.length ? <div className="mt-4 flex flex-wrap items-center gap-2"><span className="text-[9px] font-bold uppercase tracking-[.16em] text-[#a3292e]">Personalised topics</span>{profile.interests.slice(0, 8).map(topic => <span key={topic} className="rounded-full border border-[#ded4ce] bg-white px-3 py-1 text-[10px] font-semibold text-[#625f59]">{topic}</span>)}{profile.interests.length > 8 ? <span className="text-[10px] text-[#77736d]">+{profile.interests.length - 8} more</span> : null}<Link href="/preferences" className="ml-1 text-[10px] font-bold text-[#a3292e] underline underline-offset-2">Edit interests</Link></div> : null}
+          {!isPublicPreview && profile?.interests?.length ? (() => { const deskTopics = category ? interestsForSection(profile.interests, category) : profile.interests; return <div className="mt-4 flex flex-wrap items-center gap-2"><span className="text-[9px] font-bold uppercase tracking-[.16em] text-[#a3292e]">Personalised topics</span>{deskTopics.length ? <>{deskTopics.slice(0, 8).map(topic => <span key={topic} className="rounded-full border border-[#ded4ce] bg-white px-3 py-1 text-[10px] font-semibold text-[#625f59]">{topic}</span>)}{deskTopics.length > 8 ? <span className="text-[10px] text-[#77736d]">+{deskTopics.length - 8} more</span> : null}</> : <span className="text-[10px] text-[#77736d]">No saved topics for this desk; only major public-interest updates may appear.</span>}<Link href="/preferences" className="ml-1 text-[10px] font-bold text-[#a3292e] underline underline-offset-2">Edit interests</Link></div>; })() : null}
           {mode === "newspaper" && <p className="mt-3 max-w-3xl text-xs leading-5 text-[#77736d]">{t("Select a previous date to search the available historical news and stored editions. The archive grows only when daily ingestion succeeds.")}</p>}
           {mode === "trending" && <p className="mt-3 max-w-3xl text-xs leading-5 text-[#77736d]">{t("A curated front-page layout of the latest available reports, with original publisher links. Popularity ranking will be shown only when reader engagement data is available.")}</p>}
         </header>
