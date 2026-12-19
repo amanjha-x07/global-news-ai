@@ -258,6 +258,83 @@ async function getPublisherOgImage(articleUrl:string):Promise<string|null> {
     return null;
   } catch { return null; }
 }
+async function resolveGoogleNewsArticleUrl(articleUrl:string):Promise<string|null> {
+  try {
+    const parsed=new URL(articleUrl);
+    if(parsed.protocol!=="https:" || parsed.hostname!=="news.google.com" || !/^\/rss\/articles\//.test(parsed.pathname)) return articleUrl;
+    const id=parsed.pathname.split("/").filter(Boolean).pop();
+    if(!id) return null;
+    const edition=new URL(articleUrl);
+    edition.search=new URLSearchParams({hl:"en-US",gl:"IN",ceid:"IN:en"}).toString();
+    const pageResponse=await fetch(edition.toString(),{
+      headers:{Accept:"text/html","User-Agent":"Mozilla/5.0 (compatible; WorldBrief/1.0)"},
+      redirect:"follow",cache:"no-store",signal:AbortSignal.timeout(2600)
+    });
+    if(!pageResponse.ok) return null;
+    const pageUrl=new URL(pageResponse.url);
+    if(pageUrl.hostname!=="news.google.com" && !pageUrl.hostname.endsWith(".google.com")) {
+      return pageUrl.protocol==="https:"||pageUrl.protocol==="http:" ? pageUrl.toString() : null;
+    }
+    const html=(await pageResponse.text()).slice(0,1200000);
+    const signatureTag=(html.match(/<[^>]*\bdata-n-a-id=["'][^"']+["'][^>]*>/g)||[])
+      .find(tag=>tag.includes('data-n-a-id="'+id+'"')||tag.includes("data-n-a-id='"+id+"'"));
+    if(!signatureTag) return null;
+    const timestamp=signatureTag.match(/\bdata-n-a-ts=["'](\d+)["']/i)?.[1];
+    const signature=signatureTag.match(/\bdata-n-a-sg=["']([^"']+)["']/i)?.[1];
+    if(!timestamp||!signature) return null;
+    const hl="en-US",gl="IN",ceid="IN:en";
+    const context=[
+      [hl,gl,["FINANCE_TOP_INDICES","WEB_TEST_1_0_0"],null,null,1,1,ceid,null,180,null,null,null,null,null,0,null,null,[1608992183,723341000]],
+      hl,gl,1,[2,3,4,8],1,0,"655000234",0,0,null,0
+    ];
+    const args=["garturlreq",context,id,Number(timestamp),signature];
+    const rpcResponse=await fetch("https://news.google.com/_/DotsSplashUi/data/batchexecute?rpcids=Fbv4je",{
+      method:"POST",
+      headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8",Accept:"*/*","User-Agent":"Mozilla/5.0 (compatible; WorldBrief/1.0)"},
+      body:new URLSearchParams({"f.req":JSON.stringify([[["Fbv4je",JSON.stringify(args),null,"generic"]]])}),
+      cache:"no-store",signal:AbortSignal.timeout(2600)
+    });
+    if(!rpcResponse.ok) return null;
+    const responseText=(await rpcResponse.text()).slice(0,500000);
+    for(const line of responseText.split("\n")) {
+      if(!line.startsWith("[[")) continue;
+      try {
+        const rows=JSON.parse(line);
+        for(const row of rows) {
+          if(row[0]!=="wrb.fr"||row[1]!=="Fbv4je"||typeof row[2]!=="string") continue;
+          const result=JSON.parse(row[2]);
+          if(result[0]!=="garturlres"||typeof result[1]!=="string") continue;
+          const destination=new URL(result[1]);
+          if(destination.protocol!=="https:"&&destination.protocol!=="http:") return null;
+          if(destination.hostname==="news.google.com"||destination.hostname.endsWith(".google.com")) return null;
+          return destination.toString();
+        }
+      } catch { /* Ignore non-result batchexecute lines. */ }
+    }
+    return null;
+  } catch { return null; }
+}
+async function resolveTopGoogleNewsArticles(articles:WorldBriefArticle[]):Promise<WorldBriefArticle[]> {
+  const result=[...articles];
+  const indexes=result.map((article,index)=>({article,index})).filter(({article})=>{
+    try { return new URL(article.url).hostname==="news.google.com"; } catch { return false; }
+  }).slice(0,8);
+  let next=0;
+  const worker=async()=>{
+    while(next<indexes.length) {
+      const item=indexes[next++];
+      const resolved=await resolveGoogleNewsArticleUrl(item.article.url);
+      if(!resolved) continue;
+      try {
+        const destination=new URL(resolved);
+        const host=destination.hostname.replace(/^www\./,"");
+        result[item.index]={...item.article,id:resolved,url:resolved,publisherName:host,publisherUrl:destination.origin,imageUrl:null};
+      } catch { /* Keep the original feed item if the resolved URL is invalid. */ }
+    }
+  };
+  await Promise.all(Array.from({length:4},()=>worker()));
+  return result;
+}
 async function enrichMissingArticleImages(articles:WorldBriefArticle[],limit:number):Promise<WorldBriefArticle[]> {
   const needsImages=articles.filter(article=>!article.imageUrl).slice(0,limit);
   const resolved=await Promise.all(needsImages.map(async article=>({
@@ -335,8 +412,10 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
       category:classifyArticleCategory(title,link),sourceExcerpt:sourceExcerpt.length>30?sourceExcerpt:null
     }];
   });
-  // Resolve missing lead-story photos from publisher metadata; never substitute logos.
-  return enrichMissingArticleImages(parsedArticles,8);
+  // Resolve Google's opaque RSS tokens before saving publisher links or extracting publisher OG images.
+  const publisherArticles=await resolveTopGoogleNewsArticles(parsedArticles);
+  // Prefer original publisher-page images; do not treat Google-hosted RSS thumbnails as source photos.
+  return enrichMissingArticleImages(publisherArticles,8);
 }
 
 export async function getGlobalHeadlines(language: NewsLanguage, countryCode?: string, category?: string): Promise<WorldBriefArticle[]> {
