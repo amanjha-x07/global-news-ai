@@ -85,7 +85,6 @@ export async function GET(request: NextRequest) {
       }),
       cache: "no-store",
       signal: AbortSignal.timeout(55_000),
-      store: false,
     });
 
     if (!response.ok) {
