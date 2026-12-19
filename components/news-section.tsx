@@ -62,8 +62,7 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
             image.style.display = "none";
           }
         }}
-        loading="eager"
-        fetchPriority="high"
+        loading="lazy"
         decoding="async"
         referrerPolicy="no-referrer-when-downgrade"
         className="absolute inset-0 z-0 block h-full w-full object-cover"
@@ -85,7 +84,7 @@ const NEWSPAPER_PUBLISHERS = [
 ] as const;
 
 const CITY_OPTIONS: Record<string, string[]> = {
-  IN: ["Bhopal","Delhi","Mumbai","Bengaluru","Chennai","Kolkata","Hyderabad","Pune","Jaipur","Lucknow","Indore","Ahmedabad","Chandigarh","Kochi","Patna","Nagpur","Surat","Varanasi","Thiruvananthapuram","Guwahati"],
+  IN: ["Bhopal","Delhi","Mumbai","Bengaluru","Chennai","Kolkata","Hyderabad","Pune","Jaipur","Lucknow","Indore","Ahmedabad","Chandigarh","Kochi","Patna","Nagpur","Surat","Varanasi","Thiruvananthapuram","Guwahati","Agra","Prayagraj","Kanpur","Meerut","Ghaziabad","Noida","Faridabad","Gurugram","Amritsar","Ludhiana","Jalandhar","Jammu","Srinagar","Shimla","Dharamshala","Dehradun","Haridwar","Roorkee","Rishikesh","Ranchi","Jamshedpur","Dhanbad","Bokaro","Raipur","Bilaspur","Bhilai","Udaipur","Jodhpur","Kota","Ajmer","Bikaner","Alwar","Sikar","Gwalior","Jabalpur","Ujjain","Sagar","Satna","Rewa","Dewas","Ratlam","Khandwa","Burhanpur","Vadodara","Rajkot","Bhavnagar","Jamnagar","Junagadh","Anand","Gandhinagar","Nashik","Aurangabad","Chhatrapati Sambhajinagar","Kolhapur","Solapur","Amravati","Akola","Nanded","Thane","Navi Mumbai","Panaji","Margao","Mangaluru","Mysuru","Hubballi","Belagavi","Davangere","Shivamogga","Vijayawada","Visakhapatnam","Guntur","Tirupati","Nellore","Kurnool","Rajahmundry","Warangal","Nizamabad","Karimnagar","Madurai","Coimbatore","Tiruchirappalli","Salem","Erode","Tirunelveli","Vellore","Thoothukudi","Puducherry","Thrissur","Kozhikode","Kannur","Kollam","Alappuzha","Kottayam","Palakkad","Malappuram","Siliguri","Durgapur","Asansol","Howrah","Bardhaman","Kharagpur","Cuttack","Bhubaneswar","Rourkela","Sambalpur","Puri","Berhampur","Shillong","Imphal","Aizawl","Kohima","Itanagar","Agartala","Gangtok","Port Blair"],
   US: ["New York","Los Angeles","Chicago","Houston","Phoenix","Philadelphia","San Antonio","San Diego","Dallas","San Jose","Austin","Seattle","Boston","Washington, D.C.","Miami","Atlanta","Denver","San Francisco"],
   GB: ["London","Manchester","Birmingham","Glasgow","Liverpool","Leeds","Edinburgh","Bristol","Sheffield","Newcastle"],
   CA: ["Toronto","Montreal","Vancouver","Calgary","Edmonton","Ottawa","Winnipeg","Quebec City","Hamilton"],
