@@ -159,8 +159,8 @@ export function personalizeStoriesForSection<T extends PersonalizableStory>(
   if (!interests.length) return scoped.filter(importantPublicInterestStory);
   const matched = personalizeStories(scoped, interests);
   const urgent = scoped.filter(importantPublicInterestStory);
-  const seen = new Set(matched.map(story => story.url || story.title));
-  return [...matched, ...urgent.filter(story => !seen.has(story.url || story.title))];
+  const seen = new Set(matched.map(story => story.title));
+  return [...matched, ...urgent.filter(story => !seen.has(story.title))];
 }
 
 /** Return only the saved topics that belong to the currently open desk. */
