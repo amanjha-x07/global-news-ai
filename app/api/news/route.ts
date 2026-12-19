@@ -73,7 +73,8 @@ export async function GET(request: NextRequest) {
     // does not delay the database fallback unnecessarily.
     const isCurrentEdition = Boolean(range && Date.now() >= Date.parse(range.start) && Date.now() < Date.parse(range.end));
     const requestedSection = request.nextUrl.searchParams.get("category") || request.nextUrl.searchParams.get("section") || "";
-    const providerCategory = requestedSection.toLowerCase().replace(/&/g, "and").replace(/\s+/g, "-");
+    const sectionSlug = requestedSection.toLowerCase().replace(/&/g, "and").replace(/\s+/g, " ").trim();
+    const providerCategory = sectionSlug === "business and economy" ? "business" : sectionSlug === "technology and ai" ? "technology" : sectionSlug === "science and research" ? "science" : sectionSlug === "city and local news" ? "local" : sectionSlug === "my country" ? "country" : sectionSlug;
     const livePromise = (range && !isCurrentEdition
       ? getGlobalHeadlinesForRange("en", range.start, range.end, countryCode, providerCategory)
       : getGlobalHeadlines("en", countryCode, providerCategory)
