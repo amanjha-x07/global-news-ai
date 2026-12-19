@@ -6,91 +6,107 @@ export const runtime = "nodejs";
 export const maxDuration = 15;
 
 function isPrivateIpv4(ip: string): boolean {
-  const parts = ip.split(".").map(Number);
-  if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return true;
-  const [a, b] = parts;
+  const p = ip.split(".").map(Number);
+  if (p.length !== 4 || p.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return true;
+  const [a,b] = p;
   return a === 0 || a === 10 || a === 127 || a >= 224 ||
-    (a === 100 && b >= 64 && b <= 127) ||
-    (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && b === 168) || (a === 198 && (b === 18 || b === 19));
+    (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
+    (a === 198 && (b === 18 || b === 19));
 }
-
 function isPublicIp(ip: string): boolean {
   const version = isIP(ip);
   if (version === 4) return !isPrivateIpv4(ip);
-  if (version === 6) {
-    const value = ip.toLowerCase();
-    return value.startsWith("2") || value.startsWith("3");
-  }
+  if (version === 6) return ip.toLowerCase().startsWith("2") || ip.toLowerCase().startsWith("3");
   return false;
 }
-
 async function validatePublicUrl(value: string): Promise<URL | null> {
   try {
     const url = new URL(value);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-    if (url.username || url.password || !url.hostname) return null;
-    const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
-    if (hostname === "localhost" || hostname.endsWith(".localhost") || hostname.endsWith(".local")) return null;
-    const version = isIP(hostname);
-    if (version) return isPublicIp(hostname) ? url : null;
-    const addresses = await lookup(hostname, { all: true, verbatim: true });
-    if (!addresses.length || addresses.some((entry) => !isPublicIp(entry.address))) return null;
-    return url;
-  } catch {
-    return null;
-  }
+    if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password || !url.hostname) return null;
+    const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) return null;
+    if (isIP(host)) return isPublicIp(host) ? url : null;
+    const addresses = await lookup(host, { all: true, verbatim: true });
+    return addresses.length && addresses.every((entry) => isPublicIp(entry.address)) ? url : null;
+  } catch { return null; }
 }
-
-export async function GET(request: NextRequest) {
-  const raw = request.nextUrl.searchParams.get("url");
-  if (!raw || raw.length > 4096) {
-    return NextResponse.json({ error: "A valid image URL is required." }, { status: 400 });
+async function fetchPublic(url: URL, headers: Record<string,string>, timeout: number) {
+  let target = url;
+  for (let i=0;i<4;i++) {
+    const response = await fetch(target, { headers, redirect:"manual", cache:"no-store", signal:AbortSignal.timeout(timeout) });
+    if (response.status < 300 || response.status >= 400) return { response, finalUrl:target };
+    const location = response.headers.get("location");
+    if (!location) return null;
+    const next = await validatePublicUrl(new URL(location,target).toString());
+    if (!next) return null;
+    target = next;
   }
-
-  let target = await validatePublicUrl(raw);
-  if (!target) return NextResponse.json({ error: "Image URL is not allowed." }, { status: 400 });
-
+  return null;
+}
+function attr(tag:string,name:string):string {
+  const match = tag.match(new RegExp("\\b"+name+"\\s*=\\s*(['\\\"])(.*?)\\1","i"));
+  return (match?.[2] || "").replace(/&amp;/g,"&").replace(/&#x27;|&#39;/g,"'");
+}
+function publisherImage(html:string,base:string):URL|null {
+  const tags=html.match(/<meta\b[^>]*>/gi)||[];
+  for (const key of ["og:image","og:image:secure_url","twitter:image","twitter:image:src"]) {
+    for (const tag of tags) {
+      const property=(attr(tag,"property")||attr(tag,"name")).toLowerCase();
+      if(property!==key) continue;
+      const raw=attr(tag,"content");
+      if(!raw) continue;
+      try {
+        const url=new URL(raw,base);
+        if((url.protocol==="https:"||url.protocol==="http:") &&
+          !/(?:^|[\\/_-])(logo|favicon|avatar|sprite|placeholder|icon)(?:[\\/_-]|\.)/i.test(url.pathname)) return url;
+      } catch { /* Try the next metadata field. */ }
+    }
+  }
+  return null;
+}
+export async function GET(request:NextRequest) {
+  const rawImage=request.nextUrl.searchParams.get("url");
+  const rawArticle=request.nextUrl.searchParams.get("article");
+  if((!rawImage&&!rawArticle)||(rawImage&&rawImage.length>4096)||(rawArticle&&rawArticle.length>4096))
+    return NextResponse.json({error:"A valid image or article URL is required."},{status:400});
+  const articleUrl=rawArticle?await validatePublicUrl(rawArticle):null;
+  if(rawArticle&&!articleUrl) return NextResponse.json({error:"Article URL is not allowed."},{status:400});
+  let target=rawImage?await validatePublicUrl(rawImage):null;
+  if(rawImage&&!target) return NextResponse.json({error:"Image URL is not allowed."},{status:400});
+  let referer=articleUrl?.toString()||"";
+  if(!target&&articleUrl) {
+    try {
+      const page=await fetchPublic(articleUrl,{Accept:"text/html,application/xhtml+xml","User-Agent":"Mozilla/5.0 (compatible; WorldBrief/1.0)"},5000);
+      if(!page?.response.ok) return new NextResponse(null,{status:404});
+      const type=(page.response.headers.get("content-type")||"").toLowerCase();
+      if(!type.includes("text/html")&&!type.includes("application/xhtml+xml")) return new NextResponse(null,{status:415});
+      const html=(await page.response.text()).slice(0,500000);
+      const found=publisherImage(html,page.finalUrl.toString());
+      if(!found) return new NextResponse(null,{status:404});
+      target=await validatePublicUrl(found.toString());
+      referer=page.finalUrl.toString();
+      if(!target) return new NextResponse(null,{status:400});
+    } catch { return new NextResponse(null,{status:502}); }
+  }
+  if(!target) return new NextResponse(null,{status:404});
   try {
-    let response: Response | null = null;
-    for (let attempt = 0; attempt < 4; attempt += 1) {
-      response = await fetch(target, {
-        headers: {
-          Accept: "image/avif,image/webp,image/apng,image/svg+xml,image/*;q=0.9,*/*;q=0.5",
-          "User-Agent": "Mozilla/5.0 (compatible; WorldBrief/1.0)",
-        },
-        redirect: "manual",
-        signal: AbortSignal.timeout(9000),
-        cache: "no-store",
-      });
-      if (response.status < 300 || response.status >= 400) break;
-      const location = response.headers.get("location");
-      if (!location) return new NextResponse(null, { status: 502 });
-      const redirected = await validatePublicUrl(new URL(location, target).toString());
-      if (!redirected) return new NextResponse(null, { status: 502 });
-      target = redirected;
-    }
-
-    if (!response?.ok) return new NextResponse(null, { status: 502 });
-    const contentType = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-    if (!contentType.startsWith("image/") || contentType === "image/svg+xml") {
-      return new NextResponse(null, { status: 415 });
-    }
-    const declaredLength = Number(response.headers.get("content-length") || 0);
-    if (declaredLength > 8 * 1024 * 1024) return new NextResponse(null, { status: 413 });
-    const bytes = await response.arrayBuffer();
-    if (bytes.byteLength === 0 || bytes.byteLength > 8 * 1024 * 1024) {
-      return new NextResponse(null, { status: 413 });
-    }
-    return new NextResponse(bytes, {
-      headers: {
-        "Content-Type": contentType,
-        "Content-Length": String(bytes.byteLength),
-        "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800",
-        "X-Content-Type-Options": "nosniff",
-      },
-    });
-  } catch {
-    return new NextResponse(null, { status: 502 });
-  }
+    const fetched=await fetchPublic(target,{
+      Accept:"image/avif,image/webp,image/apng,image/*;q=0.9,*/*;q=0.5",
+      "User-Agent":"Mozilla/5.0 (compatible; WorldBrief/1.0)",
+      ...(referer?{Referer:referer}:{})
+    },9000);
+    if(!fetched?.response.ok) return new NextResponse(null,{status:502});
+    const contentType=(fetched.response.headers.get("content-type")||"").split(";")[0].trim().toLowerCase();
+    if(!contentType.startsWith("image/")||contentType==="image/svg+xml") return new NextResponse(null,{status:415});
+    const length=Number(fetched.response.headers.get("content-length")||0);
+    if(length>8*1024*1024) return new NextResponse(null,{status:413});
+    const bytes=await fetched.response.arrayBuffer();
+    if(!bytes.byteLength||bytes.byteLength>8*1024*1024) return new NextResponse(null,{status:413});
+    return new NextResponse(bytes,{headers:{
+      "Content-Type":contentType,"Content-Length":String(bytes.byteLength),
+      "Cache-Control":"public, s-maxage=86400, stale-while-revalidate=604800",
+      "X-Content-Type-Options":"nosniff"
+    }});
+  } catch { return new NextResponse(null,{status:502}); }
 }
