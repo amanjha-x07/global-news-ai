@@ -72,9 +72,7 @@ export async function GET(request: NextRequest) {
   ].join(" ");
 
   try {
-    // Use the Gemini Developer API image-generation endpoint directly.
-    // Avoid sequential Interactions + generateContent calls: together they can
-    // exceed Vercel's function duration and leave the card with no image.
+    // Generate the illustration with Gemini's image-capable generateContent endpoint.
     const fallbackResponse = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
       {
@@ -101,17 +99,16 @@ export async function GET(request: NextRequest) {
         headers: { "Cache-Control": "no-store" },
       });
     }
-      const fallbackPayload = await fallbackResponse.json() as {
-        candidates?: Array<{ content?: { parts?: Array<{
-          inlineData?: { data?: string; mimeType?: string };
-          inline_data?: { data?: string; mime_type?: string };
-        }> } }>;
-      };
-      const part = fallbackPayload.candidates?.flatMap((candidate) => candidate.content?.parts || [])
-        .find((item) => item.inlineData?.data || item.inline_data?.data);
-      imageData = part?.inlineData?.data || part?.inline_data?.data || null;
-      mimeType = part?.inlineData?.mimeType || part?.inline_data?.mime_type || "image/jpeg";
-    }
+    const fallbackPayload = await fallbackResponse.json() as {
+      candidates?: Array<{ content?: { parts?: Array<{
+        inlineData?: { data?: string; mimeType?: string };
+        inline_data?: { data?: string; mime_type?: string };
+      }> } }>;
+    };
+    const part = fallbackPayload.candidates?.flatMap((candidate) => candidate.content?.parts || [])
+      .find((item) => item.inlineData?.data || item.inline_data?.data);
+    const imageData = part?.inlineData?.data || part?.inline_data?.data || null;
+    const mimeType = part?.inlineData?.mimeType || part?.inline_data?.mime_type || "image/jpeg";
 
     if (!imageData) {
       return NextResponse.json({ error: "The image model returned no illustration." }, {
