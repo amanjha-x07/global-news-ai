@@ -309,10 +309,12 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
     const date=getTag(block,"pubDate");
     const publishedAt=date&&!Number.isNaN(Date.parse(date))?new Date(date).toISOString():null;
     const description=getTag(block,"description");
+    const encodedContent=getTag(block,"content:encoded");
+    const imageMarkup=[description,encodedContent].filter(Boolean).join(" ");
     const sourceExcerpt=description.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,700);
-    // Google News RSS can expose thumbnails through several Media RSS fields.
-    // Prefer an explicit media thumbnail, then media content/enclosure, then HTML images.
-    const srcset = description.match(/\b(?:srcset|data-srcset)=["']([^"']+)["']/i)?.[1];
+    // Publishers place original article photos in different RSS fields.
+    // Inspect both description and content:encoded, including lazy-loaded image attributes.
+    const srcset = imageMarkup.match(/\b(?:srcset|data-srcset)=["']([^"']+)["']/i)?.[1];
     const srcsetCandidates = srcset
       ? srcset.split(",").map((candidate) => candidate.trim().split(/\s+/)[0]).filter(Boolean).reverse()
       : [];
@@ -321,7 +323,7 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
       block.match(/<media:content\b[^>]*\burl=["']([^"']+)["']/i)?.[1],
       block.match(/<enclosure\b[^>]*\burl=["']([^"']+)["']/i)?.[1],
       block.match(/<media:group>[\s\S]*?<media:content\b[^>]*\burl=["']([^"']+)["']/i)?.[1],
-      description.match(/<img\b[^>]*\b(?:src|data-src|data-original|data-lazy-src)=["']([^"']+)["']/i)?.[1],
+      imageMarkup.match(/<img\b[^>]*\b(?:src|data-src|data-original|data-lazy-src|data-actualsrc)=["']([^"']+)["']/i)?.[1],
       ...srcsetCandidates,
       block.match(/<image>\s*<url>([\s\S]*?)<\/url>\s*<\/image>/i)?.[1],
     ].filter((value): value is string => Boolean(value));
