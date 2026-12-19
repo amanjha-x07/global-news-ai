@@ -72,53 +72,91 @@ export async function GET(request: NextRequest) {
   ].join(" ");
 
   try {
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+    // Try the Interactions API first. If it is unavailable or returns an
+    // unexpected payload, fall back to the stable generateContent image format.
+    let imageData: string | null = null;
+    let mimeType = "image/jpeg";
+
+    const interactionResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
       method: "POST",
-      headers: {
-        "x-goog-api-key": apiKey,
-        "Content-Type": "application/json",
-      },
+      headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
       body: JSON.stringify({
         model: MODEL,
         input: [{ type: "text", text: prompt }],
         response_format: { type: "image", mime_type: "image/jpeg", aspect_ratio: "16:9", image_size: "1K" },
       }),
       cache: "no-store",
-      signal: AbortSignal.timeout(55_000),
+      signal: AbortSignal.timeout(35_000),
     });
 
-    if (!response.ok) {
-      const detail = (await response.text()).slice(0, 600);
-      console.error("[WorldBrief illustration] Gemini request failed", { status: response.status, detail });
-      return NextResponse.json({ error: "The AI illustration could not be generated." }, {
-        status: response.status === 429 ? 429 : 502,
-        headers: { "Cache-Control": "no-store" },
-      });
+    if (interactionResponse.ok) {
+      const payload = await interactionResponse.json() as {
+        output_image?: { data?: string; mime_type?: string };
+        steps?: Array<{ type?: string; content?: Array<{ type?: string; data?: string; mime_type?: string }> }>;
+      };
+      const output = payload.output_image?.data
+        ? payload.output_image
+        : payload.steps?.flatMap((step) => step.content || []).find((part) => part.type === "image" && part.data);
+      if (output?.data) {
+        imageData = output.data;
+        mimeType = output.mime_type || "image/jpeg";
+      }
+    } else {
+      console.error("[WorldBrief illustration] Interactions API failed", { status: interactionResponse.status });
     }
 
-    const payload = await response.json() as {
-      output_image?: { data?: string; mime_type?: string };
-      steps?: Array<{ type?: string; content?: Array<{ type?: string; data?: string; mime_type?: string }> }>;
-    };
-    const image = payload.output_image?.data
-      ? payload.output_image
-      : payload.steps?.flatMap((step) => step.content || []).find((part) => part.type === "image" && part.data);
-    if (!image?.data) {
+    if (!imageData) {
+      const fallbackResponse = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
+        {
+          method: "POST",
+          headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: {
+              responseModalities: ["IMAGE"],
+              imageConfig: { aspectRatio: "16:9", imageSize: "1K" },
+            },
+          }),
+          cache: "no-store",
+          signal: AbortSignal.timeout(35_000),
+        },
+      );
+      if (!fallbackResponse.ok) {
+        const detail = (await fallbackResponse.text()).slice(0, 400);
+        console.error("[WorldBrief illustration] generateContent fallback failed", {
+          status: fallbackResponse.status, detail,
+        });
+        return NextResponse.json({ error: "The AI illustration could not be generated." }, {
+          status: fallbackResponse.status === 429 ? 429 : 502,
+          headers: { "Cache-Control": "no-store" },
+        });
+      }
+      const fallbackPayload = await fallbackResponse.json() as {
+        candidates?: Array<{ content?: { parts?: Array<{
+          inlineData?: { data?: string; mimeType?: string };
+          inline_data?: { data?: string; mime_type?: string };
+        }> } }>;
+      };
+      const part = fallbackPayload.candidates?.flatMap((candidate) => candidate.content?.parts || [])
+        .find((item) => item.inlineData?.data || item.inline_data?.data);
+      imageData = part?.inlineData?.data || part?.inline_data?.data || null;
+      mimeType = part?.inlineData?.mimeType || part?.inline_data?.mime_type || "image/jpeg";
+    }
+
+    if (!imageData) {
       return NextResponse.json({ error: "The image model returned no illustration." }, {
-        status: 502,
-        headers: { "Cache-Control": "no-store" },
+        status: 502, headers: { "Cache-Control": "no-store" },
       });
     }
-
-    const mimeType = image.mime_type === "image/png" ? "image/png" : "image/jpeg";
-    const bytes = Buffer.from(image.data, "base64");
+    const contentType = mimeType === "image/png" ? "image/png" : "image/jpeg";
+    const bytes = Buffer.from(imageData, "base64");
     if (!bytes.length || bytes.length > 8 * 1024 * 1024) {
       return NextResponse.json({ error: "The generated illustration was invalid." }, { status: 502 });
     }
-
     return new NextResponse(bytes, {
       headers: {
-        "Content-Type": mimeType,
+        "Content-Type": contentType,
         "Content-Length": String(bytes.length),
         "Cache-Control": "public, s-maxage=604800, stale-while-revalidate=2592000",
         "X-Content-Type-Options": "nosniff",
@@ -128,8 +166,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("[WorldBrief illustration] Request failed", error instanceof Error ? error.message : "Unknown error");
     return NextResponse.json({ error: "The AI illustration service is temporarily unavailable." }, {
-      status: 502,
-      headers: { "Cache-Control": "no-store" },
+      status: 502, headers: { "Cache-Control": "no-store" },
     });
   }
 }
