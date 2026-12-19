@@ -66,6 +66,12 @@ export async function GET(request: NextRequest) {
       start: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
       end: new Date().toISOString(),
     };
+    // Fetch live and archived editions concurrently so a slow upstream provider
+    // does not delay the database fallback unnecessarily.
+    const isCurrentEdition = Boolean(range && Date.now() >= Date.parse(range.start) && Date.now() < Date.parse(range.end));
+    const requestedSection = request.nextUrl.searchParams.get("category") || request.nextUrl.searchParams.get("section") || "";
+    const sectionSlug = requestedSection.toLowerCase().replace(/&/g, "and").replace(/\s+/g, " ").trim();
+    const providerCategory = sectionSlug === "business and economy" ? "business" : sectionSlug === "technology and ai" ? "technology" : sectionSlug === "science and research" ? "science" : sectionSlug === "city and local news" ? "local" : sectionSlug === "my country" ? "country" : sectionSlug;
     const isCityLocalDesk = providerCategory === "local" && Boolean(cityName);
     const archivePromise = isCityLocalDesk
       ? Promise.resolve([] as WorldBriefArticle[])
@@ -73,12 +79,6 @@ export async function GET(request: NextRequest) {
           supabaseUrl, publishableKey, language, archiveRange.start, archiveRange.end, token,
         ).catch(() => [] as WorldBriefArticle[]);
 
-    // Fetch live and archived editions concurrently so a slow upstream provider
-    // does not delay the database fallback unnecessarily.
-    const isCurrentEdition = Boolean(range && Date.now() >= Date.parse(range.start) && Date.now() < Date.parse(range.end));
-    const requestedSection = request.nextUrl.searchParams.get("category") || request.nextUrl.searchParams.get("section") || "";
-    const sectionSlug = requestedSection.toLowerCase().replace(/&/g, "and").replace(/\s+/g, " ").trim();
-    const providerCategory = sectionSlug === "business and economy" ? "business" : sectionSlug === "technology and ai" ? "technology" : sectionSlug === "science and research" ? "science" : sectionSlug === "city and local news" ? "local" : sectionSlug === "my country" ? "country" : sectionSlug;
     const livePromise = (isCityLocalDesk
       ? Promise.resolve([] as WorldBriefArticle[])
       : range && !isCurrentEdition
