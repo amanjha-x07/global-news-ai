@@ -318,7 +318,7 @@ async function resolveTopGoogleNewsArticles(articles:WorldBriefArticle[]):Promis
   const result=[...articles];
   const indexes=result.map((article,index)=>({article,index})).filter(({article})=>{
     try { return new URL(article.url).hostname==="news.google.com"; } catch { return false; }
-  }).slice(0,8);
+  }).slice(0,24);
   let next=0;
   const worker=async()=>{
     while(next<indexes.length) {
@@ -332,7 +332,7 @@ async function resolveTopGoogleNewsArticles(articles:WorldBriefArticle[]):Promis
       } catch { /* Keep the original feed item if the resolved URL is invalid. */ }
     }
   };
-  await Promise.all(Array.from({length:4},()=>worker()));
+  await Promise.all(Array.from({length:6},()=>worker()));
   return result;
 }
 async function enrichMissingArticleImages(articles:WorldBriefArticle[],limit:number):Promise<WorldBriefArticle[]> {
@@ -404,7 +404,24 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
       ...srcsetCandidates,
       block.match(/<image>\s*<url>([\s\S]*?)<\/url>\s*<\/image>/i)?.[1],
     ].filter((value): value is string => Boolean(value));
-    const imageUrl = imageCandidates.map((value) => safeHttpUrl(decodeXml(value.startsWith("//") ? "https:" + value : value))).find(Boolean) || null;
+    const imageUrl = imageCandidates
+      .map((value) => safeHttpUrl(decodeXml(value.startsWith("//") ? "https:" + value : value)))
+      .find((value) => {
+        if (!value) return false;
+        try {
+          const host = new URL(value).hostname.toLowerCase();
+          // Ignore Google News proxy thumbnails; keep publisher/CDN-hosted RSS photos.
+          return !(
+            host === "news.google.com" ||
+            host === "google.com" ||
+            host.endsWith(".google.com") ||
+            host === "googleusercontent.com" ||
+            host.endsWith(".googleusercontent.com") ||
+            host === "gstatic.com" ||
+            host.endsWith(".gstatic.com")
+          );
+        } catch { return false; }
+      }) || null;
     if(!title||!link) return [];
     return [{
       id:link,title,url:link,imageUrl,publishedAt,languageCode:language,
@@ -415,7 +432,7 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
   // Resolve Google's opaque RSS tokens before saving publisher links or extracting publisher OG images.
   const publisherArticles=await resolveTopGoogleNewsArticles(parsedArticles);
   // Prefer original publisher-page images; do not treat Google-hosted RSS thumbnails as source photos.
-  return enrichMissingArticleImages(publisherArticles,8);
+  return enrichMissingArticleImages(publisherArticles,24);
 }
 
 export async function getGlobalHeadlines(language: NewsLanguage, countryCode?: string, category?: string): Promise<WorldBriefArticle[]> {
