@@ -51,9 +51,6 @@ export async function GET(request: NextRequest) {
   const interests = Array.isArray(profile.interests)
     ? profile.interests.filter((value: unknown): value is string => typeof value === "string" && value.trim().length > 0).slice(0, 80)
     : [];
-  if (interests.length === 0) {
-    return NextResponse.json({ articles: [], interests: [], personalized: true, needsInterests: true, language, countryCode: profile.country_code }, { headers: { "Cache-Control": "private, no-store" } });
-  }
   const countryCode = typeof profile.country_code === "string" ? profile.country_code.toUpperCase() : "";
   if (!/^[A-Z]{2}$/.test(countryCode)) return NextResponse.json({ error: "Choose a valid country in Language & Region." }, { status: 422 });
   if (!/^[a-z]{2,3}(-[A-Z]{2})?$/.test(language)) return NextResponse.json({ error: "Choose a supported reading language in Language & Region." }, { status: 422 });
