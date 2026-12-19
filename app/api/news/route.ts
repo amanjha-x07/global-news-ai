@@ -45,13 +45,14 @@ export async function GET(request: NextRequest) {
   const { data: { user }, error: authError } = await supabase.auth.getUser(token);
   if (authError || !user) return NextResponse.json({ error: "Your session is invalid. Please sign in again." }, { status: 401 });
   const { data: profile, error: profileError } = await supabase.from("profiles")
-    .select("country_code,preferred_language,interests").eq("id", user.id).maybeSingle();
+    .select("country_code,city_name,preferred_language,interests").eq("id", user.id).maybeSingle();
   if (profileError || !profile) return NextResponse.json({ error: "Your language preference could not be loaded." }, { status: 400 });
   const language = typeof profile.preferred_language === "string" ? profile.preferred_language : "en";
   const interests = Array.isArray(profile.interests)
     ? profile.interests.filter((value: unknown): value is string => typeof value === "string" && value.trim().length > 0).slice(0, 80)
     : [];
   const countryCode = typeof profile.country_code === "string" ? profile.country_code.toUpperCase() : "";
+  const cityName = typeof profile.city_name === "string" ? profile.city_name.trim() : "";
   if (!/^[A-Z]{2}$/.test(countryCode)) return NextResponse.json({ error: "Choose a valid country in Language & Region." }, { status: 422 });
   if (!/^[a-z]{2,3}(-[A-Z]{2})?$/.test(language)) return NextResponse.json({ error: "Choose a supported reading language in Language & Region." }, { status: 422 });
   try {
@@ -90,7 +91,7 @@ export async function GET(request: NextRequest) {
     // Google News RSS is an independent fallback for signed-in country editions.
     // This prevents a GDELT outage from blanking the authenticated front page.
     const googlePromise = !range || isCurrentEdition
-      ? getGoogleNewsHeadlines(countryCode, newsLanguage, providerCategory).catch(() => [] as WorldBriefArticle[])
+      ? getGoogleNewsHeadlines(countryCode, newsLanguage, providerCategory, providerCategory === "local" ? cityName : undefined).catch(() => [] as WorldBriefArticle[])
       : Promise.resolve([] as WorldBriefArticle[]);
 
     const [liveResult, archivedArticles, pibArticles, googleArticles] = await Promise.all([livePromise, archivePromise, pibPromise, googlePromise]);
@@ -122,7 +123,7 @@ export async function GET(request: NextRequest) {
       articles = await translateNewsTitles(articles, language);
     }
     const enrichedArticles = await addAiNewsBriefs(articles, language === "hi" ? "hi" : "en");
-    return NextResponse.json({ articles: enrichedArticles, interests, personalized: true, language, countryCode, edition: "country", aiBriefs: Boolean(process.env.GEMINI_API_KEY), providers: { gdelt: liveArticles.length > 0, googleNews: googleArticles.length > 0, pib: pibArticles.length > 0, archive: archivedArticles.length > 0 }, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
+    return NextResponse.json({ articles: enrichedArticles, interests, personalized: true, language, countryCode, cityName: providerCategory === "local" ? cityName || null : null, edition: "country", aiBriefs: Boolean(process.env.GEMINI_API_KEY), providers: { gdelt: liveArticles.length > 0, googleNews: googleArticles.length > 0, pib: pibArticles.length > 0, archive: archivedArticles.length > 0 }, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
       { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     const code = error instanceof Error ? error.message : "NEWS_PROVIDER_UPSTREAM_ERROR";
