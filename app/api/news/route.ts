@@ -5,7 +5,7 @@ import { addAiNewsBriefs } from "@/lib/news/ai-editor";
 import { getArchivedHeadlines } from "@/lib/news/archive";
 import { getPibHeadlines } from "@/lib/news/pib";
 import type { WorldBriefArticle } from "@/lib/news/types";
-import { personalizeStories } from "@/lib/personalization/engine";
+import { personalizeStoriesForSection } from "@/lib/personalization/engine";
 
 function getRequestedDateRange(request: NextRequest): { start: string; end: string } | null {
   const date = request.nextUrl.searchParams.get("date");
