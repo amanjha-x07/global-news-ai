@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
         body: JSON.stringify({
           contents: [{ role: "user", parts: [{ text: prompt }] }],
           generationConfig: {
-            responseModalities: ["IMAGE"],
+            responseModalities: ["TEXT", "IMAGE"],
             imageConfig: { aspectRatio: "16:9", imageSize: "1K" },
           },
         }),
