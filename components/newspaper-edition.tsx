@@ -5,6 +5,7 @@ import Link from "next/link";
 import SiteHeader from "@/components/site-header";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import IntelligenceEnginePanel from "@/components/intelligence-engine-panel";
+import PersonalizedStoriesPanel from "@/components/personalized-stories-panel";
 
 const publishers = [
   { id: "the-hindu", name: "The Hindu", language: "English", epaperUrl: "https://epaper.thehindu.com/reader" },
@@ -96,6 +97,7 @@ export default function NewspaperEdition() {
   return (
     <main className="min-h-screen bg-[#dedede] text-[#171717]">
       <SiteHeader />
+      <div className="mx-auto max-w-[1600px] px-4 sm:px-6"><PersonalizedStoriesPanel section="Newspaper Edition" /></div>
       <section className="border-b border-[#d2cec6] bg-[#f7f5f0] px-4 py-3 sm:px-6">
         <div className="mx-auto flex max-w-[1600px] flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
