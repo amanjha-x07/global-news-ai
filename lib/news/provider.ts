@@ -282,19 +282,24 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
   const queries = city && normalizedCategory === "local"
     ? [categoryQuery, `${city} ${countryName} news`]
     : [categoryQuery, ...(categoryTerms ? [countryName] : [])];
-  const blocks:string[]=[];
-  for (const query of queries) {
-    const params=new URLSearchParams({q:query+" when:1d",hl:locale,gl:code,ceid:code+":"+locale});
-    const response=await fetch("https://news.google.com/rss/search?"+params.toString(),{
-      headers:{Accept:"application/rss+xml, application/xml, text/xml","User-Agent":"WorldBrief/1.0"},
-      cache:"no-store",signal:AbortSignal.timeout(10000)
-    });
-    if(!response.ok) continue;
-    const xml=await response.text();
-    const found=xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi)||[];
-    blocks.push(...found);
-    if(found.length>=12) break;
-  }
+  // Fetch independent RSS searches concurrently so one slow query does not
+  // make the entire city desk wait for the previous request to finish.
+  const timeWindow = city && normalizedCategory === "local" ? " when:7d" : " when:1d";
+  const responses = await Promise.all(queries.map(async (query) => {
+    try {
+      const params=new URLSearchParams({q:query+timeWindow,hl:locale,gl:code,ceid:code+":"+locale});
+      const response=await fetch("https://news.google.com/rss/search?"+params.toString(),{
+        headers:{Accept:"application/rss+xml, application/xml, text/xml","User-Agent":"WorldBrief/1.0"},
+        cache:"no-store",signal:AbortSignal.timeout(7000)
+      });
+      if(!response.ok) return [] as string[];
+      const xml=await response.text();
+      return xml.match(/<item(?:\\s[^>]*)?>[\\s\\S]*?<\\/item>/gi)||[];
+    } catch {
+      return [] as string[];
+    }
+  }));
+  const blocks=responses.flat();
   const uniqueBlocks=Array.from(new Set(blocks));
   const parsedArticles=uniqueBlocks.slice(0,100).flatMap((block): WorldBriefArticle[] => {
     const rawTitle=getTag(block,"title");
@@ -329,7 +334,7 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
     }];
   });
   // Resolve missing lead-story photos from publisher metadata; never substitute logos.
-  return enrichMissingArticleImages(parsedArticles,40);
+  return enrichMissingArticleImages(parsedArticles,8);
 }
 
 export async function getGlobalHeadlines(language: NewsLanguage, countryCode?: string, category?: string): Promise<WorldBriefArticle[]> {
