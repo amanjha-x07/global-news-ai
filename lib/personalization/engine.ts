@@ -170,7 +170,17 @@ export function personalizeStoriesForSection<T extends PersonalizableStory>(
   stories: T[], interests: string[], section: string,
 ): T[] {
   const key = sectionKey(section);
-  if (!key) return interests.length ? personalizeStories(stories, interests) : stories;
+  if (!key) {
+    const selected = [...new Set(interests.map(value => value.trim()).filter(Boolean))].slice(0, 80);
+    return stories
+      .map((story, index) => ({ story, index, relevance: scoreStory(story, selected), urgent: importantPublicInterestStory(story), published: story.publishedAt ? Date.parse(story.publishedAt) : 0 }))
+      .sort((a, b) => {
+        if (b.relevance !== a.relevance) return b.relevance - a.relevance;
+        if (a.urgent !== b.urgent) return a.urgent ? -1 : 1;
+        return (Number.isFinite(b.published) ? b.published : 0) - (Number.isFinite(a.published) ? a.published : 0) || a.index - b.index;
+      })
+      .map(item => item.story);
+  }
   const scoped = stories.filter(story => storyBelongsToSection(story, key));
   if (!interests.length) return scoped;
   const selected = [...new Set(interests.map(value => value.trim()).filter(Boolean))].slice(0, 80);
