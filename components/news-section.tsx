@@ -217,7 +217,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
         setEditionDate(selectedDate);
         if (rows.length === 0) setError(mode === "newspaper"
           ? "No stories matching your selected interests were found for this date. Try another date within the available archive."
-          : profile.interests.length === 0
+          : (profile?.interests.length ?? 0) === 0
             ? "Choose at least one interest in Preferences & Interests to build your personalised edition."
             : "No recent reports matching your selected interests are available yet. Your feed will update as relevant reports arrive.");
       } catch (cause) {
