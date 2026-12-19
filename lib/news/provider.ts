@@ -268,15 +268,20 @@ async function enrichMissingArticleImages(articles:WorldBriefArticle[],limit:num
 }
 
 /** Google News RSS fallback: discovers current publisher reports for the selected country. */
-export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLanguage,category?:string):Promise<WorldBriefArticle[]> {
+export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLanguage,category?:string,cityName?:string):Promise<WorldBriefArticle[]> {
   const code=countryCode.toUpperCase();
   const countryName=COUNTRY_NAMES[code];
   if(!countryName) return [];
   const locale=language==="hi"?"hi":"en";
   const normalizedCategory=(category||"").trim().toLowerCase();
   const categoryTerms=CATEGORY_TERMS[normalizedCategory];
-  const categoryQuery=categoryTerms ? `${countryName} ${categoryTerms.replace(/[()]/g,"")}` : countryName;
-  const queries=[categoryQuery, ...(categoryTerms ? [countryName] : [])];
+  const city = (cityName || "").trim().slice(0, 100);
+  const categoryQuery = city && normalizedCategory === "local"
+    ? `${city} ${countryName} local news municipal civic transport`
+    : categoryTerms ? `${countryName} ${categoryTerms.replace(/[()]/g,"")}` : countryName;
+  const queries = city && normalizedCategory === "local"
+    ? [categoryQuery, `${city} ${countryName} news`]
+    : [categoryQuery, ...(categoryTerms ? [countryName] : [])];
   const blocks:string[]=[];
   for (const query of queries) {
     const params=new URLSearchParams({q:query+" when:1d",hl:locale,gl:code,ceid:code+":"+locale});
