@@ -39,28 +39,23 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
   const articleUrl = encodeURIComponent(article.canonical_url);
   const originalImage = article.image_url || "";
   const [imageSrc, setImageSrc] = useState(
-    originalImage || `/api/news/image?article=${articleUrl}`
+    originalImage ? `/api/news/image?url=${encodeURIComponent(originalImage)}&article=${articleUrl}` : `/api/news/image?article=${articleUrl}`
   );
   const [imageStage, setImageStage] = useState(0);
 
   useEffect(() => {
-    setImageSrc(originalImage || `/api/news/image?article=${articleUrl}`);
+    setImageSrc(originalImage ? `/api/news/image?url=${encodeURIComponent(originalImage)}&article=${articleUrl}` : `/api/news/image?article=${articleUrl}`);
     setImageStage(0);
   }, [originalImage, article.canonical_url, articleUrl]);
 
   const handleImageError = () => {
     if (imageStage === 0 && originalImage) {
-      setImageSrc(`/api/news/image?url=${encodeURIComponent(originalImage)}&article=${articleUrl}`);
+      setImageSrc(`/api/news/image?article=${articleUrl}`);
       setImageStage(1);
       return;
     }
-    if (imageStage <= 1 && originalImage) {
-      setImageSrc(`https://images.weserv.nl/?url=${encodeURIComponent(originalImage)}&w=1200&h=675&fit=cover`);
-      setImageStage(2);
-      return;
-    }
     setImageSrc("");
-    setImageStage(3);
+    setImageStage(2);
   };
 
   return (
