@@ -50,7 +50,7 @@ function attr(tag:string,name:string):string {
 }
 function publisherImage(html:string,base:string):URL|null {
   const candidates:string[]=[];
-  const tags=html.match(/<meta\\b[^>]*>/gi)||[];
+  const tags=html.match(/<meta\b[^>]*>/gi)||[];
   for (const tag of tags) {
     const property=(attr(tag,"property")||attr(tag,"name")||attr(tag,"itemprop")).toLowerCase();
     if (["og:image","og:image:secure_url","twitter:image","twitter:image:src","image"].includes(property)) {
@@ -58,15 +58,15 @@ function publisherImage(html:string,base:string):URL|null {
       if(raw) candidates.push(raw);
     }
   }
-  for (const tag of html.match(/<link\\b[^>]*>/gi)||[]) {
-    if(attr(tag,"rel").toLowerCase().split(/\\s+/).includes("image_src")) {
+  for (const tag of html.match(/<link\b[^>]*>/gi)||[]) {
+    if(attr(tag,"rel").toLowerCase().split(/\s+/).includes("image_src")) {
       const raw=attr(tag,"href");
       if(raw) candidates.push(raw);
     }
   }
 
   // Many publishers expose the lead photo only through Schema.org JSON-LD.
-  const scripts=html.match(/<script\\b[^>]*type=["']application\\/ld\\+json["'][^>]*>[\\s\\S]*?<\\/script>/gi)||[];
+  const scripts=html.match(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi)||[];
   const collectImages=(value:unknown,depth=0):void=>{
     if(depth>8||!value) return;
     if(Array.isArray(value)){for(const item of value) collectImages(item,depth+1);return;}
@@ -84,14 +84,14 @@ function publisherImage(html:string,base:string):URL|null {
         collectImages(item,depth+1);
       }
     }
-    if(typeof record.url==="string" && (record["@type"]==="ImageObject" || record["@type"]==="image")) candidates.push(record.url);
+    if(typeof record.url==="string" && record["@type"]==="ImageObject") candidates.push(record.url);
     for(const [key,item] of Object.entries(record)) {
       if(key==="image"||key==="thumbnailUrl"||key==="primaryImageOfPage"||key==="contentUrl") continue;
       if(item&&typeof item==="object") collectImages(item,depth+1);
     }
   };
   for(const script of scripts) {
-    const json=script.replace(/^<script\\b[^>]*>/i,"").replace(/<\\/script>$/i,"").trim();
+    const json=script.replace(/^<script\b[^>]*>/i,"").replace(/<\/script>$/i,"").trim();
     try { collectImages(JSON.parse(json)); } catch { /* Ignore malformed structured data. */ }
   }
 
@@ -100,7 +100,7 @@ function publisherImage(html:string,base:string):URL|null {
     try {
       const url=new URL(raw.replace(/&amp;/g,"&"),base);
       if((url.protocol==="https:"||url.protocol==="http:") &&
-        !/(?:^|[\\/_-])(logo|favicon|avatar|sprite|placeholder|icon)(?:[\\/_-]|\\.)/i.test(url.pathname)) return url;
+        !/(?:^|[\/_-])(logo|favicon|avatar|sprite|placeholder|icon)(?:[\/_-]|\.)/i.test(url.pathname)) return url;
     } catch { /* Try the next publisher image candidate. */ }
   }
   return null;
