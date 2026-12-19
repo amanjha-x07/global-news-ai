@@ -66,9 +66,12 @@ export async function GET(request: NextRequest) {
       start: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
       end: new Date().toISOString(),
     };
-    const archivePromise = getArchivedHeadlines(
-      supabaseUrl, publishableKey, language, archiveRange.start, archiveRange.end, token,
-    ).catch(() => [] as WorldBriefArticle[]);
+    const isCityLocalDesk = providerCategory === "local" && Boolean(cityName);
+    const archivePromise = isCityLocalDesk
+      ? Promise.resolve([] as WorldBriefArticle[])
+      : getArchivedHeadlines(
+          supabaseUrl, publishableKey, language, archiveRange.start, archiveRange.end, token,
+        ).catch(() => [] as WorldBriefArticle[]);
 
     // Fetch live and archived editions concurrently so a slow upstream provider
     // does not delay the database fallback unnecessarily.
@@ -76,16 +79,18 @@ export async function GET(request: NextRequest) {
     const requestedSection = request.nextUrl.searchParams.get("category") || request.nextUrl.searchParams.get("section") || "";
     const sectionSlug = requestedSection.toLowerCase().replace(/&/g, "and").replace(/\s+/g, " ").trim();
     const providerCategory = sectionSlug === "business and economy" ? "business" : sectionSlug === "technology and ai" ? "technology" : sectionSlug === "science and research" ? "science" : sectionSlug === "city and local news" ? "local" : sectionSlug === "my country" ? "country" : sectionSlug;
-    const livePromise = (range && !isCurrentEdition
-      ? getGlobalHeadlinesForRange("en", range.start, range.end, countryCode, providerCategory)
-      : getGlobalHeadlines("en", countryCode, providerCategory)
+    const livePromise = (isCityLocalDesk
+      ? Promise.resolve([] as WorldBriefArticle[])
+      : range && !isCurrentEdition
+        ? getGlobalHeadlinesForRange("en", range.start, range.end, countryCode, providerCategory)
+        : getGlobalHeadlines("en", countryCode, providerCategory)
     ).then(
       (articles) => ({ articles, error: null as unknown }),
       (error: unknown) => ({ articles: [] as WorldBriefArticle[], error }),
     );
 
     const newsLanguage = language === "hi" ? "hi" : "en";
-    const pibPromise = countryCode === "IN" && (!range || isCurrentEdition)
+    const pibPromise = !isCityLocalDesk && countryCode === "IN" && (!range || isCurrentEdition)
       ? getPibHeadlines(newsLanguage).catch(() => [] as WorldBriefArticle[])
       : Promise.resolve([] as WorldBriefArticle[]);
     // Google News RSS is an independent fallback for signed-in country editions.
