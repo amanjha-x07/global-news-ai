@@ -268,7 +268,7 @@ async function resolveGoogleNewsArticleUrl(articleUrl:string):Promise<string|nul
     edition.search=new URLSearchParams({hl:"en-US",gl:"IN",ceid:"IN:en"}).toString();
     const pageResponse=await fetch(edition.toString(),{
       headers:{Accept:"text/html","User-Agent":"Mozilla/5.0 (compatible; WorldBrief/1.0)"},
-      redirect:"follow",cache:"no-store",signal:AbortSignal.timeout(2600)
+      redirect:"follow",cache:"no-store",signal:AbortSignal.timeout(4000)
     });
     if(!pageResponse.ok) return null;
     const pageUrl=new URL(pageResponse.url);
@@ -292,7 +292,7 @@ async function resolveGoogleNewsArticleUrl(articleUrl:string):Promise<string|nul
       method:"POST",
       headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8",Accept:"*/*","User-Agent":"Mozilla/5.0 (compatible; WorldBrief/1.0)"},
       body:new URLSearchParams({"f.req":JSON.stringify([[["Fbv4je",JSON.stringify(args),null,"generic"]]])}),
-      cache:"no-store",signal:AbortSignal.timeout(2600)
+      cache:"no-store",signal:AbortSignal.timeout(4000)
     });
     if(!rpcResponse.ok) return null;
     const responseText=(await rpcResponse.text()).slice(0,500000);
@@ -318,7 +318,7 @@ async function resolveTopGoogleNewsArticles(articles:WorldBriefArticle[]):Promis
   const result=[...articles];
   const indexes=result.map((article,index)=>({article,index})).filter(({article})=>{
     try { return new URL(article.url).hostname==="news.google.com"; } catch { return false; }
-  }).slice(0,8);
+  }).slice(0,16);
   let next=0;
   const worker=async()=>{
     while(next<indexes.length) {
@@ -432,7 +432,7 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
   // Resolve Google's opaque RSS tokens before saving publisher links or extracting publisher OG images.
   const publisherArticles=await resolveTopGoogleNewsArticles(parsedArticles);
   // Prefer original publisher-page images; do not treat Google-hosted RSS thumbnails as source photos.
-  return enrichMissingArticleImages(publisherArticles,8);
+  return enrichMissingArticleImages(publisherArticles,24);
 }
 
 export async function getGlobalHeadlines(language: NewsLanguage, countryCode?: string, category?: string): Promise<WorldBriefArticle[]> {
