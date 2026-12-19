@@ -41,8 +41,12 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
   const proxyImage = originalImage
     ? `/api/news/image?url=${encodeURIComponent(originalImage)}&article=${articleUrl}`
     : `/api/news/image?article=${articleUrl}`;
-  // Try the publisher's image URL directly first. Many CDNs reject server-side
-  // proxy requests but allow normal browser image delivery (which needs no CORS).
+  const metadataImage = `/api/news/image?article=${articleUrl}`;
+  // A separate image CDN is the final fallback when a publisher blocks both
+  // direct browser delivery and our same-origin proxy.
+  const cdnImage = originalImage
+    ? `https://images.weserv.nl/?url=${encodeURIComponent(originalImage)}&output=webp`
+    : "";
   const [imageSrc, setImageSrc] = useState(originalImage || proxyImage);
   const [imageStage, setImageStage] = useState(0);
 
@@ -58,17 +62,22 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
       return;
     }
     if (imageStage <= 1 && originalImage) {
-      setImageSrc(`/api/news/image?article=${articleUrl}`);
+      setImageSrc(metadataImage);
       setImageStage(2);
       return;
     }
+    if (imageStage <= 2 && cdnImage) {
+      setImageSrc(cdnImage);
+      setImageStage(3);
+      return;
+    }
     if (imageStage === 0 && !originalImage) {
-      setImageSrc(`/api/news/image?article=${articleUrl}`);
+      setImageSrc(metadataImage);
       setImageStage(2);
       return;
     }
     setImageSrc("");
-    setImageStage(3);
+    setImageStage(4);
   };
 
   return (
