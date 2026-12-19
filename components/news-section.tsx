@@ -38,12 +38,13 @@ function formatDate(value: string | null, language: string) {
 function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
   const articleUrl = encodeURIComponent(article.canonical_url);
   const originalImage = article.image_url || "";
-  // Try the image URL supplied by the publisher/feed first. If hotlinking is
-  // blocked, retry through our same-origin proxy, then extract the article OG image.
+  // Resolve the publisher page's own OG/Twitter image first. This avoids
+  // depending on third-party hotlink permissions and stale feed thumbnails.
+  // If metadata is unavailable, try the feed image through our proxy, then direct.
   const candidates = [
-    ...(originalImage ? [originalImage] : []),
-    ...(originalImage ? [`/api/news/image?url=${encodeURIComponent(originalImage)}&article=${articleUrl}`] : []),
     `/api/news/image?article=${articleUrl}`,
+    ...(originalImage ? [`/api/news/image?url=${encodeURIComponent(originalImage)}&article=${articleUrl}`] : []),
+    ...(originalImage ? [originalImage] : []),
   ];
   const [imageIndex, setImageIndex] = useState(0);
   const imageSrc = candidates[imageIndex] || "";
@@ -155,7 +156,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
     const preferredLanguage = isPublicPreview ? publicLanguage : profile.preferred_language;
     let active = true;
     const interestKey = isPublicPreview ? "public" : profile.interests.map(value => value.trim().toLowerCase()).sort().join("|");
-    const cacheKey = `worldbrief:news:v2:${mode}:${category || "all"}:${isPublicPreview ? "public" : profile.country_code || "unknown"}:${preferredLanguage}:${encodeURIComponent(interestKey)}:${mode === "newspaper" ? selectedDate : "latest"}`;
+    const cacheKey = `worldbrief:news:v3:${mode}:${category || "all"}:${isPublicPreview ? "public" : profile.country_code || "unknown"}:${preferredLanguage}:${encodeURIComponent(interestKey)}:${mode === "newspaper" ? selectedDate : "latest"}`;
     let hasCachedEdition = false;
     try {
       const cached = window.localStorage.getItem(cacheKey);
