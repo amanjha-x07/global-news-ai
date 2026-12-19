@@ -35,20 +35,29 @@ function formatDate(value: string | null, language: string) {
 }
 
 function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
-  const [imageSrc, setImageSrc] = useState(article.image_url ? `/api/news/image?url=${encodeURIComponent(article.image_url)}` : "");
-  const [proxyTried, setProxyTried] = useState(false);
+  const [imageSrc, setImageSrc] = useState(article.image_url || "");
+  const [imageStage, setImageStage] = useState(0);
   useEffect(() => {
-    setImageSrc(article.image_url ? `/api/news/image?url=${encodeURIComponent(article.image_url)}` : "");
-    setProxyTried(false);
+    setImageSrc(article.image_url || "");
+    setImageStage(0);
   }, [article.image_url, article.canonical_url]);
+
   const handleImageError = () => {
-    if (!proxyTried && article.image_url) {
+    if (!article.image_url) return;
+    if (imageStage === 0) {
+      setImageSrc(`/api/news/image?url=${encodeURIComponent(article.image_url)}`);
+      setImageStage(1);
+      return;
+    }
+    if (imageStage === 1) {
       setImageSrc(`https://images.weserv.nl/?url=${encodeURIComponent(article.image_url)}&w=1200&h=675&fit=cover`);
-      setProxyTried(true);
+      setImageStage(2);
       return;
     }
     setImageSrc("");
+    setImageStage(3);
   };
+
   return (
     <div className={`relative flex w-full items-end overflow-hidden bg-[#292724] ${className}`}>
       {imageSrc ? (
@@ -292,7 +301,22 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
 
 
         {error && lead && <p role="status" className="mb-5 border border-[#dedbd4] bg-[#eeece6] px-4 py-3 text-xs text-[#625f59]">{t(error)}</p>}
-        {loading ? <p className="py-16 text-center text-sm text-[#77736d]">{t("Loading the news desk…")}</p> :
+        {loading ? <section aria-label="Loading news stories" aria-live="polite" className="space-y-6">
+          <div className="h-3 w-40 animate-pulse rounded bg-[#dedbd4]" />
+          <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
+            <div className="space-y-4">
+              <div className="aspect-[16/9] animate-pulse rounded-lg bg-[#e6e2da]" />
+              <div className="h-4 w-2/3 animate-pulse rounded bg-[#e6e2da]" />
+              <div className="h-8 w-full animate-pulse rounded bg-[#e6e2da]" />
+              <div className="h-8 w-4/5 animate-pulse rounded bg-[#e6e2da]" />
+            </div>
+            <div className="space-y-4 border-t-4 border-[#a3292e] bg-[#eeece6] p-5">
+              <div className="h-6 w-36 animate-pulse rounded bg-[#dcd8d0]" />
+              {Array.from({length:4},(_,index)=><div key={index} className="space-y-2 border-b border-[#d5d1c9] py-3"><div className="h-3 w-24 animate-pulse rounded bg-[#dcd8d0]" /><div className="h-5 w-full animate-pulse rounded bg-[#dcd8d0]" /><div className="h-5 w-4/5 animate-pulse rounded bg-[#dcd8d0]" /></div>)}
+            </div>
+          </div>
+          <p className="text-center text-xs text-[#77736d]">{t("Loading the news desk…")}</p>
+        </section> :
           error && !lead ? <div role="alert" className="border border-[#d8b8b8] bg-[#f7e9e8] p-5 text-sm text-[#842126]">{t(error)}</div> :
           !lead ? <div className="border-y border-[#d8d4cc] py-16 text-center"><p className="font-serif text-3xl">{category ? `${t("No")} ${pageTitle} ${t("stories found yet.")}` : t("No edition available yet.")}</p><p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[#77736d]">{category ? t("The current news feed has no headlines classified in this section yet. Try Top Stories for all available reports.") : `${t("No reports are available in this language")}${mode === "newspaper" ? ` ${editionDate} के लिए` : ""}। ${t("Try another date or language.")}`}</p><Link href="/language-region" className="mt-6 inline-flex border-b border-[#a3292e] pb-1 text-sm font-semibold text-[#a3292e]">{t("Review language & region")} ↗</Link></div> :
           mode === "trending" ? (
