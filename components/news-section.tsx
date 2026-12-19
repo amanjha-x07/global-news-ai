@@ -36,9 +36,7 @@ function formatDate(value: string | null, language: string) {
 }
 
 function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
-  // Every fallback stays within this story's own publisher media:
-  // 1) same-origin proxy for the feed image, 2) direct original image URL,
-  // 3) same article page's original Open Graph image through the proxy.
+  const [isAiIllustration, setIsAiIllustration] = useState(false);
   const initialSrc = article.image_url
     ? `/api/news/image?url=${encodeURIComponent(article.image_url)}&article=${encodeURIComponent(article.canonical_url)}`
     : `/api/news/image?article=${encodeURIComponent(article.canonical_url)}`;
@@ -49,6 +47,9 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
         src={initialSrc}
         alt={article.title}
         data-image-stage={article.image_url ? "proxy" : "article"}
+        onLoad={(event) => {
+          setIsAiIllustration(event.currentTarget.dataset.imageStage === "illustration");
+        }}
         onError={(event) => {
           const image = event.currentTarget;
           const stage = image.dataset.imageStage;
@@ -58,6 +59,14 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
           } else if ((stage === "direct" || stage === "proxy") && article.canonical_url) {
             image.dataset.imageStage = "article";
             image.src = `/api/news/image?article=${encodeURIComponent(article.canonical_url)}`;
+          } else if (stage === "article" && article.canonical_url) {
+            image.dataset.imageStage = "illustration";
+            const params = new URLSearchParams({
+              title: article.title.slice(0, 240),
+              category: article.category || "Top Stories",
+              article: article.canonical_url,
+            });
+            image.src = `/api/news/illustration?${params.toString()}`;
           } else {
             image.style.display = "none";
           }
@@ -67,6 +76,11 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
         referrerPolicy="no-referrer-when-downgrade"
         className="absolute inset-0 z-0 block h-full w-full object-cover"
       />
+      {isAiIllustration && (
+        <span className="absolute right-2 top-2 z-20 rounded bg-black/75 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-white">
+          AI Illustration
+        </span>
+      )}
       <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 via-black/25 to-transparent px-4 pb-4 pt-12 text-white">
         <span className="text-[10px] font-bold uppercase tracking-[.2em] text-white/90">{article.category || "Top Stories"}</span>
       </div>
