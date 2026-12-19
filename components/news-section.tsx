@@ -357,10 +357,10 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
           <section className="mb-6 border border-[#d8d4cc] bg-white p-4 sm:p-5">
             <label htmlFor="worldbrief-city" className="mb-2 block text-xs font-bold uppercase tracking-[.14em] text-[#a3292e]">Choose your city</label>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <input id="worldbrief-city" list="worldbrief-city-options" value={cityDraft} onChange={event => { setCityDraft(event.target.value); setCityMessage(""); }} placeholder="Search or select a city…" className="min-h-12 min-w-0 flex-1 border border-[#c9c4bb] bg-[#fbfaf7] px-4 text-sm outline-none focus:border-[#a3292e]" />
-              <datalist id="worldbrief-city-options">
-                {(CITY_OPTIONS[profile.country_code] || []).map(city => <option key={city} value={city} />)}
-              </datalist>
+              <select id="worldbrief-city" value={cityDraft} onChange={event => { setCityDraft(event.target.value); setCityMessage(""); }} className="min-h-12 min-w-0 flex-1 border border-[#c9c4bb] bg-[#fbfaf7] px-4 text-sm outline-none focus:border-[#a3292e]">
+                <option value="">Select your city…</option>
+                {(CITY_OPTIONS[profile.country_code] || []).map(city => <option key={city} value={city}>{city}</option>)}
+              </select>
               <button type="button" disabled={citySaving || !cityDraft.trim() || cityDraft.trim() === profile.city_name} onClick={saveSelectedCity} className="min-h-12 border border-[#a3292e] bg-[#a3292e] px-5 text-xs font-bold text-white disabled:opacity-50">{citySaving ? "Saving…" : "Save city"}</button>
             </div>
             <p className="mt-2 text-[11px] text-[#77736d]">{profile.city_name ? `Showing local coverage for ${profile.city_name}. Change it anytime here.` : "Select your city to personalise this local news desk."}</p>
