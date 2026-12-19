@@ -36,42 +36,38 @@ function formatDate(value: string | null, language: string) {
 }
 
 function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
-  // Use only the original publisher image. If the feed-provided image fails,
-  // retry once using that same article's own og:image via the server image route.
-  // Send the story URL with the original image URL so the image proxy can
-  // use the publisher page as Referer. Some publisher CDNs reject hotlink
-  // requests that arrive without the originating article context.
-  const imageSrc = article.image_url
+  // Every fallback stays within this story's own publisher media:
+  // 1) same-origin proxy for the feed image, 2) direct original image URL,
+  // 3) same article page's original Open Graph image through the proxy.
+  const initialSrc = article.image_url
     ? `/api/news/image?url=${encodeURIComponent(article.image_url)}&article=${encodeURIComponent(article.canonical_url)}`
     : `/api/news/image?article=${encodeURIComponent(article.canonical_url)}`;
 
   return (
     <div className={`relative block aspect-[16/9] w-full overflow-hidden bg-[#292724] ${className}`}>
-      {imageSrc ? (
-        <img
-          src={imageSrc}
-          alt={article.title}
-          data-publisher-fallback={article.image_url ? "pending" : "tried"}
-          onError={(event) => {
-            const image = event.currentTarget;
-            if (image.dataset.publisherFallback === "pending" && article.canonical_url) {
-              image.dataset.publisherFallback = "tried";
-              image.src = `/api/news/image?article=${encodeURIComponent(article.canonical_url)}`;
-            } else {
-              image.style.display = "none";
-            }
-          }}
-          loading="eager"
-          fetchPriority="high"
-          decoding="async"
-          className="absolute inset-0 z-0 block h-full w-full object-cover"
-        />
-      ) : (
-        <div className="absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_75%_20%,rgba(163,41,46,.55),transparent_42%),linear-gradient(135deg,#292724,#51483f)]">
-          <div className="absolute left-5 top-5 h-8 w-1 bg-[#c54b4f]" />
-          <span className="absolute left-8 top-5 text-[10px] font-bold uppercase tracking-[.22em] text-white/70">WorldBrief · {article.category || "News"}</span>
-        </div>
-      )}
+      <img
+        src={initialSrc}
+        alt={article.title}
+        data-image-stage={article.image_url ? "proxy" : "article"}
+        onError={(event) => {
+          const image = event.currentTarget;
+          const stage = image.dataset.imageStage;
+          if (stage === "proxy" && article.image_url) {
+            image.dataset.imageStage = "direct";
+            image.src = article.image_url;
+          } else if ((stage === "direct" || stage === "proxy") && article.canonical_url) {
+            image.dataset.imageStage = "article";
+            image.src = `/api/news/image?article=${encodeURIComponent(article.canonical_url)}`;
+          } else {
+            image.style.display = "none";
+          }
+        }}
+        loading="eager"
+        fetchPriority="high"
+        decoding="async"
+        referrerPolicy="no-referrer-when-downgrade"
+        className="absolute inset-0 z-0 block h-full w-full object-cover"
+      />
       <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 via-black/25 to-transparent px-4 pb-4 pt-12 text-white">
         <span className="text-[10px] font-bold uppercase tracking-[.2em] text-white/90">{article.category || "Top Stories"}</span>
       </div>
