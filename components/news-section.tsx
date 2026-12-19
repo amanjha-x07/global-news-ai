@@ -154,7 +154,8 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
     if (!profile) return;
     const preferredLanguage = isPublicPreview ? publicLanguage : profile.preferred_language;
     let active = true;
-    const cacheKey = `worldbrief:news:${mode}:${category || "all"}:${isPublicPreview ? "public" : profile.country_code || "unknown"}:${preferredLanguage}:${mode === "newspaper" ? selectedDate : "latest"}`;
+    const interestKey = isPublicPreview ? "public" : profile.interests.map(value => value.trim().toLowerCase()).sort().join("|");
+    const cacheKey = `worldbrief:news:v2:${mode}:${category || "all"}:${isPublicPreview ? "public" : profile.country_code || "unknown"}:${preferredLanguage}:${encodeURIComponent(interestKey)}:${mode === "newspaper" ? selectedDate : "latest"}`;
     let hasCachedEdition = false;
     try {
       const cached = window.localStorage.getItem(cacheKey);
@@ -215,8 +216,10 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
         }
         setEditionDate(selectedDate);
         if (rows.length === 0) setError(mode === "newspaper"
-          ? "No stories were found for this date. Try another date within the available archive."
-          : "No new reports were returned. Showing the latest saved edition when available.");
+          ? "No stories matching your selected interests were found for this date. Try another date within the available archive."
+          : profile.interests.length === 0
+            ? "Choose at least one interest in Preferences & Interests to build your personalised edition."
+            : "No recent reports matching your selected interests are available yet. Your feed will update as relevant reports arrive.");
       } catch (cause) {
         if (!active) return;
         const message = cause instanceof Error ? cause.message : "News is temporarily unavailable.";
@@ -247,7 +250,9 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
   })();
   const categorySlug = category?.toLowerCase();
   const categoryKey = categorySlug && categorySlug !== "india" ? (CATEGORY_ALIASES[categorySlug] || [categorySlug]).map(value => value.toLowerCase()) : null;
-  const categoryFilteredArticles = categoryKey
+  // Signed-in content is already filtered by the central interest engine on the server.
+  // Public previews retain their explicit desk-category filter.
+  const categoryFilteredArticles = isPublicPreview && categoryKey
     ? articles.filter(article => categoryKey.includes((article.category || "").toLowerCase()))
     : articles;
   const visibleArticles = searchEnabled && searchTerm.trim()
@@ -276,6 +281,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
             </div>
             {mode === "newspaper" && <label className="grid gap-2 text-xs font-semibold text-[#55534f]">{t("Choose edition date")}<input aria-label="Choose newspaper date" type="date" value={selectedDate} max={today} onChange={event => setSelectedDate(event.target.value)} className="min-h-11 border border-[#c9c4bb] bg-white px-3 text-sm text-[#171717]" /></label>}
           </div>
+          {!isPublicPreview && profile?.interests?.length ? <div className="mt-4 flex flex-wrap items-center gap-2"><span className="text-[9px] font-bold uppercase tracking-[.16em] text-[#a3292e]">Personalised topics</span>{profile.interests.slice(0, 8).map(topic => <span key={topic} className="rounded-full border border-[#ded4ce] bg-white px-3 py-1 text-[10px] font-semibold text-[#625f59]">{topic}</span>)}{profile.interests.length > 8 ? <span className="text-[10px] text-[#77736d]">+{profile.interests.length - 8} more</span> : null}<Link href="/preferences" className="ml-1 text-[10px] font-bold text-[#a3292e] underline underline-offset-2">Edit interests</Link></div> : null}
           {mode === "newspaper" && <p className="mt-3 max-w-3xl text-xs leading-5 text-[#77736d]">{t("Select a previous date to search the available historical news and stored editions. The archive grows only when daily ingestion succeeds.")}</p>}
           {mode === "trending" && <p className="mt-3 max-w-3xl text-xs leading-5 text-[#77736d]">{t("A curated front-page layout of the latest available reports, with original publisher links. Popularity ranking will be shown only when reader engagement data is available.")}</p>}
         </header>
