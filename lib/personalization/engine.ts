@@ -82,7 +82,7 @@ function scoreStory(story: PersonalizableStory, interests: string[]): number {
 
 export function personalizeStories<T extends PersonalizableStory>(stories: T[], interests: string[]): T[] {
   const selected = [...new Set(interests.map(value => value.trim()).filter(Boolean))].slice(0, 80);
-  if (!selected.length) return [];
+  if (!selected.length) return stories;
   return stories
     .map((story, index) => ({ story, index, relevance: scoreStory(story, selected) }))
     .filter(item => item.relevance > 0)
@@ -154,9 +154,9 @@ export function personalizeStoriesForSection<T extends PersonalizableStory>(
   stories: T[], interests: string[], section: string,
 ): T[] {
   const key = sectionKey(section);
-  if (!key) return personalizeStories(stories, interests);
+  if (!key) return interests.length ? personalizeStories(stories, interests) : stories;
   const scoped = stories.filter(story => storyBelongsToSection(story, key));
-  if (!interests.length) return scoped.filter(importantPublicInterestStory);
+  if (!interests.length) return scoped;
   const matched = personalizeStories(scoped, interests);
   const urgent = scoped.filter(importantPublicInterestStory);
   const seen = new Set(matched.map(story => story.title));
