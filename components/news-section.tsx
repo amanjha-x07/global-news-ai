@@ -36,9 +36,8 @@ function formatDate(value: string | null, language: string) {
 }
 
 function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
-  // Deliver the publisher's exact original image through our same-origin route.
-  // If the feed has no image URL, read only the original publisher's og:image.
-  // This is transport for the original image, not an alternate image source.
+  // Use only the original publisher image. If the feed-provided image fails,
+  // retry once using that same article's own og:image via the server image route.
   const imageSrc = article.image_url
     ? `/api/news/image?url=${encodeURIComponent(article.image_url)}`
     : `/api/news/image?article=${encodeURIComponent(article.canonical_url)}`;
@@ -49,6 +48,16 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
         <img
           src={imageSrc}
           alt={article.title}
+          data-publisher-fallback={article.image_url ? "pending" : "tried"}
+          onError={(event) => {
+            const image = event.currentTarget;
+            if (image.dataset.publisherFallback === "pending" && article.canonical_url) {
+              image.dataset.publisherFallback = "tried";
+              image.src = `/api/news/image?article=${encodeURIComponent(article.canonical_url)}`;
+            } else {
+              image.style.display = "none";
+            }
+          }}
           loading="eager"
           fetchPriority="high"
           decoding="async"
