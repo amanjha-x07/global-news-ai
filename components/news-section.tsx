@@ -38,24 +38,37 @@ function formatDate(value: string | null, language: string) {
 function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
   const articleUrl = encodeURIComponent(article.canonical_url);
   const originalImage = article.image_url || "";
-  const [imageSrc, setImageSrc] = useState(
-    originalImage ? `/api/news/image?url=${encodeURIComponent(originalImage)}&article=${articleUrl}` : `/api/news/image?article=${articleUrl}`
-  );
+  const proxyImage = originalImage
+    ? `/api/news/image?url=${encodeURIComponent(originalImage)}&article=${articleUrl}`
+    : `/api/news/image?article=${articleUrl}`;
+  // Try the publisher's image URL directly first. Many CDNs reject server-side
+  // proxy requests but allow normal browser image delivery (which needs no CORS).
+  const [imageSrc, setImageSrc] = useState(originalImage || proxyImage);
   const [imageStage, setImageStage] = useState(0);
 
   useEffect(() => {
-    setImageSrc(originalImage ? `/api/news/image?url=${encodeURIComponent(originalImage)}&article=${articleUrl}` : `/api/news/image?article=${articleUrl}`);
+    setImageSrc(originalImage || proxyImage);
     setImageStage(0);
   }, [originalImage, article.canonical_url, articleUrl]);
 
   const handleImageError = () => {
     if (imageStage === 0 && originalImage) {
-      setImageSrc(`/api/news/image?article=${articleUrl}`);
+      setImageSrc(proxyImage);
       setImageStage(1);
       return;
     }
+    if (imageStage <= 1 && originalImage) {
+      setImageSrc(`/api/news/image?article=${articleUrl}`);
+      setImageStage(2);
+      return;
+    }
+    if (imageStage === 0 && !originalImage) {
+      setImageSrc(`/api/news/image?article=${articleUrl}`);
+      setImageStage(2);
+      return;
+    }
     setImageSrc("");
-    setImageStage(2);
+    setImageStage(3);
   };
 
   return (
