@@ -5,6 +5,7 @@ import { addAiNewsBriefs } from "@/lib/news/ai-editor";
 import { getArchivedHeadlines } from "@/lib/news/archive";
 import { getPibHeadlines } from "@/lib/news/pib";
 import type { WorldBriefArticle } from "@/lib/news/types";
+import { personalizeStories } from "@/lib/personalization/engine";
 
 function getRequestedDateRange(request: NextRequest): { start: string; end: string } | null {
   const date = request.nextUrl.searchParams.get("date");
@@ -44,12 +45,15 @@ export async function GET(request: NextRequest) {
   const { data: { user }, error: authError } = await supabase.auth.getUser(token);
   if (authError || !user) return NextResponse.json({ error: "Your session is invalid. Please sign in again." }, { status: 401 });
   const { data: profile, error: profileError } = await supabase.from("profiles")
-    .select("country_code,preferred_language").eq("id", user.id).maybeSingle();
+    .select("country_code,preferred_language,interests").eq("id", user.id).maybeSingle();
   if (profileError || !profile) return NextResponse.json({ error: "Your language preference could not be loaded." }, { status: 400 });
   const language = typeof profile.preferred_language === "string" ? profile.preferred_language : "en";
-  const requestedCategory = (request.nextUrl.searchParams.get("category") || "").trim().toLowerCase();
-  const allowedCategories = new Set(["india", "world", "business", "technology", "science", "sports", "education", "entertainment", "health", "local"]);
-  const category = requestedCategory === "india" ? "country" : allowedCategories.has(requestedCategory) ? requestedCategory : undefined;
+  const interests = Array.isArray(profile.interests)
+    ? profile.interests.filter((value: unknown): value is string => typeof value === "string" && value.trim().length > 0).slice(0, 80)
+    : [];
+  if (interests.length === 0) {
+    return NextResponse.json({ articles: [], interests: [], personalized: true, needsInterests: true, language, countryCode: profile.country_code }, { headers: { "Cache-Control": "private, no-store" } });
+  }
   const countryCode = typeof profile.country_code === "string" ? profile.country_code.toUpperCase() : "";
   if (!/^[A-Z]{2}$/.test(countryCode)) return NextResponse.json({ error: "Choose a valid country in Language & Region." }, { status: 422 });
   if (!/^[a-z]{2,3}(-[A-Z]{2})?$/.test(language)) return NextResponse.json({ error: "Choose a supported reading language in Language & Region." }, { status: 422 });
@@ -72,8 +76,8 @@ export async function GET(request: NextRequest) {
     // does not delay the database fallback unnecessarily.
     const isCurrentEdition = Boolean(range && Date.now() >= Date.parse(range.start) && Date.now() < Date.parse(range.end));
     const livePromise = (range && !isCurrentEdition
-      ? getGlobalHeadlinesForRange("en", range.start, range.end, countryCode, category)
-      : getGlobalHeadlines("en", countryCode, category)
+      ? getGlobalHeadlinesForRange("en", range.start, range.end, countryCode)
+      : getGlobalHeadlines("en", countryCode)
     ).then(
       (articles) => ({ articles, error: null as unknown }),
       (error: unknown) => ({ articles: [] as WorldBriefArticle[], error }),
@@ -86,7 +90,7 @@ export async function GET(request: NextRequest) {
     // Google News RSS is an independent fallback for signed-in country editions.
     // This prevents a GDELT outage from blanking the authenticated front page.
     const googlePromise = !range || isCurrentEdition
-      ? getGoogleNewsHeadlines(countryCode, newsLanguage, category).catch(() => [] as WorldBriefArticle[])
+      ? getGoogleNewsHeadlines(countryCode, newsLanguage).catch(() => [] as WorldBriefArticle[])
       : Promise.resolve([] as WorldBriefArticle[]);
 
     const [liveResult, archivedArticles, pibArticles, googleArticles] = await Promise.all([livePromise, archivePromise, pibPromise, googlePromise]);
@@ -106,12 +110,15 @@ export async function GET(request: NextRequest) {
     let articles = Array.from(merged.values()).sort((a, b) =>
       (b.publishedAt ? Date.parse(b.publishedAt) : 0) - (a.publishedAt ? Date.parse(a.publishedAt) : 0)
     );
+    // The saved interests are the content allow-list for every signed-in news desk.
+    // Fetch broadly, then personalise centrally so a category route cannot hide a selected topic.
+    articles = personalizeStories(articles, interests);
     if (language !== "en") {
       const { translateNewsTitles } = await import("@/lib/news/translate");
       articles = await translateNewsTitles(articles, language);
     }
     const enrichedArticles = await addAiNewsBriefs(articles, language === "hi" ? "hi" : "en");
-    return NextResponse.json({ articles: enrichedArticles, language, countryCode, edition: "country", aiBriefs: Boolean(process.env.GEMINI_API_KEY), providers: { gdelt: liveArticles.length > 0, googleNews: googleArticles.length > 0, pib: pibArticles.length > 0, archive: archivedArticles.length > 0 }, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
+    return NextResponse.json({ articles: enrichedArticles, interests, personalized: true, language, countryCode, edition: "country", aiBriefs: Boolean(process.env.GEMINI_API_KEY), providers: { gdelt: liveArticles.length > 0, googleNews: googleArticles.length > 0, pib: pibArticles.length > 0, archive: archivedArticles.length > 0 }, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
       { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     const code = error instanceof Error ? error.message : "NEWS_PROVIDER_UPSTREAM_ERROR";
