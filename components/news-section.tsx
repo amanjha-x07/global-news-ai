@@ -20,7 +20,7 @@ type Article = {
   aiGenerated?: boolean;
   publishers: { name: string; website_url: string } | { name: string; website_url: string }[] | null;
 };
-type Profile = { country_code: string | null; preferred_language: string; interests: string[]; display_name: string | null };
+type Profile = { country_code: string | null; city_name: string | null; preferred_language: string; interests: string[]; display_name: string | null };
 
 function publisherName(article: Article) {
   const publisher = Array.isArray(article.publishers) ? article.publishers[0] : article.publishers;
@@ -84,6 +84,49 @@ const NEWSPAPER_PUBLISHERS = [
   { id: "dainik-jagran", name: "Dainik Jagran", language: "Hindi" },
 ] as const;
 
+const CITY_OPTIONS: Record<string, string[]> = {
+  IN: ["Bhopal","Delhi","Mumbai","Bengaluru","Chennai","Kolkata","Hyderabad","Pune","Jaipur","Lucknow","Indore","Ahmedabad","Chandigarh","Kochi","Patna","Nagpur","Surat","Varanasi","Thiruvananthapuram","Guwahati"],
+  US: ["New York","Los Angeles","Chicago","Houston","Phoenix","Philadelphia","San Antonio","San Diego","Dallas","San Jose","Austin","Seattle","Boston","Washington, D.C.","Miami","Atlanta","Denver","San Francisco"],
+  GB: ["London","Manchester","Birmingham","Glasgow","Liverpool","Leeds","Edinburgh","Bristol","Sheffield","Newcastle"],
+  CA: ["Toronto","Montreal","Vancouver","Calgary","Edmonton","Ottawa","Winnipeg","Quebec City","Hamilton"],
+  AU: ["Sydney","Melbourne","Brisbane","Perth","Adelaide","Canberra","Gold Coast","Hobart"],
+  AF: ["Kabul","Kandahar","Herat","Mazar-i-Sharif","Jalalabad"],
+  PK: ["Karachi","Lahore","Islamabad","Rawalpindi","Faisalabad","Peshawar","Quetta"],
+  BD: ["Dhaka","Chattogram","Khulna","Rajshahi","Sylhet"],
+  NP: ["Kathmandu","Pokhara","Lalitpur","Biratnagar","Bharatpur"],
+  LK: ["Colombo","Kandy","Galle","Jaffna","Negombo"],
+  AE: ["Dubai","Abu Dhabi","Sharjah","Ajman","Al Ain"],
+  SA: ["Riyadh","Jeddah","Mecca","Medina","Dammam"],
+  QA: ["Doha","Al Wakrah","Al Rayyan"],
+  SG: ["Singapore"],
+  MY: ["Kuala Lumpur","George Town","Johor Bahru","Kota Kinabalu","Ipoh"],
+  ID: ["Jakarta","Surabaya","Bandung","Medan","Semarang","Yogyakarta"],
+  JP: ["Tokyo","Osaka","Kyoto","Yokohama","Nagoya","Sapporo","Fukuoka"],
+  KR: ["Seoul","Busan","Incheon","Daegu","Daejeon"],
+  CN: ["Beijing","Shanghai","Guangzhou","Shenzhen","Chengdu","Wuhan","Hangzhou"],
+  HK: ["Hong Kong"],
+  DE: ["Berlin","Hamburg","Munich","Cologne","Frankfurt","Stuttgart"],
+  FR: ["Paris","Marseille","Lyon","Toulouse","Nice","Bordeaux"],
+  IT: ["Rome","Milan","Naples","Turin","Florence","Venice"],
+  ES: ["Madrid","Barcelona","Valencia","Seville","Bilbao"],
+  NL: ["Amsterdam","Rotterdam","The Hague","Utrecht","Eindhoven"],
+  RU: ["Moscow","Saint Petersburg","Novosibirsk","Yekaterinburg","Kazan"],
+  UA: ["Kyiv","Kharkiv","Odesa","Lviv","Dnipro"],
+  BR: ["São Paulo","Rio de Janeiro","Brasília","Salvador","Belo Horizonte"],
+  MX: ["Mexico City","Guadalajara","Monterrey","Puebla","Tijuana"],
+  ZA: ["Johannesburg","Cape Town","Durban","Pretoria","Gqeberha"],
+  NG: ["Lagos","Abuja","Kano","Ibadan","Port Harcourt"],
+  KE: ["Nairobi","Mombasa","Kisumu","Nakuru"],
+  EG: ["Cairo","Alexandria","Giza","Luxor","Aswan"],
+  TR: ["Istanbul","Ankara","Izmir","Antalya","Bursa"],
+  IL: ["Jerusalem","Tel Aviv","Haifa","Beersheba"],
+  NZ: ["Auckland","Wellington","Christchurch","Hamilton","Dunedin"],
+  IE: ["Dublin","Cork","Galway","Limerick"],
+  SE: ["Stockholm","Gothenburg","Malmö","Uppsala"],
+  NO: ["Oslo","Bergen","Trondheim","Stavanger"],
+  CH: ["Zurich","Geneva","Basel","Bern","Lausanne"],
+};
+
 const CATEGORY_ALIASES: Record<string, string[]> = {
   india: ["india", "government & policy"],
   world: ["world"],
@@ -112,6 +155,9 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
   const [openedStory, setOpenedStory] = useState("");
   const [selectedPublisher, setSelectedPublisher] = useState("the-hindu");
   const [searchTerm, setSearchTerm] = useState("");
+  const [cityDraft, setCityDraft] = useState("");
+  const [citySaving, setCitySaving] = useState(false);
+  const [cityMessage, setCityMessage] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -123,19 +169,20 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
         if (!session) {
           if (active) {
             setIsPublicPreview(true);
-            setProfile({ country_code: null, preferred_language: "en", interests: [], display_name: null });
+            setProfile({ country_code: null, city_name: null, preferred_language: "en", interests: [], display_name: null });
           }
           return;
         }
         const { data, error: profileError } = await supabase
-          .from("profiles").select("country_code,preferred_language,interests,display_name").eq("id", session.user.id).maybeSingle();
+          .from("profiles").select("country_code,city_name,preferred_language,interests,display_name").eq("id", session.user.id).maybeSingle();
         if (!active) return;
         if (profileError || !data?.country_code || !data?.preferred_language) {
           window.location.replace("/onboarding");
           return;
         }
         setIsPublicPreview(false);
-        setProfile({ ...data, interests: Array.isArray(data.interests) ? data.interests : [], display_name: data.display_name || null });
+        setProfile({ ...data, city_name: data.city_name || null, interests: Array.isArray(data.interests) ? data.interests : [], display_name: data.display_name || null });
+        setCityDraft(data.city_name || "");
       } catch {
         if (!active) return;
         setError("We could not check your session. Refresh the page or try again.");
@@ -151,7 +198,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
     const preferredLanguage = isPublicPreview ? publicLanguage : profile.preferred_language;
     let active = true;
     const interestKey = isPublicPreview ? "public" : profile.interests.map(value => value.trim().toLowerCase()).sort().join("|");
-    const cacheKey = `worldbrief:news:v3:${mode}:${category || "all"}:${isPublicPreview ? "public" : profile.country_code || "unknown"}:${preferredLanguage}:${encodeURIComponent(interestKey)}:${mode === "newspaper" ? selectedDate : "latest"}`;
+    const cacheKey = `worldbrief:news:v4:${mode}:${category || "all"}:${isPublicPreview ? "public" : profile.country_code || "unknown"}:${category === "local" ? profile.city_name || "no-city" : "not-local"}:${preferredLanguage}:${encodeURIComponent(interestKey)}:${mode === "newspaper" ? selectedDate : "latest"}`;
     let hasCachedEdition = false;
     try {
       const cached = window.localStorage.getItem(cacheKey);
@@ -234,6 +281,30 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
     return () => { active = false; window.clearInterval(refreshInterval); };
   }, [profile, mode, selectedDate, isPublicPreview, publicLanguage, category, searchEnabled]);
 
+  async function saveSelectedCity() {
+    if (!profile?.country_code) return;
+    const normalized = cityDraft.trim();
+    if (!CITY_OPTIONS[profile.country_code]?.includes(normalized)) {
+      setCityMessage("Please choose a city from the suggested list.");
+      return;
+    }
+    setCitySaving(true);
+    setCityMessage("");
+    try {
+      const supabase = getSupabaseBrowserClient();
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Please sign in again to save your city.");
+      const { error: saveError } = await supabase.from("profiles").update({ city_name: normalized }).eq("id", session.user.id);
+      if (saveError) throw saveError;
+      setProfile(current => current ? { ...current, city_name: normalized } : current);
+      setCityMessage("City saved. Loading local headlines…");
+    } catch (cause) {
+      setCityMessage(cause instanceof Error ? cause.message : "City could not be saved. Please try again.");
+    } finally {
+      setCitySaving(false);
+    }
+  }
+
   const grouped = useMemo(() => articles.filter(article => article.id !== articles[0]?.id).reduce<Record<string, Article[]>>((groups, article) => {
     const key = article.category?.trim() || "Top Stories";
     (groups[key] ||= []).push(article);
@@ -282,6 +353,23 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
           {mode === "trending" && <p className="mt-3 max-w-3xl text-xs leading-5 text-[#77736d]">{t("A curated front-page layout of the latest available reports, with original publisher links. Popularity ranking will be shown only when reader engagement data is available.")}</p>}
         </header>
 
+        {categorySlug === "local" && !isPublicPreview && profile?.country_code && (
+          <section className="mb-6 border border-[#d8d4cc] bg-white p-4 sm:p-5">
+            <label htmlFor="worldbrief-city" className="mb-2 block text-xs font-bold uppercase tracking-[.14em] text-[#a3292e]">Choose your city</label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input id="worldbrief-city" list="worldbrief-city-options" value={cityDraft} onChange={event => { setCityDraft(event.target.value); setCityMessage(""); }} placeholder="Search or select a city…" className="min-h-12 min-w-0 flex-1 border border-[#c9c4bb] bg-[#fbfaf7] px-4 text-sm outline-none focus:border-[#a3292e]" />
+              <datalist id="worldbrief-city-options">
+                {(CITY_OPTIONS[profile.country_code] || []).map(city => <option key={city} value={city} />)}
+              </datalist>
+              <button type="button" disabled={citySaving || !cityDraft.trim() || cityDraft.trim() === profile.city_name} onClick={saveSelectedCity} className="min-h-12 border border-[#a3292e] bg-[#a3292e] px-5 text-xs font-bold text-white disabled:opacity-50">{citySaving ? "Saving…" : "Save city"}</button>
+            </div>
+            <p className="mt-2 text-[11px] text-[#77736d]">{profile.city_name ? `Showing local coverage for ${profile.city_name}. Change it anytime here.` : "Select your city to personalise this local news desk."}</p>
+            {cityMessage && <p role="status" className="mt-2 text-xs text-[#a3292e]">{cityMessage}</p>}
+          </section>
+        )}
+        {categorySlug === "local" && !isPublicPreview && profile?.country_code && !profile.city_name && !cityMessage && (
+          <p className="mb-5 border border-[#d8d4cc] bg-[#eeece6] p-3 text-xs text-[#625f59]">Choose and save your city above to load city-specific reports. Until then, this desk shows country-level local coverage.</p>
+        )}
         {isPublicPreview && <div className="mb-5 flex flex-wrap items-center gap-2" aria-label="Choose news language"><span className="mr-2 text-xs font-semibold text-[#625f59]">{t("Edition language")}</span><button type="button" onClick={() => setPublicLanguage("en")} aria-pressed={publicLanguage === "en"} className={`min-h-10 border px-4 text-xs font-semibold ${publicLanguage === "en" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>{t("English")}</button><button type="button" onClick={() => setPublicLanguage("hi")} aria-pressed={publicLanguage === "hi"} className={`min-h-10 border px-4 text-xs font-semibold ${publicLanguage === "hi" ? "border-[#a3292e] bg-[#a3292e] text-white" : "border-[#c9c4bb] text-[#55534f]"}`}>{t("हिन्दी")}</button></div>}
         {isPublicPreview && <div className="mb-6 flex flex-col gap-2 border border-[#d8d4cc] bg-[#eeece6] p-4 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm text-[#55534f]">{t("You are exploring the public edition. Sign in when you want a personalised feed, saved stories or learning progress.")}</p><Link href="/login" className="shrink-0 text-sm font-bold text-[#a3292e] underline underline-offset-4">{t("Create free account")} ↗</Link></div>}
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#77736d]">
