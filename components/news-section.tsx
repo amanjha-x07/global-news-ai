@@ -38,8 +38,11 @@ function formatDate(value: string | null, language: string) {
 function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
   // Use only the original publisher image. If the feed-provided image fails,
   // retry once using that same article's own og:image via the server image route.
+  // Send the story URL with the original image URL so the image proxy can
+  // use the publisher page as Referer. Some publisher CDNs reject hotlink
+  // requests that arrive without the originating article context.
   const imageSrc = article.image_url
-    ? `/api/news/image?url=${encodeURIComponent(article.image_url)}`
+    ? `/api/news/image?url=${encodeURIComponent(article.image_url)}&article=${encodeURIComponent(article.canonical_url)}`
     : `/api/news/image?article=${encodeURIComponent(article.canonical_url)}`;
 
   return (
