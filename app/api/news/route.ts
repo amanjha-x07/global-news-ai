@@ -111,8 +111,12 @@ export async function GET(request: NextRequest) {
       (b.publishedAt ? Date.parse(b.publishedAt) : 0) - (a.publishedAt ? Date.parse(a.publishedAt) : 0)
     );
     // The saved interests are the content allow-list for every signed-in news desk.
-    // Fetch broadly, then personalise centrally so a category route cannot hide a selected topic.
-    articles = personalizeStories(articles, interests);
+    // Apply section relevance first, then saved interests within that section.
+    // A narrowly defined public-interest override keeps major urgent updates visible.
+    const requestedSection = request.nextUrl.searchParams.get("category") || request.nextUrl.searchParams.get("section") || "";
+    articles = requestedSection
+      ? personalizeStoriesForSection(articles, interests, requestedSection)
+      : personalizeStoriesForSection(articles, interests, "");
     if (language !== "en") {
       const { translateNewsTitles } = await import("@/lib/news/translate");
       articles = await translateNewsTitles(articles, language);
