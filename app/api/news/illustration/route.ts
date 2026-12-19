@@ -72,66 +72,35 @@ export async function GET(request: NextRequest) {
   ].join(" ");
 
   try {
-    // Try the Interactions API first. If it is unavailable or returns an
-    // unexpected payload, fall back to the stable generateContent image format.
-    let imageData: string | null = null;
-    let mimeType = "image/jpeg";
-
-    const interactionResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
-      method: "POST",
-      headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: MODEL,
-        input: [{ type: "text", text: prompt }],
-        response_format: { type: "image", mime_type: "image/jpeg", aspect_ratio: "16:9", image_size: "1K" },
-      }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(35_000),
-    });
-
-    if (interactionResponse.ok) {
-      const payload = await interactionResponse.json() as {
-        output_image?: { data?: string; mime_type?: string };
-        steps?: Array<{ type?: string; content?: Array<{ type?: string; data?: string; mime_type?: string }> }>;
-      };
-      const output = payload.output_image?.data
-        ? payload.output_image
-        : payload.steps?.flatMap((step) => step.content || []).find((part) => part.type === "image" && part.data);
-      if (output?.data) {
-        imageData = output.data;
-        mimeType = output.mime_type || "image/jpeg";
-      }
-    } else {
-      console.error("[WorldBrief illustration] Interactions API failed", { status: interactionResponse.status });
+    // Use the Gemini Developer API image-generation endpoint directly.
+    // Avoid sequential Interactions + generateContent calls: together they can
+    // exceed Vercel's function duration and leave the card with no image.
+    const fallbackResponse = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
+      {
+        method: "POST",
+        headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseModalities: ["IMAGE"],
+            imageConfig: { aspectRatio: "16:9", imageSize: "1K" },
+          },
+        }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(50_000),
+      },
+    );
+    if (!fallbackResponse.ok) {
+      const detail = (await fallbackResponse.text()).slice(0, 400);
+      console.error("[WorldBrief illustration] Gemini generateContent failed", {
+        status: fallbackResponse.status, detail,
+      });
+      return NextResponse.json({ error: "The AI illustration could not be generated." }, {
+        status: fallbackResponse.status === 429 ? 429 : 502,
+        headers: { "Cache-Control": "no-store" },
+      });
     }
-
-    if (!imageData) {
-      const fallbackResponse = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
-        {
-          method: "POST",
-          headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: prompt }] }],
-            generationConfig: {
-              responseModalities: ["IMAGE"],
-              imageConfig: { aspectRatio: "16:9", imageSize: "1K" },
-            },
-          }),
-          cache: "no-store",
-          signal: AbortSignal.timeout(35_000),
-        },
-      );
-      if (!fallbackResponse.ok) {
-        const detail = (await fallbackResponse.text()).slice(0, 400);
-        console.error("[WorldBrief illustration] generateContent fallback failed", {
-          status: fallbackResponse.status, detail,
-        });
-        return NextResponse.json({ error: "The AI illustration could not be generated." }, {
-          status: fallbackResponse.status === 429 ? 429 : 502,
-          headers: { "Cache-Control": "no-store" },
-        });
-      }
       const fallbackPayload = await fallbackResponse.json() as {
         candidates?: Array<{ content?: { parts?: Array<{
           inlineData?: { data?: string; mimeType?: string };
