@@ -294,7 +294,7 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
       });
       if(!response.ok) return [] as string[];
       const xml=await response.text();
-      return xml.match(/<item(?:\\s[^>]*)?>[\\s\\S]*?<\\/item>/gi)||[];
+      return xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi)||[];
     } catch {
       return [] as string[];
     }
