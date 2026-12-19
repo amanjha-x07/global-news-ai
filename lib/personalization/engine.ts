@@ -97,15 +97,15 @@ export function personalizeStories<T extends PersonalizableStory>(stories: T[], 
 
 
 const SECTION_CATEGORY_TERMS: Record<string, string[]> = {
-  india: ["india", "indian", "government", "politics", "law", "justice", "policy"],
-  world: ["world", "international", "global", "diplomacy"],
+  india: ["india", "indian", "government", "politics", "law", "justice", "policy", "parliament", "minister", "election", "supreme court"],
+  world: ["world", "international", "global", "diplomacy", "foreign affairs", "united nations", "summit"],
   local: ["local", "city", "regional", "community"],
-  business: ["business", "economy", "finance", "banking", "markets"],
-  technology: ["technology", "tech", "artificial intelligence", "ai", "robotics", "cybersecurity"],
-  science: ["science", "research", "space", "environment", "climate"],
-  sports: ["sports", "sport", "cricket", "football"],
-  education: ["education", "learning", "school", "college", "exam"],
-  entertainment: ["entertainment", "film", "movie", "music", "television", "gaming"],
+  business: ["business", "economy", "finance", "banking", "markets", "company", "corporate", "stock", "shares", "startup"],
+  technology: ["technology", "tech", "artificial intelligence", "ai", "robotics", "cybersecurity", "software", "semiconductor", "digital"],
+  science: ["science", "research", "space", "environment", "climate", "scientist", "discovery", "isro", "nasa"],
+  sports: ["sports", "sport", "cricket", "football", "tournament", "match", "championship", "athlete", "league"],
+  education: ["education", "learning", "school", "college", "exam", "university", "student", "scholarship", "admission"],
+  entertainment: ["entertainment", "film", "movie", "music", "television", "gaming", "actor", "actress", "bollywood", "hollywood", "singer", "album", "celebrity", "streaming", "series", "concert"],
 };
 
 const SECTION_ALIASES: Record<string, string> = {
