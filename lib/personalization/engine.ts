@@ -157,10 +157,15 @@ export function personalizeStoriesForSection<T extends PersonalizableStory>(
   if (!key) return interests.length ? personalizeStories(stories, interests) : stories;
   const scoped = stories.filter(story => storyBelongsToSection(story, key));
   if (!interests.length) return scoped;
-  const matched = personalizeStories(scoped, interests);
-  const urgent = scoped.filter(importantPublicInterestStory);
-  const seen = new Set(matched.map(story => story.title));
-  return [...matched, ...urgent.filter(story => !seen.has(story.title))];
+  const selected = [...new Set(interests.map(value => value.trim()).filter(Boolean))].slice(0, 80);
+  return scoped
+    .map((story, index) => ({ story, index, relevance: scoreStory(story, selected), urgent: importantPublicInterestStory(story), published: story.publishedAt ? Date.parse(story.publishedAt) : 0 }))
+    .sort((a, b) => {
+      if (b.relevance !== a.relevance) return b.relevance - a.relevance;
+      if (a.urgent !== b.urgent) return a.urgent ? -1 : 1;
+      return (Number.isFinite(b.published) ? b.published : 0) - (Number.isFinite(a.published) ? a.published : 0) || a.index - b.index;
+    })
+    .map(item => item.story);
 }
 
 /** Return only the saved topics that belong to the currently open desk. */
