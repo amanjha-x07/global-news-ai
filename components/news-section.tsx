@@ -36,9 +36,12 @@ function formatDate(value: string | null, language: string) {
 }
 
 function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
-  // Display only the exact original image URL supplied by the news provider.
-  // No publisher-page scraping, image proxy, or alternate image fallback.
-  const imageSrc = article.image_url || "";
+  // Deliver the publisher's exact original image through our same-origin route.
+  // If the feed has no image URL, read only the original publisher's og:image.
+  // This is transport for the original image, not an alternate image source.
+  const imageSrc = article.image_url
+    ? `/api/news/image?url=${encodeURIComponent(article.image_url)}`
+    : `/api/news/image?article=${encodeURIComponent(article.canonical_url)}`;
 
   return (
     <div className={`relative block aspect-[16/9] w-full overflow-hidden bg-[#292724] ${className}`}>
