@@ -97,18 +97,20 @@ export function personalizeStories<T extends PersonalizableStory>(stories: T[], 
 
 
 const SECTION_CATEGORY_TERMS: Record<string, string[]> = {
-  india: ["india", "indian", "government", "politics", "law", "justice", "policy", "parliament", "minister", "election", "supreme court"],
-  world: ["world", "international", "global", "diplomacy", "foreign affairs", "united nations", "summit"],
-  local: ["local", "city", "regional", "community"],
-  business: ["business", "economy", "finance", "banking", "markets", "company", "corporate", "stock", "shares", "startup"],
-  technology: ["technology", "tech", "artificial intelligence", "ai", "robotics", "cybersecurity", "software", "semiconductor", "digital"],
-  science: ["science", "research", "space", "environment", "climate", "scientist", "discovery", "isro", "nasa"],
-  sports: ["sports", "sport", "cricket", "football", "tournament", "match", "championship", "athlete", "league"],
-  education: ["education", "learning", "school", "college", "exam", "university", "student", "scholarship", "admission"],
+  country: ["national", "government", "politics", "law", "justice", "policy", "parliament", "minister", "election", "court", "public services", "regional", "state", "india", "indian"],
+  india: ["india", "indian", "government", "politics", "law", "justice", "policy", "parliament", "minister", "election", "supreme court", "state", "national"],
+  world: ["world", "international", "global", "diplomacy", "foreign affairs", "united nations", "summit", "conflict", "treaty"],
+  local: ["local", "city", "regional", "community", "municipal", "district", "civic", "transport"],
+  business: ["business", "economy", "finance", "banking", "markets", "company", "corporate", "stock", "shares", "startup", "trade", "inflation"],
+  technology: ["technology", "tech", "artificial intelligence", "ai", "robotics", "cybersecurity", "software", "semiconductor", "digital", "internet"],
+  science: ["science", "research", "space", "environment", "climate", "scientist", "discovery", "isro", "nasa", "health research"],
+  sports: ["sports", "sport", "cricket", "football", "tennis", "hockey", "tournament", "match", "championship", "athlete", "league"],
+  education: ["education", "learning", "school", "college", "exam", "university", "student", "scholarship", "admission", "campus"],
   entertainment: ["entertainment", "film", "movie", "music", "television", "gaming", "actor", "actress", "bollywood", "hollywood", "singer", "album", "celebrity", "streaming", "series", "concert"],
 };
 
 const SECTION_ALIASES: Record<string, string> = {
+  "country": "country", "my country": "country", "country news": "country",
   "india": "india", "india news": "india",
   "world": "world", "world news": "world",
   "city": "local", "local": "local", "city and local news": "local", "city local news": "local",
@@ -126,15 +128,29 @@ function sectionKey(section: string): string | null {
 }
 
 function storyBelongsToSection(story: PersonalizableStory, key: string): boolean {
+  // Country desks are already fetched with the selected country as an upstream
+  // query constraint, so retain the complete national feed rather than dropping
+  // politics, courts, public services, and other valid country reporting.
+  if (key === "country" || key === "india") return true;
+
   const category = normalise(story.category || "");
-  const terms = SECTION_CATEGORY_TERMS[key] || [];
-  if (terms.some(term => phrasePresent(category, term))) return true;
   const text = normalise([story.title, story.sourceExcerpt || ""].join(" "));
-  // Use title/excerpt only when the provider category is too broad or missing.
-  if (!category || ["top stories", "news", "general"].includes(category)) {
-    return terms.some(term => phrasePresent(text, term));
-  }
-  return false;
+  const terms = SECTION_CATEGORY_TERMS[key] || [];
+  const categoryAliases: Record<string, string[]> = {
+    world: ["world", "international", "foreign affairs", "politics"],
+    local: ["local", "city", "regional", "environment"],
+    business: ["business", "economy", "finance", "markets"],
+    technology: ["technology", "tech"],
+    science: ["science", "environment"],
+    sports: ["sports", "sport"],
+    education: ["education"],
+    entertainment: ["entertainment", "culture"],
+  };
+  if ((categoryAliases[key] || []).some(alias => category === normalise(alias) || category.includes(normalise(alias)))) return true;
+
+  // Provider labels can be broad or imperfect. Check headline and excerpt too,
+  // not only when category is missing; this recovers correctly tagged reports.
+  return terms.some(term => phrasePresent(text, term));
 }
 
 function importantPublicInterestStory(story: PersonalizableStory): boolean {
