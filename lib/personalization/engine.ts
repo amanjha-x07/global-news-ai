@@ -94,3 +94,96 @@ export function personalizeStories<T extends PersonalizableStory>(stories: T[], 
     })
     .map(item => item.story);
 }
+
+
+const SECTION_CATEGORY_TERMS: Record<string, string[]> = {
+  india: ["india", "indian", "government", "politics", "law", "justice", "policy"],
+  world: ["world", "international", "global", "diplomacy"],
+  local: ["local", "city", "regional", "community"],
+  business: ["business", "economy", "finance", "banking", "markets"],
+  technology: ["technology", "tech", "artificial intelligence", "ai", "robotics", "cybersecurity"],
+  science: ["science", "research", "space", "environment", "climate"],
+  sports: ["sports", "sport", "cricket", "football"],
+  education: ["education", "learning", "school", "college", "exam"],
+  entertainment: ["entertainment", "film", "movie", "music", "television", "gaming"],
+};
+
+const SECTION_ALIASES: Record<string, string> = {
+  "india": "india", "india news": "india",
+  "world": "world", "world news": "world",
+  "city": "local", "local": "local", "city and local news": "local", "city local news": "local",
+  "business": "business", "business and economy": "business",
+  "technology": "technology", "technology and ai": "technology",
+  "science": "science", "science and research": "science",
+  "sports": "sports",
+  "education": "education",
+  "entertainment": "entertainment",
+};
+
+function sectionKey(section: string): string | null {
+  const value = normalise(section);
+  return SECTION_ALIASES[value] || null;
+}
+
+function storyBelongsToSection(story: PersonalizableStory, key: string): boolean {
+  const category = normalise(story.category || "");
+  const terms = SECTION_CATEGORY_TERMS[key] || [];
+  if (terms.some(term => phrasePresent(category, term))) return true;
+  const text = normalise([story.title, story.sourceExcerpt || ""].join(" "));
+  // Use title/excerpt only when the provider category is too broad or missing.
+  if (!category || ["top stories", "news", "general"].includes(category)) {
+    return terms.some(term => phrasePresent(text, term));
+  }
+  return false;
+}
+
+function importantPublicInterestStory(story: PersonalizableStory): boolean {
+  const title = normalise(story.title || "");
+  const category = normalise(story.category || "");
+  const text = title + " " + normalise(story.sourceExcerpt || "");
+  const urgent = ["breaking", "developing", "urgent", "emergency", "public alert", "evacuation", "major outage", "public health alert"];
+  const major = ["supreme court", "national election", "election results", "budget announced", "central bank", "earthquake", "cyclone", "flood alert", "wildfire", "government resigns", "prime minister", "president", "parliament passes", "major policy"];
+  return urgent.some(term => phrasePresent(category + " " + title, term)) ||
+    major.some(term => phrasePresent(text, term));
+}
+
+/** Section relevance is mandatory; selected interests apply inside that desk.
+ * A small, explicit public-interest override keeps genuinely urgent major updates visible.
+ */
+export function personalizeStoriesForSection<T extends PersonalizableStory>(
+  stories: T[], interests: string[], section: string,
+): T[] {
+  const key = sectionKey(section);
+  if (!key) return personalizeStories(stories, interests);
+  const scoped = stories.filter(story => storyBelongsToSection(story, key));
+  if (!interests.length) return scoped.filter(importantPublicInterestStory);
+  const matched = personalizeStories(scoped, interests);
+  const urgent = scoped.filter(importantPublicInterestStory);
+  const seen = new Set(matched.map(story => story.url || story.title));
+  return [...matched, ...urgent.filter(story => !seen.has(story.url || story.title))];
+}
+
+/** Return only the saved topics that belong to the currently open desk. */
+export function interestsForSection(interests: string[], section: string): string[] {
+  const key = sectionKey(section);
+  if (!key) return interests;
+  const terms = SECTION_CATEGORY_TERMS[key] || [];
+  const topicToSection: Record<string, string[]> = {
+    "artificial intelligence": ["technology"], "technology": ["technology"], "cybersecurity": ["technology"],
+    "robotics": ["technology"], "software": ["technology"],
+    "banking": ["business"], "financial markets": ["business"], "stock market": ["business"], "business": ["business"], "global economy": ["business"],
+    "law & justice": ["india", "world"], "government & public policy": ["india", "world"], "politics": ["india", "world"],
+    "online learning": ["education"], "education": ["education"], "competitive exams": ["education"],
+    "science": ["science"], "space & astronomy": ["science"], "environment": ["science"], "climate change": ["science"],
+    "sports": ["sports"], "cricket": ["sports"], "football": ["sports"],
+    "entertainment": ["entertainment"], "movies & television": ["entertainment"], "music": ["entertainment"],
+    "breaking news": ["india", "world", "local", "business", "technology", "science", "sports", "education", "entertainment"],
+    "world news": ["world"], "international relations": ["world"], "local & community news": ["local"], "regional news": ["local"],
+  };
+  return interests.filter(interest => {
+    const value = normalise(interest);
+    const mapped = topicToSection[value];
+    if (mapped) return mapped.includes(key);
+    return terms.some(term => phrasePresent(value, term) || phrasePresent(term, value));
+  });
+}
