@@ -95,12 +95,24 @@ function publisherImage(html:string,base:string):URL|null {
     try { collectImages(JSON.parse(json)); } catch { /* Ignore malformed structured data. */ }
   }
 
+  // Some publishers omit Open Graph metadata but expose the lead artwork
+  // directly in lazy-loaded article markup. Add those candidates after OG/JSON-LD.
+  for (const tag of html.match(/<img\\b[^>]*>/gi) || []) {
+    const raw = attr(tag, "data-src") || attr(tag, "data-original") ||
+      attr(tag, "data-lazy-src") || attr(tag, "data-actualsrc") || attr(tag, "src");
+    if (raw) candidates.push(raw);
+    const srcset = attr(tag, "srcset") || attr(tag, "data-srcset");
+    if (srcset) {
+      const largest = srcset.split(",").map(value => value.trim().split(/\\s+/)[0]).filter(Boolean).pop();
+      if (largest) candidates.push(largest);
+    }
+  }
   for(const raw of candidates) {
     if(!raw) continue;
     try {
       const url=new URL(raw.replace(/&amp;/g,"&"),base);
       if((url.protocol==="https:"||url.protocol==="http:") &&
-        !/(?:^|[\/_-])(logo|favicon|avatar|sprite|placeholder|icon)(?:[\/_-]|\.)/i.test(url.pathname)) return url;
+        !/(?:^|[\\/_-])(logo|favicon|avatar|sprite|placeholder|icon|tracking|pixel)(?:[\\/_-]|\\.)/i.test(url.pathname)) return url;
     } catch { /* Try the next publisher image candidate. */ }
   }
   return null;
