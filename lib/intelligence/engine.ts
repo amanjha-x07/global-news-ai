@@ -2,7 +2,7 @@ export const INTELLIGENCE_DOMAINS = ["india","world","local","business","technol
 export type IntelligenceDomain = typeof INTELLIGENCE_DOMAINS[number];
 export type IntelligenceSource = { id: string; title: string; publisher: string; url: string; publishedAt?: string | null; excerpt?: string | null };
 export type IntelligenceClaim = { claim: string; assessment: "supported" | "challenged" | "conflicting" | "insufficient_evidence"; evidenceSourceIds: string[]; explanation: string; uncertainty: string };
-export type IntelligenceResult = { domain: IntelligenceDomain; language: string; summary: string; claims: IntelligenceClaim[]; sourceComparison: string[]; limitations: string[]; generatedAt: string };
+export type IntelligenceResult = { domain: IntelligenceDomain; language: string; summary: string; background: string; whyItMatters: string; keyFacts: string[]; openQuestions: string[]; claims: IntelligenceClaim[]; sourceComparison: string[]; limitations: string[]; generatedAt: string };
 
 const MAX_SOURCES = 8;
 const MAX_TEXT = 1400;
@@ -48,7 +48,7 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
     "Assessment meanings: supported = at least one supplied excerpt directly supports the claim; challenged = a supplied excerpt directly disputes it; conflicting = supplied sources materially disagree; insufficient_evidence = metadata/headlines alone are not enough.",
     "Never call a claim true or false. A headline alone is not adequate evidence for a detailed factual verdict. Use insufficient_evidence when the excerpts do not establish it.",
     "Every evidenceSourceIds value must be one of the supplied source IDs. Explain what the source does and does not establish.",
-    "Return only JSON with keys summary, claims, sourceComparison, limitations. Each claim has claim, assessment, evidenceSourceIds, explanation, uncertainty. Write all explanatory text in " + languageName + ".",
+    "Create a structured StoryLens briefing. Return only JSON with keys summary, background, whyItMatters, keyFacts, openQuestions, claims, sourceComparison, limitations. summary is a concise overview; background gives only context explicitly supported by supplied material; whyItMatters explains the reported significance without political persuasion; keyFacts lists only directly supported facts; openQuestions lists important details the sources do not establish. Each claim has claim, assessment, evidenceSourceIds, explanation, uncertainty. Write all explanatory text in " + languageName + ".",
     "Domain: " + input.domain,
     "Sources JSON: " + JSON.stringify(input.sources),
   ].join("\n");
@@ -82,6 +82,10 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
     domain: input.domain,
     language: input.language,
     summary: typeof parsed.summary === "string" ? parsed.summary.slice(0, 1800) : "Insufficient information for a reliable summary.",
+    background: typeof parsed.background === "string" ? parsed.background.slice(0, 1800) : "The supplied reports do not provide enough background context.",
+    whyItMatters: typeof parsed.whyItMatters === "string" ? parsed.whyItMatters.slice(0, 1400) : "The wider significance cannot be established from the supplied source material.",
+    keyFacts: list(parsed.keyFacts),
+    openQuestions: list(parsed.openQuestions),
     claims,
     sourceComparison: list(parsed.sourceComparison),
     limitations: list(parsed.limitations),
