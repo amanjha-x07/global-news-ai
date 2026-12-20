@@ -48,14 +48,12 @@ export default function FeatureWorkspace({slug,title}:{slug:string;title:string}
   const voice=matching.find(item=>item.lang.toLowerCase()===targetLocale.toLowerCase())
    ||matching.find(item=>item.localService)
    ||matching[0];
-  if(!voice){
-   setSpeaking(false);
-   setError("Your device does not currently have a "+language.toUpperCase()+" voice installed. The report script is ready; enable or install a matching text-to-speech voice in your phone settings, then try again.");
-   return;
-  }
+  // Some Android browsers expose no voice list until the first utterance.
+  // Still try the system default voice with the requested locale instead of
+  // blocking playback when getVoices() is empty or has no exact language match.
   const utterance=new SpeechSynthesisUtterance(textToSpeak);
-  utterance.lang=voice.lang||targetLocale;
-  utterance.voice=voice;
+  utterance.lang=voice?.lang||targetLocale||language;
+  if(voice) utterance.voice=voice;
   utterance.rate=0.91;
   utterance.pitch=0.96;
   utterance.volume=1;
