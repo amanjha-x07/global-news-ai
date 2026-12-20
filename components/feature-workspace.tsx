@@ -26,7 +26,7 @@ export default function FeatureWorkspace({slug,title}:{slug:string;title:string}
  function makeLocalBriefing(){
   const selected=stories.slice(0,6);
   const opening="Welcome to WorldBrief. This is your "+(country||"selected country")+" edition briefing.";
-  const items=selected.map((s,i)=>"Story "+(i+1)+". "+s.title+". Reported by "+s.publisherName+"."+(s.aiSummary||s.sourceExcerpt? " "+String(s.aiSummary||s.sourceExcerpt).replace(/https?:\\/\\/\\S+/g,"").slice(0,240):""));
+  const items=selected.map((s,i)=>"Story "+(i+1)+". "+s.title+". Reported by "+s.publisherName+"."+(s.aiSummary||s.sourceExcerpt? " "+String(s.aiSummary||s.sourceExcerpt).replace(/https?:\/\/\S+/g,"").slice(0,240):""));
   return [opening,"Here are the reports available in your selected news feed.",...items,"That is your WorldBrief briefing. Follow the original publisher links for full reports. Stay informed."].join(" ");
  }
  function speakOnDevice(textToSpeak:string){
