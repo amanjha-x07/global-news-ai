@@ -36,7 +36,7 @@ function stripMarkup(value: string) {
 }
 
 function readHtmlAttribute(tag: string, name: string) {
-  const match = tag.match(new RegExp("\\\\b" + name + "\\\\s*=\\\\s*(['\\\"])([\\\\s\\\\S]*?)\\\\1", "i"));
+  const match = tag.match(new RegExp("\\b" + name + "\\s*=\\s*(['\"])([\\s\\S]*?)\\1", "i"));
   return match?.[2] ? decodeHtml(match[2]) : "";
 }
 
@@ -55,7 +55,7 @@ async function getPublisherContext(url: string) {
     const candidates: string[] = [];
 
     // Read description metadata regardless of attribute order.
-    const metaTags = html.match(/<meta\\b[^>]*>/gi) || [];
+    const metaTags = html.match(/<meta\b[^>]*>/gi) || [];
     for (const tag of metaTags) {
       const key = (readHtmlAttribute(tag, "property") || readHtmlAttribute(tag, "name") || readHtmlAttribute(tag, "itemprop")).toLowerCase();
       if (["description", "og:description", "twitter:description", "article:description"].includes(key)) {
@@ -65,9 +65,9 @@ async function getPublisherContext(url: string) {
     }
 
     // Structured publisher data is often available even when the visible page is app-rendered.
-    const jsonLd = html.match(/<script[^>]+type=["']application/ld\\+json["'][^>]*>([\\s\\S]*?)<\\/script>/gi) || [];
+    const jsonLd = html.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi) || [];
     for (const block of jsonLd.slice(0, 12)) {
-      const raw = block.replace(/^<script[^>]*>/i, "").replace(/<\\/script>$/i, "");
+      const raw = block.replace(/^<script[^>]*>/i, "").replace(/<\/script>$/i, "");
       try {
         const walk = (node: unknown) => {
           if (!node || typeof node !== "object") return;
@@ -89,12 +89,12 @@ async function getPublisherContext(url: string) {
 
     // Publishers use different article containers; inspect common article/main/content wrappers.
     const contentBlocks = [
-      ...((html.match(/<article\\b[\\s\\S]*?<\\/article>/gi) || []).slice(0, 3)),
-      ...((html.match(/<main\\b[\\s\\S]*?<\\/main>/gi) || []).slice(0, 2)),
-      ...((html.match(/<(?:div|section)\\b[^>]*(?:itemprop=["']articleBody["']|class=["'][^"']*(?:article-body|article__body|story-body|story-content|content-body|post-content|entry-content)[^"']*["'])[^>]*>[\\s\\S]*?<\\/(?:div|section)>/gi) || []).slice(0, 3)),
+      ...((html.match(/<article\b[\s\S]*?<\/article>/gi) || []).slice(0, 3)),
+      ...((html.match(/<main\b[\s\S]*?<\/main>/gi) || []).slice(0, 2)),
+      ...((html.match(/<(?:div|section)\b[^>]*(?:itemprop=["']articleBody["']|class=["'][^"']*(?:article-body|article__body|story-body|story-content|content-body|post-content|entry-content)[^"']*["'])[^>]*>[\s\S]*?<\/(?:div|section)>/gi) || []).slice(0, 3)),
     ];
     for (const block of contentBlocks) {
-      const paragraphs = (block.match(/<p\\b[^>]*>[\\s\\S]*?<\\/p>/gi) || [])
+      const paragraphs = (block.match(/<p\b[^>]*>[\s\S]*?<\/p>/gi) || [])
         .map(paragraph => stripMarkup(paragraph))
         .filter(paragraph => paragraph.length > 45 && !/^(subscribe|sign in|read more|advertisement|also read|related stories)/i.test(paragraph));
       const text = paragraphs.join(" ");
@@ -103,10 +103,10 @@ async function getPublisherContext(url: string) {
       if (plain.length > 180) candidates.push(plain);
     }
 
-    const unique = Array.from(new Set(candidates.map(value => value.replace(/\\s+/g, " ").trim())))
+    const unique = Array.from(new Set(candidates.map(value => value.replace(/\s+/g, " ").trim())))
       .filter(value => value.length > 80);
     // Prefer the richest available article text, while keeping the prompt bounded.
-    return unique.sort((a, b) => b.length - a.length).slice(0, 3).join("\\n").slice(0, 9000);
+    return unique.sort((a, b) => b.length - a.length).slice(0, 3).join("\n").slice(0, 9000);
   } catch {
     return "";
   }
