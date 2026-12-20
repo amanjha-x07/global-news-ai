@@ -349,8 +349,8 @@ async function enrichMissingArticleImages(articles:WorldBriefArticle[],limit:num
 /** Google News RSS fallback: discovers current publisher reports for the selected country. */
 export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLanguage,category?:string,cityName?:string):Promise<WorldBriefArticle[]> {
   const code=countryCode.toUpperCase();
-  const countryName=COUNTRY_NAMES[code];
-  if(!countryName) return [];
+  const countryName=COUNTRY_NAMES[code] || new Intl.DisplayNames(["en"], { type: "region" }).of(code);
+  if(!countryName || countryName === code) return [];
   const locale=language==="hi"?"hi":"en";
   const normalizedCategory=(category||"").trim().toLowerCase();
   const categoryTerms=CATEGORY_TERMS[normalizedCategory];
