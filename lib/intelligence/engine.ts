@@ -6,6 +6,36 @@ export type IntelligenceResult = { domain: IntelligenceDomain; language: string;
 
 const MAX_SOURCES = 8;
 const MAX_TEXT = 1400;
+const SOURCE_STOP_WORDS = new Set(["the","and","for","from","with","says","said","into","over","after","about","that","this","are","was","were","has","have","had","its","their","they","will","would","could","should","india","indian","world","news","report","reports"]);
+function sourceTitleTokens(value: string): Set<string> {
+  return new Set(value.toLocaleLowerCase().replace(/[^\\p{L}\\p{N} ]/gu, " ").split(/\\s+/).filter(word => word.length > 2 && !SOURCE_STOP_WORDS.has(word)));
+}
+/** Related sources must share multiple distinctive title terms with the selected story. */
+export function isIntelligenceSourceRelevant(primary: IntelligenceSource, candidate: IntelligenceSource): boolean {
+  if (primary.id === candidate.id || primary.url === candidate.url) return true;
+  const primaryTokens = sourceTitleTokens(primary.title);
+  const candidateTokens = sourceTitleTokens(candidate.title);
+  if (primaryTokens.size < 2 || candidateTokens.size < 2) return false;
+  const overlap = [...primaryTokens].filter(token => candidateTokens.has(token)).length;
+  const denominator = Math.min(primaryTokens.size, candidateTokens.size);
+  return overlap >= 2 && overlap / denominator >= 0.35;
+}
+function claimHasMatchingMetadata(claim: string, source: IntelligenceSource): boolean {
+  const normalise = (value: string) => value.toLocaleLowerCase().replace(/[^\\p{L}\\p{N}%₹]+/gu, " ").trim();
+  const material = source.title + " " + (source.excerpt || "");
+  const claimNorm = normalise(claim);
+  const materialNorm = normalise(material);
+  const claimNumbers = (claim.match(/(?:₹|rs\\.?\\s*)?\\d[\\d,.]*(?:\\s*(?:%|percent|lakh|crore|million|billion))?/gi) || []).map(value => normalise(value).replace(/\\s+/g, ""));
+  if (!claimNumbers.every(number => materialNorm.replace(/\\s+/g, "").includes(number))) return false;
+  const claimTokens = sourceTitleTokens(claim);
+  const materialTokens = sourceTitleTokens(material);
+  const overlap = [...claimTokens].filter(token => materialTokens.has(token)).length;
+  const ratio = overlap / Math.max(1, claimTokens.size);
+  const pageClaim = /\\b(gallery|photo galleries|photos|archive|match records|page|published|hosts|publication)\\b/i.test(claim);
+  const pageMetadata = /\\b(gallery|photos|archive|match records|match centre|match center)\\b/i.test(material);
+  const attributionClaim = /\\b(reports?|reported|said|says|stated|states|highlighted|announced|according to|backs?|supports?|celebrated|held)\\b/i.test(claim);
+  return (pageClaim && pageMetadata && overlap >= 2 && ratio >= 0.35) || (overlap >= 3 && ratio >= 0.55 && attributionClaim);
+}
 const validUrl = (value: string) => { try { const url = new URL(value); return url.protocol === "https:" || url.protocol === "http:"; } catch { return false; } };
 
 export function validateIntelligenceInput(value: unknown): { domain: IntelligenceDomain; language: string; sources: IntelligenceSource[] } | null {
@@ -38,7 +68,9 @@ export function validateIntelligenceInput(value: unknown): { domain: Intelligenc
 export async function runEvidenceIntelligence(input: { domain: IntelligenceDomain; language: string; sources: IntelligenceSource[] }): Promise<IntelligenceResult> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("INTELLIGENCE_NOT_CONFIGURED");
-  const sourceIds = new Set(input.sources.map(source => source.id));
+  const primarySource = input.sources[0];
+  const analysisSources = [primarySource, ...input.sources.slice(1).filter(source => isIntelligenceSourceRelevant(primarySource, source))];
+  const sourceIds = new Set(analysisSources.map(source => source.id));
   const languageName = new Intl.DisplayNames(["en"], { type: "language" }).of(input.language) || input.language;
   const prompt = [
     "You are the Evidence Intelligence Engine for WorldBrief.",
@@ -55,7 +87,7 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
     "Every evidenceSourceIds value must be one of the supplied source IDs. Cite the sources that support each point by publisher name in the explanation. Explain clearly what each source establishes and what it does not establish.",
     "Create a structured, reader-friendly StoryLens briefing. Return only JSON with keys summary, background, whyItMatters, keyFacts, openQuestions, claims, sourceComparison, limitations. summary should explain the central development in plain language, not merely repeat the headline. background gives relevant context from supplied excerpts only; whyItMatters explains significance without political persuasion or unsupported causal claims; keyFacts lists concrete facts directly supported by excerpts (do not pad with headline restatements); openQuestions lists the important missing details. Include several concise, distinct claims only when the material supports them; otherwise state that evidence is limited. Each claim has claim, assessment, evidenceSourceIds, explanation, uncertainty. Write all explanatory text in " + languageName + ".",
     "Domain: " + input.domain,
-    "Sources JSON: " + JSON.stringify(input.sources),
+    "Sources JSON: " + JSON.stringify(analysisSources),
   ].join("\n");
   let response: Response | null = null;
   let providerError = "";
@@ -92,7 +124,7 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
     const citedIds = Array.isArray(claim.evidenceSourceIds) ? claim.evidenceSourceIds.filter((id): id is string => typeof id === "string" && sourceIds.has(id)) : [];
     const claimText = claim.claim.slice(0, 500);
     const substantiveEvidenceIds = citedIds.filter(id => {
-      const source = input.sources.find(item => item.id === id);
+      const source = analysisSources.find(item => item.id === id);
       const excerpt = source?.excerpt?.trim() || "";
       if (!source || excerpt.length < 120) return false;
       const words = (value: string) => new Set(value.toLocaleLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []);
@@ -103,25 +135,9 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
       const claimOverlap = [...claimWords].filter(word => excerptWords.has(word)).length;
       return excerpt.split(/\s+/).filter(Boolean).length >= 20 && newDetailWords.length >= 8 && claimOverlap >= 2;
     });
-    const normalise = (value: string) => value.toLocaleLowerCase().replace(/[^\p{L}\p{N}%₹]+/gu, " ").trim();
-    const claimNumbers = (claimText.match(/(?:₹|rs\.?\s*)?\d[\d,.]*(?:\s*(?:%|percent|lakh|crore|million|billion))?/gi) || []).map(value => normalise(value).replace(/\s+/g, ""));
     const metadataEvidenceIds = citedIds.filter(id => {
-      const source = input.sources.find(item => item.id === id);
-      if (!source) return false;
-      const title = source.title || "";
-      const material = title + " " + (source.excerpt || "");
-      const claimNorm = normalise(claimText);
-      const materialNorm = normalise(material);
-      const numbersVisible = claimNumbers.every(number => materialNorm.replace(/\s+/g, "").includes(number));
-      if (!numbersVisible) return false;
-      const pageClaim = /\b(gallery|photo galleries|photos|archive|match records|page|published|hosts|publication)\b/i.test(claimText);
-      const pageMetadata = /\b(gallery|photos|archive|match records|match centre|match center)\b/i.test(material);
-      const words = claimNorm.split(/\s+/).filter(word => word.length > 3);
-      const overlap = words.filter(word => materialNorm.split(/\s+/).includes(word)).length;
-      if (pageClaim && pageMetadata && overlap >= 2) return true;
-      const attributionClaim = /\b(reports?|reported|said|says|stated|states|highlighted|announced|according to|backs?|supports?)\b/i.test(claimText);
-      const attributionMetadata = /\b(prime minister|president|minister|government|according to|said|says|highlights?|announced|backs?|supports?)\b/i.test(material);
-      return attributionClaim && attributionMetadata && overlap >= 3;
+      const source = analysisSources.find(item => item.id === id);
+      return Boolean(source && claimHasMatchingMetadata(claimText, source));
     });
     const substantiveIds = substantiveEvidenceIds;
     const metadataIds = metadataEvidenceIds;
@@ -151,8 +167,14 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
     }];
   });
   const list = (value: unknown) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string").slice(0, 8).map(item => item.slice(0, 700)) : [];
-  const sourceComparison = list(parsed.sourceComparison);
-  const metadataComparison = input.sources.length > 1 ? [...new Map(input.sources.map(source => [source.publisher, source])).values()].slice(0, 8).map(source => `${source.publisher}: supplied title is “${source.title}”. ${source.excerpt?.trim() ? "A publisher excerpt was supplied; the analysis should distinguish its specific details from other reports." : "Only title/metadata was supplied, so the underlying report content could not be compared or independently assessed."}`) : [];
+  // Never display model-invented source/title pairings. Build this section from the
+  // exact, relevance-filtered source records supplied to the engine.
+  const sourceComparison = analysisSources.map(source => {
+    const excerpt = source.excerpt?.trim();
+    return excerpt
+      ? `${source.publisher}: “${source.title}”. Supplied excerpt: “${excerpt.slice(0, 260)}”`
+      : `${source.publisher}: “${source.title}”. Only title/metadata was supplied; report details are not available for comparison.`;
+  }).slice(0, 8);
   return {
     domain: input.domain,
     language: input.language,
