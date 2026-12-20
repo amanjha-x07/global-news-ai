@@ -6,13 +6,13 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 35;
 
 const decodeFeedText = (value: string) => value
-  .replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, "$1")
+  .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
   .replace(/<[^>]*>/g, " ")
   .replace(/&amp;/g, "&").replace(/&quot;/g, '"')
   .replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-  .replace(/&#(\\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
-  .replace(/&#x([\\da-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
-  .replace(/\\s+/g, " ").trim();
+  .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+  .replace(/&#x([\da-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
+  .replace(/\s+/g, " ").trim();
 
 async function findRelatedReports(title: string, language: string, countryCode: string) {
   if (!title.trim() || !/^[A-Z]{2}$/.test(countryCode)) return [];
@@ -31,17 +31,17 @@ async function findRelatedReports(title: string, language: string, countryCode: 
     });
     if (!response.ok) return [];
     const xml = await response.text();
-    const blocks = xml.match(/<item(?:\\s[^>]*)?>[\\s\\S]*?<\\/item>/gi) || [];
+    const blocks = xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
     const results = blocks.slice(0, 12).flatMap((block, index) => {
       const tag = (name: string) => {
-        const match = block.match(new RegExp("<" + name + "(?:\\\\s[^>]*)?>([\\\\s\\S]*?)</" + name + ">", "i"));
+        const match = block.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + name + ">", "i"));
         return match ? decodeFeedText(match[1]) : "";
       };
       const rawTitle = tag("title");
-      const publisher = rawTitle.match(/\\s+-\\s+([^-]+)$/)?.[1]?.trim() || "Google News";
-      const headline = rawTitle.replace(/\\s+-\\s+[^-]+$/, "").trim();
+      const publisher = rawTitle.match(/\s+-\s+([^-]+)$/)?.[1]?.trim() || "Google News";
+      const headline = rawTitle.replace(/\s+-\s+[^-]+$/, "").trim();
       const url = tag("link");
-      if (!headline || !/^https?:\\/\\//i.test(url)) return [];
+      if (!headline || !/^https?:\/\//i.test(url)) return [];
       const excerpt = tag("description").slice(0, 1200);
       const date = tag("pubDate");
       return [{
@@ -58,7 +58,6 @@ async function findRelatedReports(title: string, language: string, countryCode: 
     return [];
   }
 }
-
 export async function POST(request: NextRequest) {
   const authorization = request.headers.get("authorization") || "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
