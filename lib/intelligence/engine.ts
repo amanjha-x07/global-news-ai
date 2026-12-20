@@ -54,7 +54,7 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
   ].join("\n");
   let response: Response | null = null;
   let providerError = "";
-  for (const model of ["gemini-2.5-flash", "gemini-2.5-flash-lite"]) {
+  for (const model of ["gemini-3.8-flash", "gemini-3.5-flash-lite"]) {
     try {
       response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(apiKey), {
         method: "POST",
@@ -72,8 +72,8 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
   }
   if (!response?.ok) throw new Error(providerError || "INTELLIGENCE_UPSTREAM_ERROR");
   const payload = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
-  const raw = payload.candidates?.[0]?.content?.parts?.[0]?.text || "";
-  const parsed = JSON.parse(raw) as Record<string, unknown>;
+  const raw = payload.candidates?.[0]?.content?.parts?.map(part => typeof part.text === "string" ? part.text : "").filter(Boolean).join("\n") || "";
+  const cleaned = raw.trim().replace(/^```(?:json)?\\s*/i, "").replace(/\\s*```$/, "");\n  if (!cleaned) throw new Error("INTELLIGENCE_INVALID_RESPONSE");\n  let parsed: Record<string, unknown>;\n  try { parsed = JSON.parse(cleaned) as Record<string, unknown>; }\n  catch { throw new Error("INTELLIGENCE_INVALID_RESPONSE"); }
   const rawClaims = Array.isArray(parsed.claims) ? parsed.claims : [];
   const claims: IntelligenceClaim[] = rawClaims.slice(0, 12).flatMap((item) => {
     if (!item || typeof item !== "object") return [];
