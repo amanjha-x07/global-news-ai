@@ -431,10 +431,9 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
       category:classifyArticleCategory(title,link),sourceExcerpt:sourceExcerpt.length>30?sourceExcerpt:null
     }];
   });
-  // Resolve only the first eight Google News links with short, bounded requests.
-  // Original publisher links are retained for the lead stories without serially delaying the feed.
-  const publisherArticles = await resolveTopGoogleNewsArticles(parsedArticles);
-  return publisherArticles;
+  // Return the RSS edition immediately. Google News URLs redirect to the publisher;
+  // resolving lead URLs during the request added several seconds to the first paint.
+  return parsedArticles;
 }
 
 export async function getGlobalHeadlines(language: NewsLanguage, countryCode?: string, category?: string): Promise<WorldBriefArticle[]> {
