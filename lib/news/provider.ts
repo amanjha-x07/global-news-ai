@@ -200,7 +200,9 @@ const getCachedGlobalHeadlines = unstable_cache(
         };
       })
       .filter((item): item is WorldBriefArticle => item !== null && item.title.length > 0);
-    return enrichMissingArticleImages(articles,40);
+    // Keep feed delivery independent from slow publisher image servers. The client image proxy
+    // extracts original publisher artwork lazily after the headlines are already visible.
+    return articles;
   },
   ["worldbrief-gdelt-country-category-headlines-v6"],
   { revalidate: 60 },
@@ -429,10 +431,9 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
       category:classifyArticleCategory(title,link),sourceExcerpt:sourceExcerpt.length>30?sourceExcerpt:null
     }];
   });
-  // Resolve Google's opaque RSS tokens before saving publisher links or extracting publisher OG images.
-  const publisherArticles=await resolveTopGoogleNewsArticles(parsedArticles);
-  // Prefer original publisher-page images; do not treat Google-hosted RSS thumbnails as source photos.
-  return enrichMissingArticleImages(publisherArticles,24);
+  // Return RSS headlines immediately. Publisher URL resolution and image extraction happen
+  // independently through the image endpoint, so slow publisher sites cannot hold up the feed.
+  return parsedArticles;
 }
 
 export async function getGlobalHeadlines(language: NewsLanguage, countryCode?: string, category?: string): Promise<WorldBriefArticle[]> {
