@@ -28,17 +28,41 @@ export default function FeatureWorkspace({slug,title}:{slug:string;title:string}
   const detail=story.aiSummary||story.sourceExcerpt||"The original publisher report is available through the source link.";
   return "WorldBrief selected story. "+story.title+". Reported by "+story.publisherName+". "+String(detail).replace(/https?:\/\/\S+/g,"").slice(0,900)+" Follow the original publisher for the full report.";
  }
- function speakOnDevice(textToSpeak:string){
+ async function speakOnDevice(textToSpeak:string){
   if(typeof window==="undefined"||!("speechSynthesis" in window)){setError("Audio playback is not supported by this browser. Try opening WorldBrief in Chrome.");return;}
-  window.speechSynthesis.cancel();
+  const synthesis=window.speechSynthesis;
+  synthesis.cancel();
+  // Android and some mobile browsers load their voice list asynchronously.
+  let voices=synthesis.getVoices();
+  if(!voices.length){
+   await new Promise<void>(resolve=>{
+    const timeout=window.setTimeout(resolve,1200);
+    synthesis.addEventListener("voiceschanged",()=>{window.clearTimeout(timeout);resolve();},{once:true});
+   });
+   voices=synthesis.getVoices();
+  }
+  const languageBase=language.toLowerCase().split("-")[0];
+  const regionByLanguage:Record<string,string>={en:country==="IN"?"IN":"US",hi:"IN",bn:"IN",pa:"IN",gu:"IN",mr:"IN",ta:"IN",te:"IN",kn:"IN",ml:"IN",ur:"PK",ne:"NP",si:"LK",ar:"SA",zh:"CN",pt:"BR"};
+  const targetLocale=language.includes("-")?language:languageBase+"-"+(regionByLanguage[languageBase]||"");
+  const matching=voices.filter(voice=>voice.lang.toLowerCase().split("-")[0]===languageBase);
+  const voice=matching.find(item=>item.lang.toLowerCase()===targetLocale.toLowerCase())
+   ||matching.find(item=>item.localService)
+   ||matching[0];
+  if(!voice){
+   setSpeaking(false);
+   setError("Your device does not currently have a "+language.toUpperCase()+" voice installed. The report script is ready; enable or install a matching text-to-speech voice in your phone settings, then try again.");
+   return;
+  }
   const utterance=new SpeechSynthesisUtterance(textToSpeak);
-  utterance.lang=language;
-  utterance.rate=0.96;
-  utterance.pitch=1;
+  utterance.lang=voice.lang||targetLocale;
+  utterance.voice=voice;
+  utterance.rate=0.91;
+  utterance.pitch=0.96;
+  utterance.volume=1;
   utterance.onstart=()=>setSpeaking(true);
   utterance.onend=()=>setSpeaking(false);
-  utterance.onerror=()=>{setSpeaking(false);setError("Your device voice could not play this briefing. Check media volume and browser audio permissions.");};
-  window.speechSynthesis.speak(utterance);
+  utterance.onerror=()=>{setSpeaking(false);setError("Your selected-language device voice could not play this briefing. Check the phone's text-to-speech settings and try again.");};
+  synthesis.speak(utterance);
  }
  function stopBriefing(){if(typeof window!=="undefined"&&"speechSynthesis" in window)window.speechSynthesis.cancel();audioRef.current?.pause();setSpeaking(false);}
  async function generateBriefcast(story:Story){
