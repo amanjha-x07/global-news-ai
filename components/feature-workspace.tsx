@@ -57,14 +57,13 @@ export default function FeatureWorkspace({slug,title}:{slug:string;title:string}
     const binary=atob(data.audio);const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
     const blob=new Blob([bytes],{type:data.mimeType||"audio/wav"});setAudioUrl(URL.createObjectURL(blob));setAudioMode("ai");
    }else{
-    const spoken=typeof data.script==="string"&&data.script.trim()?data.script:localScript;
-    setScript(spoken);setAudioMode("device");speakOnDevice(spoken);
-    setError(typeof data.error==="string"?data.error:"AI voice is unavailable. Playing this selected story with your device voice instead.");
+    if(typeof data.script==="string"&&data.script.trim()){setScript(data.script);setAudioMode("device");speakOnDevice(data.script);}
+    else {setScript("");setAudioMode("");}
+    setError(typeof data.error==="string"?data.error:"A full article summary was unavailable, so BriefCast did not play a headline-only fallback.");
    }
   }catch(e){
-   const spoken=localScript;
-   setScript(spoken);setAudioMode("device");speakOnDevice(spoken);
-   setError(e instanceof Error&&e.name==="AbortError"?"AI voice timed out. This selected story is playing with your device voice.":"AI voice connection failed. This selected story is playing with your device voice.");
+   setScript("");setAudioMode("");
+   setError(e instanceof Error&&e.name==="AbortError"?"BriefCast timed out. No headline-only audio was played; please retry.":"BriefCast could not load the full report. No headline-only audio was played; please retry.");
   }finally{setBusy(false);}
  }
  const date=(value:string|null)=>value?new Intl.DateTimeFormat(language,{dateStyle:"medium",timeStyle:"short"}).format(new Date(value)):"Date unavailable";
