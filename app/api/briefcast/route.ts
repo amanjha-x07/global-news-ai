@@ -102,7 +102,7 @@ export async function POST(request: NextRequest) {
 
     const audioResult = await generateGemini(apiKey, ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"], {
       contents: [{ role: "user", parts: [{ text: script, speechMetadata: { style: "Professional international radio news anchor. Warm, composed, confident and natural. Clear broadcast diction, moderate pace, crisp pronunciation, subtle emphasis on key facts, smooth transitions and short natural pauses between story blocks. Keep one consistent voice and steady volume. No theatrical or promotional delivery." } }] }],
-      generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { voice: "Kore" } } },
+      generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } } },
     }, 42000);
     if (!audioResult.ok) {
       const failure = providerError(audioResult.status, audioResult.payload, "The voice service returned an unexpected response.");
