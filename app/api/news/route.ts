@@ -71,7 +71,7 @@ export async function GET(request: NextRequest) {
     const isCurrentEdition = Boolean(range && Date.now() >= Date.parse(range.start) && Date.now() < Date.parse(range.end));
     const requestedSection = request.nextUrl.searchParams.get("category") || request.nextUrl.searchParams.get("section") || "";
     const sectionSlug = requestedSection.toLowerCase().replace(/&/g, "and").replace(/\s+/g, " ").trim();
-    const providerCategory = sectionSlug === "business and economy" ? "business" : sectionSlug === "technology and ai" ? "technology" : sectionSlug === "science and research" ? "science" : sectionSlug === "city and local news" ? "local" : sectionSlug === "my country" ? "country" : sectionSlug;
+    const providerCategory = sectionSlug === "storylens" ? "" : sectionSlug === "business and economy" ? "business" : sectionSlug === "technology and ai" ? "technology" : sectionSlug === "science and research" ? "science" : sectionSlug === "city and local news" ? "local" : sectionSlug === "my country" ? "country" : sectionSlug;
     const isCityLocalDesk = providerCategory === "local" && Boolean(cityName);
     const archivePromise = isCityLocalDesk
       ? Promise.resolve([] as WorldBriefArticle[])
@@ -124,9 +124,11 @@ export async function GET(request: NextRequest) {
     // are selected when interests exist. Other desks keep their section ranking.
     articles = sectionSlug === "for you"
       ? personalizeStories(articles, interests)
-      : requestedSection
-        ? personalizeStoriesForSection(articles, interests, requestedSection)
-        : personalizeStoriesForSection(articles, interests, "");
+      : sectionSlug === "storylens"
+        ? (() => { const ranked = personalizeStoriesForSection(articles, interests, ""); const counts = new Map<string, number>(); const diverse: WorldBriefArticle[] = []; for (const article of ranked) { const category = (article.category || "Other").trim().toLowerCase(); const count = counts.get(category) || 0; if (count >= 6) continue; counts.set(category, count + 1); diverse.push(article); if (diverse.length >= 60) break; } return diverse; })()
+        : requestedSection
+          ? personalizeStoriesForSection(articles, interests, requestedSection)
+          : personalizeStoriesForSection(articles, interests, "");
     // Translate only the first two screens worth of personalised headlines.
     articles = articles.slice(0, 60);
     if (language !== "en") {
