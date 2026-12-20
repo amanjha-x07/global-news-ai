@@ -52,13 +52,25 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
     "Domain: " + input.domain,
     "Sources JSON: " + JSON.stringify(input.sources),
   ].join("\n");
-  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.1 } }),
-    signal: AbortSignal.timeout(25000),
-  });
-  if (!response.ok) throw new Error("INTELLIGENCE_UPSTREAM_ERROR");
+  let response: Response | null = null;
+  let providerError = "";
+  for (const model of ["gemini-2.5-flash", "gemini-2.5-flash-lite"]) {
+    try {
+      response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(apiKey), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.1 } }),
+        signal: AbortSignal.timeout(20000),
+      });
+      if (response.ok) break;
+      const status = response.status;
+      providerError = status === 429 ? "INTELLIGENCE_RATE_LIMITED" : status === 401 || status === 403 ? "INTELLIGENCE_API_KEY_REJECTED" : status >= 500 ? "INTELLIGENCE_PROVIDER_BUSY" : "INTELLIGENCE_UPSTREAM_ERROR";
+      if (status !== 429 && status < 500) break;
+    } catch {
+      providerError = "INTELLIGENCE_PROVIDER_BUSY";
+    }
+  }
+  if (!response?.ok) throw new Error(providerError || "INTELLIGENCE_UPSTREAM_ERROR");
   const payload = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
   const raw = payload.candidates?.[0]?.content?.parts?.[0]?.text || "";
   const parsed = JSON.parse(raw) as Record<string, unknown>;
