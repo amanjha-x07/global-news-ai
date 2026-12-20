@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const input = validateIntelligenceInput(body);
-    if (!input) return NextResponse.json({ error: "Provide a supported section, English or Hindi, and 1–8 source records with valid original URLs." }, { status: 400 });
+    if (!input) return NextResponse.json({ error: "Provide a supported section, a valid language code, and 1–8 source records with valid original URLs." }, { status: 400 });
     const result = await runEvidenceIntelligence(input);
     return NextResponse.json({ result }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
