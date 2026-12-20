@@ -5,6 +5,60 @@ import { runEvidenceIntelligence, validateIntelligenceInput } from "@/lib/intell
 export const dynamic = "force-dynamic";
 export const maxDuration = 35;
 
+const decodeFeedText = (value: string) => value
+  .replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, "$1")
+  .replace(/<[^>]*>/g, " ")
+  .replace(/&amp;/g, "&").replace(/&quot;/g, '"')
+  .replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+  .replace(/&#(\\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+  .replace(/&#x([\\da-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
+  .replace(/\\s+/g, " ").trim();
+
+async function findRelatedReports(title: string, language: string, countryCode: string) {
+  if (!title.trim() || !/^[A-Z]{2}$/.test(countryCode)) return [];
+  const locale = language === "hi" ? "hi" : "en";
+  const params = new URLSearchParams({
+    q: '"' + title.slice(0, 180) + '"',
+    hl: locale + "-" + countryCode,
+    gl: countryCode,
+    ceid: countryCode + ":" + locale,
+  });
+  try {
+    const response = await fetch("https://news.google.com/rss/search?" + params.toString(), {
+      headers: { Accept: "application/rss+xml, application/xml, text/xml", "User-Agent": "WorldBrief/1.0" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(4500),
+    });
+    if (!response.ok) return [];
+    const xml = await response.text();
+    const blocks = xml.match(/<item(?:\\s[^>]*)?>[\\s\\S]*?<\\/item>/gi) || [];
+    const results = blocks.slice(0, 12).flatMap((block, index) => {
+      const tag = (name: string) => {
+        const match = block.match(new RegExp("<" + name + "(?:\\\\s[^>]*)?>([\\\\s\\S]*?)</" + name + ">", "i"));
+        return match ? decodeFeedText(match[1]) : "";
+      };
+      const rawTitle = tag("title");
+      const publisher = rawTitle.match(/\\s+-\\s+([^-]+)$/)?.[1]?.trim() || "Google News";
+      const headline = rawTitle.replace(/\\s+-\\s+[^-]+$/, "").trim();
+      const url = tag("link");
+      if (!headline || !/^https?:\\/\\//i.test(url)) return [];
+      const excerpt = tag("description").slice(0, 1200);
+      const date = tag("pubDate");
+      return [{
+        id: "related" + index,
+        title: headline.slice(0, 280),
+        publisher: publisher.slice(0, 100),
+        url,
+        publishedAt: date && !Number.isNaN(Date.parse(date)) ? new Date(date).toISOString() : null,
+        excerpt: excerpt.length > 40 ? excerpt : null,
+      }];
+    });
+    return results;
+  } catch {
+    return [];
+  }
+}
+
 export async function POST(request: NextRequest) {
   const authorization = request.headers.get("authorization") || "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
@@ -23,7 +77,17 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const input = validateIntelligenceInput(body);
     if (!input) return NextResponse.json({ error: "Provide a supported section, a valid language code, and 1–8 source records with valid original URLs." }, { status: 400 });
-    const result = await runEvidenceIntelligence(input);
+    let analysisSources = input.sources;
+    if (input.domain === "research" && typeof body.countryCode === "string") {
+      const countryCode = body.countryCode.toUpperCase();
+      if (/^[A-Z]{2}$/.test(countryCode)) {
+        const related = await findRelatedReports(input.sources[0].title, input.language, countryCode);
+        const knownUrls = new Set(input.sources.map(source => source.url));
+        const additions = related.filter(source => !knownUrls.has(source.url)).slice(0, Math.max(0, 8 - input.sources.length));
+        analysisSources = [...input.sources, ...additions];
+      }
+    }
+    const result = await runEvidenceIntelligence({ ...input, sources: analysisSources });
     return NextResponse.json({ result }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
