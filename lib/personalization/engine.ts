@@ -12,6 +12,12 @@ export type PersonalizableStory = {
 };
 
 const TOPIC_SIGNALS: Record<string, { categories?: string[]; terms: string[] }> = {
+  "technology and ai": { categories: ["technology", "technology & ai"], terms: ["technology", "artificial intelligence", "ai", "machine learning", "software", "cybersecurity", "robotics", "semiconductor"] },
+  "science and research": { categories: ["science", "science & research"], terms: ["science", "research", "scientist", "space", "climate", "discovery", "study"] },
+  "business and economy": { categories: ["business", "business & economy"], terms: ["business", "economy", "economic", "trade", "company", "market", "inflation", "bank"] },
+  "city and local news": { categories: ["local", "city", "local news"], terms: ["city", "local", "district", "municipal", "civic", "transport", "community"] },
+  "india news": { terms: ["india", "indian", "new delhi", "mumbai", "bengaluru", "chennai"] },
+  "world news": { categories: ["world"], terms: ["world", "international", "global", "diplomacy", "united nations", "foreign affairs"] },
   "artificial intelligence": { terms: ["artificial intelligence", "ai", "machine learning", "generative ai", "llm", "robotics"] },
   "technology": { categories: ["technology", "technology & ai"], terms: ["technology", "software", "cybersecurity", "digital", "computing", "internet", "semiconductor", "robotics"] },
   "cybersecurity": { terms: ["cybersecurity", "cyber security", "data breach", "ransomware", "privacy", "hacking"] },
