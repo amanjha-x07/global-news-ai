@@ -89,12 +89,25 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
     const claim = item as Record<string, unknown>;
     const assessment = claim.assessment;
     if (typeof claim.claim !== "string" || !["supported","challenged","conflicting","insufficient_evidence"].includes(String(assessment))) return [];
-    const evidenceSourceIds = Array.isArray(claim.evidenceSourceIds) ? claim.evidenceSourceIds.filter((id): id is string => typeof id === "string" && sourceIds.has(id)) : [];
+    const citedIds = Array.isArray(claim.evidenceSourceIds) ? claim.evidenceSourceIds.filter((id): id is string => typeof id === "string" && sourceIds.has(id)) : [];
+    const substantiveEvidenceIds = citedIds.filter(id => {
+      const source = input.sources.find(item => item.id === id);
+      const excerpt = source?.excerpt?.trim() || "";
+      return excerpt.length >= 180 && excerpt.split(/\\s+/).filter(Boolean).length >= 30;
+    });
+    const hasEvidence = substantiveEvidenceIds.length > 0;
+    const finalAssessment = assessment !== "insufficient_evidence" && !hasEvidence
+      ? "insufficient_evidence"
+      : assessment as IntelligenceClaim["assessment"];
+    const evidenceSourceIds = finalAssessment === "insufficient_evidence" && !hasEvidence ? [] : citedIds;
+    const explanation = typeof claim.explanation === "string" ? claim.explanation.slice(0, 850) : "";
     return [{
       claim: claim.claim.slice(0, 500),
-      assessment: assessment as IntelligenceClaim["assessment"],
+      assessment: finalAssessment,
       evidenceSourceIds,
-      explanation: typeof claim.explanation === "string" ? claim.explanation.slice(0, 1000) : "",
+      explanation: finalAssessment === "insufficient_evidence" && assessment !== "insufficient_evidence"
+        ? explanation + " The supplied publisher excerpts are too brief to establish this claim; headline-level reporting is not treated as supporting evidence."
+        : explanation,
       uncertainty: typeof claim.uncertainty === "string" ? claim.uncertainty.slice(0, 500) : "",
     }];
   });
