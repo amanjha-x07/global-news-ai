@@ -26,10 +26,9 @@ export async function translateNewsTitles(
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("NEWS_TRANSLATION_NOT_CONFIGURED");
   const language = LANGUAGE_NAMES[languageCode] || languageCode;
-  const translated: WorldBriefArticle[] = [];
   const batches: WorldBriefArticle[][] = [];
   for (let i = 0; i < articles.length; i += 25) batches.push(articles.slice(i, i + 25));
-  for (const batch of batches) {
+  const translatedBatches = await Promise.all(batches.map(async (batch) => {
     const response = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey),
       {
@@ -37,12 +36,12 @@ export async function translateNewsTitles(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts: [{ text:
-            "Translate each news headline into " + language + " (" + languageCode + "). Return only a JSON array of objects with the same id and translated title. Preserve names, numbers, dates and factual meaning. Do not add facts. Headlines:\n" +
+            "Translate each news headline into " + language + " (" + languageCode + "). Return only a JSON array of objects with the same id and translated title. Preserve names, numbers, dates and factual meaning. Do not add facts. Headlines:\\n" +
             JSON.stringify(batch.map((item) => ({ id: item.id, title: item.title })))
           }] }],
           generationConfig: { responseMimeType: "application/json", temperature: 0.1 },
         }),
-        signal: AbortSignal.timeout(30000),
+        signal: AbortSignal.timeout(12000),
       },
     );
     if (!response.ok) throw new Error("NEWS_TRANSLATION_FAILED");
@@ -58,13 +57,9 @@ export async function translateNewsTitles(
       throw new Error("NEWS_TRANSLATION_INVALID_RESPONSE");
     }
     const byId = new Map(rows.filter((row) => typeof row?.id === "string" && typeof row?.title === "string").map((row) => [row.id, row.title]));
-    if (batch.some((article) => !byId.get(article.id)?.trim())) {
-      throw new Error("NEWS_TRANSLATION_INVALID_RESPONSE");
-    }
-    translated.push(...batch.map((article) => ({
-      ...article,
-      title: byId.get(article.id)!.trim(),
-    })));
-  }
+    if (batch.some((article) => !byId.get(article.id)?.trim())) throw new Error("NEWS_TRANSLATION_INVALID_RESPONSE");
+    return batch.map((article) => ({ ...article, title: byId.get(article.id)!.trim() }));
+  }));
+  const translated = translatedBatches.flat();
   return translated;
 }
