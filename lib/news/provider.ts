@@ -154,7 +154,7 @@ const getCachedGlobalHeadlines = unstable_cache(
       method: "GET",
       headers: { Accept: "application/json", "User-Agent": "WorldBrief/1.0" },
       cache: "no-store",
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(3500),
     });
 
     if (!response.ok) {
@@ -369,7 +369,7 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
       const params=new URLSearchParams({q:query+timeWindow,hl:locale,gl:code,ceid:code+":"+locale});
       const response=await fetch("https://news.google.com/rss/search?"+params.toString(),{
         headers:{Accept:"application/rss+xml, application/xml, text/xml","User-Agent":"WorldBrief/1.0"},
-        cache:"no-store",signal:AbortSignal.timeout(4500)
+        cache:"no-store",signal:AbortSignal.timeout(3000)
       });
       if(!response.ok) return [] as string[];
       const xml=await response.text();
