@@ -39,7 +39,15 @@ const TOPIC_SIGNALS: Record<string, { categories?: string[]; terms: string[] }> 
   "international relations": { terms: ["international", "diplomacy", "bilateral", "summit", "foreign affairs", "united nations"] },
   "local & community news": { terms: ["local", "city", "district", "municipal", "community", "regional"] },
   "regional news": { terms: ["regional", "state", "district", "province", "local"] },
-  "breaking news": { terms: ["breaking", "developing", "urgent"] },
+  "breaking news": { terms: ["breaking", "developing", "urgent", "latest", "just announced", "live updates"] },
+  "banking": { categories: ["business", "business & economy"], terms: ["bank", "banking", "rbi", "reserve bank", "lender", "interest rate"] },
+  "financial markets": { categories: ["business", "business & economy"], terms: ["financial market", "stock market", "shares", "equity", "sensex", "nifty", "bond", "market index"] },
+  "law & justice": { terms: ["court", "judiciary", "supreme court", "high court", "legal", "law", "justice", "verdict", "petition"] },
+  "online learning": { terms: ["online learning", "online course", "edtech", "digital learning", "e-learning", "virtual classroom"] },
+  "robotics": { terms: ["robot", "robotics", "automation", "humanoid"] },
+  "ageing & healthy living": { terms: ["ageing", "aging", "older adults", "elderly", "senior citizens", "healthy ageing", "geriatric"] },
+  "medical research": { terms: ["medical research", "clinical trial", "medical study", "health research", "medical breakthrough", "clinical research"] },
+  "disaster & emergency updates": { terms: ["disaster", "emergency", "rescue", "evacuation", "flood", "cyclone", "earthquake", "landslide", "storm alert"] },
   "fact checks & media literacy": { terms: ["fact check", "fact-check", "verification", "misinformation", "claim"] },
 };
 
