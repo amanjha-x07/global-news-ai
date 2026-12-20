@@ -183,7 +183,7 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
     keyFacts: list(parsed.keyFacts),
     openQuestions: list(parsed.openQuestions),
     claims,
-    sourceComparison: sourceComparison.length ? sourceComparison : metadataComparison,
+    sourceComparison,
     limitations: list(parsed.limitations),
     generatedAt: new Date().toISOString(),
   };
