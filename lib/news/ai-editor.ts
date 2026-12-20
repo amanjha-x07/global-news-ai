@@ -41,7 +41,7 @@ export async function addAiNewsBriefs(articles: WorldBriefArticle[], languageCod
           }]}],
           generationConfig:{responseMimeType:"application/json",temperature:0.1}
         }),
-        signal:AbortSignal.timeout(7000)
+        signal:AbortSignal.timeout(2500)
       });
       if(!response.ok) throw new Error("Gemini request failed");
       const payload=await response.json() as {candidates?:Array<{content?:{parts?:Array<{text?:string}>}}>} ;
