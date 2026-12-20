@@ -73,7 +73,11 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
   if (!response?.ok) throw new Error(providerError || "INTELLIGENCE_UPSTREAM_ERROR");
   const payload = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
   const raw = payload.candidates?.[0]?.content?.parts?.map(part => typeof part.text === "string" ? part.text : "").filter(Boolean).join("\n") || "";
-  const cleaned = raw.trim().replace(/^```(?:json)?\\s*/i, "").replace(/\\s*```$/, "");\n  if (!cleaned) throw new Error("INTELLIGENCE_INVALID_RESPONSE");\n  let parsed: Record<string, unknown>;\n  try { parsed = JSON.parse(cleaned) as Record<string, unknown>; }\n  catch { throw new Error("INTELLIGENCE_INVALID_RESPONSE"); }
+  const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  if (!cleaned) throw new Error("INTELLIGENCE_INVALID_RESPONSE");
+  let parsed: Record<string, unknown>;
+  try { parsed = JSON.parse(cleaned) as Record<string, unknown>; }
+  catch { throw new Error("INTELLIGENCE_INVALID_RESPONSE"); }
   const rawClaims = Array.isArray(parsed.claims) ? parsed.claims : [];
   const claims: IntelligenceClaim[] = rawClaims.slice(0, 12).flatMap((item) => {
     if (!item || typeof item !== "object") return [];
