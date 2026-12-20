@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json() as { language?: unknown; country?: unknown; stories?: unknown };
     const language = typeof body.language === "string" && /^[a-z]{2,3}(-[A-Z]{2})?$/.test(body.language) ? body.language : "en";
     const country = typeof body.country === "string" ? body.country.slice(0, 80) : "your edition";
-    if (!Array.isArray(body.stories) || body.stories.length < 1 || body.stories.length > 8) return NextResponse.json({ error: "No matching reports are available for your selected interests yet. Try refreshing the For You desk later." }, { status: 422 });
+    if (!Array.isArray(body.stories) || body.stories.length < 1 || body.stories.length > 12) return NextResponse.json({ error: "No matching reports are available for your selected interests yet. Try refreshing the For You desk later." }, { status: 422 });
 
     const stories: InputStory[] = [];
     for (const value of body.stories) {
