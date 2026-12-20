@@ -59,13 +59,13 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
   ].join("\n");
   let response: Response | null = null;
   let providerError = "";
-  for (const model of ["gemini-3.8-flash", "gemini-3.5-flash-lite"]) {
+  for (const [index, model] of ["gemini-3.8-flash", "gemini-3.5-flash-lite"].entries()) {
     try {
       response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(apiKey), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.1 } }),
-        signal: AbortSignal.timeout(20000),
+        signal: AbortSignal.timeout(index === 0 ? 12000 : 8000),
       });
       if (response.ok) break;
       const status = response.status;
