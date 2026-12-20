@@ -28,11 +28,11 @@ function providerError(status: number, payload: GeminiResponse, fallback: string
 }
 
 function decodeHtml(value: string) {
-  return value.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)));
+  return value.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)));
 }
 
 function stripMarkup(value: string) {
-  return decodeHtml(value.replace(/<script\\b[\\s\\S]*?<\\/script>/gi, " ").replace(/<style\\b[\\s\\S]*?<\\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\\s+/g, " ").trim());
+  return decodeHtml(value.replace(/<script\b[\s\S]*?<\/script>/gi, " ").replace(/<style\b[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
 }
 
 async function getPublisherContext(url: string) {
@@ -54,9 +54,9 @@ async function getPublisherContext(url: string) {
       while ((match = pattern.exec(html)) && meta.length < 5) meta.push(stripMarkup(match[1]));
     }
     const structured: string[] = [];
-    const jsonLd = html.match(/<script[^>]+type=["']application\\/ld\\+json["'][^>]*>([\\s\\S]*?)<\\/script>/gi) || [];
+    const jsonLd = html.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi) || [];
     for (const block of jsonLd.slice(0, 8)) {
-      const raw = block.replace(/^<script[^>]*>/i, "").replace(/<\\/script>$/i, "");
+      const raw = block.replace(/^<script[^>]*>/i, "").replace(/<\/script>$/i, "");
       try {
         const walk = (node: unknown) => {
           if (!node || typeof node !== "object") return;
@@ -69,10 +69,10 @@ async function getPublisherContext(url: string) {
         walk(JSON.parse(raw));
       } catch { /* Ignore malformed publisher metadata. */ }
     }
-    const bodyText = stripMarkup((html.match(/<article\\b[\\s\\S]*?<\\/article>/i)?.[0] || "").slice(0, 30000));
+    const bodyText = stripMarkup((html.match(/<article\b[\s\S]*?<\/article>/i)?.[0] || "").slice(0, 30000));
     const candidates = [...structured, ...meta, bodyText].filter(value => value.length > 80);
     const unique = Array.from(new Set(candidates));
-    return unique.join("\\n").slice(0, 6500);
+    return unique.join("\n").slice(0, 6500);
   } catch {
     return "";
   }
