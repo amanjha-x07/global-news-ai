@@ -86,8 +86,14 @@ function scoreStory(story: PersonalizableStory, interests: string[]): number {
         const clean = normalise(term);
         if (clean && phrasePresent(searchable, clean)) score += phrasePresent(title, clean) ? 5 : 2;
       }
-    } else if (interest.length >= 3 && phrasePresent(searchable, interest)) {
-      score += phrasePresent(title, interest) ? 8 : 3;
+    } else {
+      const genericWords = new Set(["news", "and", "the", "of", "for", "updates", "other", "latest"]);
+      const topicWords = interest.split(" ").filter(word => word.length >= 3 && !genericWords.has(word));
+      const matchedWords = topicWords.filter(word => phrasePresent(searchable, word));
+      if (matchedWords.length) {
+        score += matchedWords.some(word => phrasePresent(title, word)) ? 6 : 2;
+        if (matchedWords.length > 1) score += Math.min(4, matchedWords.length - 1);
+      }
     }
     best = Math.max(best, score);
   }
