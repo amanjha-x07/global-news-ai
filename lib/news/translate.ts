@@ -41,7 +41,7 @@ export async function translateNewsTitles(
           }] }],
           generationConfig: { responseMimeType: "application/json", temperature: 0.1 },
         }),
-        signal: AbortSignal.timeout(12000),
+        signal: AbortSignal.timeout(7000),
       },
     );
     if (!response.ok) throw new Error("NEWS_TRANSLATION_FAILED");
