@@ -243,6 +243,10 @@ export async function POST(request: NextRequest) {
     const script = (scriptResult.payload.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("\n").trim();
     if (!script || script.length < 60) return NextResponse.json({ error: "The editor returned an empty bulletin. Please retry.", stage: "script", code: "EMPTY_SCRIPT" }, { status: 502 });
 
+    // Free mode: keep the full AI-written report and use the browser/device voice.
+    // Do not call the billable Google Cloud TTS endpoint.
+    return NextResponse.json({ script, audioFallback: "device", message: "Free voice mode: playing this selected report with your device voice." }, { headers: { "Cache-Control": "no-store" } });
+
     const projectId = process.env.GOOGLE_CLOUD_PROJECT_ID;
     if (!projectId) return NextResponse.json({
       error: "AI voice needs Google Cloud TTS setup. Add GOOGLE_CLOUD_PROJECT_ID and GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON in Vercel. The script is ready; device voice is the temporary fallback.",
