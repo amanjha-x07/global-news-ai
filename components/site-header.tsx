@@ -54,8 +54,19 @@ const publicNewsItems = [
   ["Daily News Archive", "/newspaper"],
 ] as const;
 
+// Public preview is intentionally limited to the core open newsroom.
+const publicPaths = new Set<string>([
+  "/trending",
+  "/live",
+  "/india",
+  "/newspaper-edition",
+  "/newspaper",
+  "/about",
+]);
+
+// Every other destination in the actual site menu requires an account.
 const protectedPaths = new Set<string>([
-  ...featureItems.map(([, href]) => href),
+  ...NAV_GROUPS.flatMap(group => group.items.map(([, href]) => href)).filter(href => !publicPaths.has(href)),
   "/for-you",
   "/my-region",
   "/saved",
@@ -205,9 +216,9 @@ export default function SiteHeader() {
         <nav aria-label="Main navigation" className="hidden items-center gap-5 text-sm font-semibold text-[#eeece6] lg:flex">
           <Link href="/trending">{uiText(preferredLanguage, "Top Stories")}</Link>
           <Link href="/india">{selectedCountryName}</Link>
-          <Link href="/world">{uiText(preferredLanguage, "World")}</Link>
-          <Link href="/business">{uiText(preferredLanguage, "Business & Economy")}</Link>
-          <Link href="/technology">{uiText(preferredLanguage, "Technology & AI")}</Link>
+          <Link href="/world" onClick={(event) => handleNavigation(event, "/world")}>{uiText(preferredLanguage, "World")}</Link>
+          <Link href="/business" onClick={(event) => handleNavigation(event, "/business")}>{uiText(preferredLanguage, "Business & Economy")}</Link>
+          <Link href="/technology" onClick={(event) => handleNavigation(event, "/technology")}>{uiText(preferredLanguage, "Technology & AI")}</Link>
           <details className="relative">
             <summary className="cursor-pointer list-none rounded-full border border-white/25 px-4 py-3 text-sm font-bold hover:border-white/50 hover:bg-white/10">{uiText(preferredLanguage, "Explore all")} <span aria-hidden="true">⌄</span></summary>
             <div className="desktop-menu-panel absolute right-0 top-12 z-50 grid w-[min(92vw,900px)] grid-cols-3 gap-x-7 gap-y-6 rounded-2xl border border-[#d8d4cc] bg-[#f7f5f0] p-7 text-[#171717] shadow-2xl">
@@ -258,7 +269,7 @@ export default function SiteHeader() {
       {user && !loading ? (
         <>
           <nav aria-label="News and editions" className="feature-navigation hidden lg:flex">
-            {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}<span aria-hidden="true">↗</span></Link>)}
+            {publicNewsItems.map(([label, href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}<span aria-hidden="true">↗</span></Link>)}
           </nav>
           <nav aria-label="WorldBrief features" className="feature-navigation hidden lg:flex">
             {featureItems.map(([label, href]) => <Link key={href} href={href}>{uiText(preferredLanguage, label)}<span aria-hidden="true">↗</span></Link>)}
@@ -275,7 +286,7 @@ export default function SiteHeader() {
           user ? (
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <nav aria-label="News and editions" className="mobile-quick-links">
-                {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}</Link>)}
+                {publicNewsItems.map(([label, href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}</Link>)}
               </nav>
               <nav aria-label="WorldBrief features" className="mobile-quick-links">
                 {featureItems.map(([label, href]) => <Link key={href} href={href}>{uiText(preferredLanguage, label)}</Link>)}
