@@ -142,18 +142,28 @@ async function generateGemini(apiKey: string, models: string[], body: unknown, t
   let lastStatus = 503;
   let lastPayload: GeminiResponse = {};
   for (const model of models) {
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    const payload = await response.json().catch(() => ({})) as GeminiResponse;
-    if (response.ok) return { ok: true as const, payload, model };
-    lastStatus = response.status;
-    lastPayload = payload;
-    // Only move to the backup for temporary capacity or model-access failures.
-    if (![429, 500, 502, 503, 504, 404].includes(response.status)) break;
+    try {
+      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      const payload = await response.json().catch(() => ({})) as GeminiResponse;
+      if (response.ok) return { ok: true as const, payload, model };
+      lastStatus = response.status;
+      lastPayload = payload;
+      // Only move to the backup for temporary capacity or model-access failures.
+      if (![429, 500, 502, 503, 504, 404].includes(response.status)) break;
+    } catch (error) {
+      // A slow primary model must not prevent trying the configured backup model.
+      if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
+        lastStatus = 504;
+        lastPayload = {};
+        continue;
+      }
+      throw error;
+    }
   }
   return { ok: false as const, status: lastStatus, payload: lastPayload };
 }
