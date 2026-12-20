@@ -35,49 +35,82 @@ function stripMarkup(value: string) {
   return decodeHtml(value.replace(/<script\b[\s\S]*?<\/script>/gi, " ").replace(/<style\b[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
 }
 
+function readHtmlAttribute(tag: string, name: string) {
+  const match = tag.match(new RegExp("\\\\b" + name + "\\\\s*=\\\\s*(['\\\"])([\\\\s\\\\S]*?)\\\\1", "i"));
+  return match?.[2] ? decodeHtml(match[2]) : "";
+}
+
 async function getPublisherContext(url: string) {
   try {
     const response = await fetch(url, {
-      headers: { "User-Agent": "WorldBriefNewsReader/1.0 (+https://global-news-ai-tau.vercel.app)", Accept: "text/html,application/xhtml+xml" },
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; WorldBriefNewsReader/1.0; +https://global-news-ai-tau.vercel.app)",
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      },
       redirect: "follow",
-      signal: AbortSignal.timeout(7000),
+      signal: AbortSignal.timeout(9000),
     });
     if (!response.ok) return "";
-    const html = (await response.text()).slice(0, 1_000_000);
-    const meta: string[] = [];
-    const patterns = [
-      /<meta[^>]+(?:name|property)=["'](?:description|og:description|twitter:description)["'][^>]+content=["']([^"']+)["'][^>]*>/gi,
-      /<meta[^>]+content=["']([^"']+)["'][^>]+(?:name|property)=["'](?:description|og:description|twitter:description)["'][^>]*>/gi,
-    ];
-    for (const pattern of patterns) {
-      let match: RegExpExecArray | null;
-      while ((match = pattern.exec(html)) && meta.length < 5) meta.push(stripMarkup(match[1]));
+    const html = (await response.text()).slice(0, 1_500_000);
+    const candidates: string[] = [];
+
+    // Read description metadata regardless of attribute order.
+    const metaTags = html.match(/<meta\\b[^>]*>/gi) || [];
+    for (const tag of metaTags) {
+      const key = (readHtmlAttribute(tag, "property") || readHtmlAttribute(tag, "name") || readHtmlAttribute(tag, "itemprop")).toLowerCase();
+      if (["description", "og:description", "twitter:description", "article:description"].includes(key)) {
+        const value = stripMarkup(readHtmlAttribute(tag, "content"));
+        if (value.length > 80) candidates.push(value);
+      }
     }
-    const structured: string[] = [];
-    const jsonLd = html.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi) || [];
-    for (const block of jsonLd.slice(0, 8)) {
-      const raw = block.replace(/^<script[^>]*>/i, "").replace(/<\/script>$/i, "");
+
+    // Structured publisher data is often available even when the visible page is app-rendered.
+    const jsonLd = html.match(/<script[^>]+type=["']application/ld\\+json["'][^>]*>([\\s\\S]*?)<\\/script>/gi) || [];
+    for (const block of jsonLd.slice(0, 12)) {
+      const raw = block.replace(/^<script[^>]*>/i, "").replace(/<\\/script>$/i, "");
       try {
         const walk = (node: unknown) => {
           if (!node || typeof node !== "object") return;
           if (Array.isArray(node)) { node.forEach(walk); return; }
           const item = node as Record<string, unknown>;
-          for (const key of ["description", "articleBody"]) if (typeof item[key] === "string") structured.push(stripMarkup(item[key] as string));
-          if (item["@graph"]) walk(item["@graph"]);
-          if (item.mainEntity) walk(item.mainEntity);
+          for (const key of ["articleBody", "description", "text"]) {
+            if (typeof item[key] === "string") {
+              const value = stripMarkup(item[key] as string);
+              if (value.length > 100) candidates.push(value);
+            }
+          }
+          for (const key of ["@graph", "mainEntity", "mainEntityOfPage", "article", "itemListElement"]) {
+            if (item[key]) walk(item[key]);
+          }
         };
         walk(JSON.parse(raw));
       } catch { /* Ignore malformed publisher metadata. */ }
     }
-    const bodyText = stripMarkup((html.match(/<article\b[\s\S]*?<\/article>/i)?.[0] || "").slice(0, 30000));
-    const candidates = [...structured, ...meta, bodyText].filter(value => value.length > 80);
-    const unique = Array.from(new Set(candidates));
-    return unique.join("\n").slice(0, 6500);
+
+    // Publishers use different article containers; inspect common article/main/content wrappers.
+    const contentBlocks = [
+      ...((html.match(/<article\\b[\\s\\S]*?<\\/article>/gi) || []).slice(0, 3)),
+      ...((html.match(/<main\\b[\\s\\S]*?<\\/main>/gi) || []).slice(0, 2)),
+      ...((html.match(/<(?:div|section)\\b[^>]*(?:itemprop=["']articleBody["']|class=["'][^"']*(?:article-body|article__body|story-body|story-content|content-body|post-content|entry-content)[^"']*["'])[^>]*>[\\s\\S]*?<\\/(?:div|section)>/gi) || []).slice(0, 3)),
+    ];
+    for (const block of contentBlocks) {
+      const paragraphs = (block.match(/<p\\b[^>]*>[\\s\\S]*?<\\/p>/gi) || [])
+        .map(paragraph => stripMarkup(paragraph))
+        .filter(paragraph => paragraph.length > 45 && !/^(subscribe|sign in|read more|advertisement|also read|related stories)/i.test(paragraph));
+      const text = paragraphs.join(" ");
+      if (text.length > 100) candidates.push(text);
+      const plain = stripMarkup(block);
+      if (plain.length > 180) candidates.push(plain);
+    }
+
+    const unique = Array.from(new Set(candidates.map(value => value.replace(/\\s+/g, " ").trim())))
+      .filter(value => value.length > 80);
+    // Prefer the richest available article text, while keeping the prompt bounded.
+    return unique.sort((a, b) => b.length - a.length).slice(0, 3).join("\\n").slice(0, 9000);
   } catch {
     return "";
   }
 }
-
 async function getVertexAccessToken() {
   const raw = process.env.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON;
   if (!raw) throw new Error("AI_VOICE_SETUP_REQUIRED");
