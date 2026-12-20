@@ -90,7 +90,7 @@ function scoreStory(story: PersonalizableStory, interests: string[]): number {
 
 export function personalizeStories<T extends PersonalizableStory>(stories: T[], interests: string[]): T[] {
   const selected = [...new Set(interests.map(value => value.trim()).filter(Boolean))].slice(0, 80);
-  if (!selected.length) return stories;
+  if (!selected.length) return [];
   return stories
     .map((story, index) => ({ story, index, relevance: scoreStory(story, selected) }))
     .filter(item => item.relevance > 0)
