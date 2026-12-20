@@ -41,7 +41,6 @@ const TOPIC_SIGNALS: Record<string, { categories?: string[]; terms: string[] }> 
   "public health": { terms: ["public health", "healthcare", "outbreak", "vaccination", "hospital"] },
   "politics": { terms: ["politics", "election", "parliament", "government", "minister", "policy"] },
   "government & public policy": { terms: ["public policy", "government policy", "policy change", "policy reform", "cabinet decision", "parliament passes", "bill introduced", "legislation", "regulation", "ordinance", "government scheme", "ministry announces", "ministry launches", "government approves", "government announces"] },
-  "world news": { terms: ["international", "global", "world", "diplomacy", "united nations"] },
   "international relations": { terms: ["international", "diplomacy", "bilateral", "summit", "foreign affairs", "united nations"] },
   "local & community news": { terms: ["local", "city", "district", "municipal", "community", "regional"] },
   "regional news": { terms: ["regional", "state", "district", "province", "local"] },
