@@ -18,7 +18,7 @@ async function findRelatedReports(title: string, language: string, countryCode: 
   if (!title.trim() || !/^[A-Z]{2}$/.test(countryCode)) return [];
   const locale = language === "hi" ? "hi" : "en";
   const params = new URLSearchParams({
-    q: '"' + title.slice(0, 180) + '"',
+    q: title.slice(0, 180),
     hl: locale + "-" + countryCode,
     gl: countryCode,
     ceid: countryCode + ":" + locale,
