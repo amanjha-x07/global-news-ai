@@ -35,6 +35,7 @@ export default function LiveUpdatesDesk() {
   const [error,setError] = useState("");
   const [lastUpdated,setLastUpdated] = useState("");
   const [isSignedIn,setIsSignedIn] = useState(false);
+  const [authReady,setAuthReady] = useState(false);
   const [category,setCategory] = useState("all");
 
   useEffect(() => {
@@ -47,13 +48,22 @@ export default function LiveUpdatesDesk() {
     } catch {}
     const supabase = getSupabaseBrowserClient();
     supabase.auth.getSession().then(async ({data:{session}}) => {
-      if (!active || !session?.user) return;
+      if (!active) return;
+      if (!session?.user) {
+        setIsSignedIn(false);
+        setCountry("IN");
+        setAuthReady(true);
+        return;
+      }
       setIsSignedIn(true);
       const {data:profile} = await supabase.from("profiles").select("country_code,preferred_language").eq("id",session.user.id).maybeSingle();
-      if (!active || !profile) return;
-      if (typeof profile.country_code === "string" && COUNTRIES.some(item => item[0] === profile.country_code.toUpperCase())) setCountry(profile.country_code.toUpperCase());
-      if (profile.preferred_language === "hi" || profile.preferred_language === "en") setLanguage(profile.preferred_language);
-    }).catch(() => {});
+      if (!active) return;
+      const requestedCountry = new URLSearchParams(window.location.search).get("country")?.toUpperCase();
+      if (requestedCountry && COUNTRIES.some(item => item[0] === requestedCountry)) setCountry(requestedCountry);
+      else if (typeof profile?.country_code === "string" && COUNTRIES.some(item => item[0] === profile.country_code.toUpperCase())) setCountry(profile.country_code.toUpperCase());
+      if (profile?.preferred_language === "hi" || profile?.preferred_language === "en") setLanguage(profile.preferred_language);
+      setAuthReady(true);
+    }).catch(() => { if (active) { setIsSignedIn(false); setAuthReady(true); } });
     return () => { active = false; };
   }, []);
 
@@ -83,6 +93,10 @@ export default function LiveUpdatesDesk() {
 
 
 
+  useEffect(() => {
+    if (authReady && (isSignedIn || country === "IN")) void loadNews();
+  }, [authReady, isSignedIn, country, language, loadNews]);
+
   const categories = useMemo(() => ["all",...Array.from(new Set(articles.map(a=>a.category || "Top Stories")))], [articles]);
   const visible = category === "all" ? articles : articles.filter(a=>(a.category || "Top Stories")===category);
   const selectedCountry = COUNTRIES.find(item=>item[0]===country)?.[1] || "Selected country";
@@ -103,20 +117,20 @@ export default function LiveUpdatesDesk() {
 
         <section className="mt-6 grid gap-3 rounded-xl border border-[#dedbd4] bg-white p-4 shadow-sm sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end sm:p-5">
           <label className="grid gap-2 text-[10px] font-bold uppercase tracking-[.14em] text-[#77736d]">Your country
-            <select value={country} onChange={e=>{setCountry(e.target.value);setCategory("all");}} className="min-h-12 w-full rounded-lg border border-[#d8d4cc] bg-[#fbfaf7] px-3 text-sm font-semibold normal-case tracking-normal text-[#24221f]">
+            <select value={country} onChange={e=>{const next=e.target.value;if(!isSignedIn){window.location.assign("/login?next="+encodeURIComponent("/live?country="+next));return;}setCountry(next);setCategory("all");}} className="min-h-12 w-full rounded-lg border border-[#d8d4cc] bg-[#fbfaf7] px-3 text-sm font-semibold normal-case tracking-normal text-[#24221f]">
               {COUNTRIES.map(([code,name])=><option key={code} value={code}>{name}</option>)}
             </select>
           </label>
           <label className="grid gap-2 text-[10px] font-bold uppercase tracking-[.14em] text-[#77736d]">Language
-            <select value={language} onChange={e=>setLanguage(e.target.value)} className="min-h-12 rounded-lg border border-[#d8d4cc] bg-[#fbfaf7] px-3 text-sm font-semibold normal-case tracking-normal text-[#24221f]"><option value="en">English</option><option value="hi">Hindi</option></select>
+            <select value={language} onChange={e=>{if(!isSignedIn){window.location.assign("/login?next="+encodeURIComponent("/live"));return;}setLanguage(e.target.value);}} className="min-h-12 rounded-lg border border-[#d8d4cc] bg-[#fbfaf7] px-3 text-sm font-semibold normal-case tracking-normal text-[#24221f]"><option value="en">English</option><option value="hi">Hindi</option></select>
           </label>
           <button type="button" onClick={async()=>{try{const {data:{session}}=await getSupabaseBrowserClient().auth.getSession();if(!session?.user){window.location.assign(`/login?next=${encodeURIComponent("/live")}`);return;}setIsSignedIn(true);await loadNews();}catch{window.location.assign(`/login?next=${encodeURIComponent("/live")}`);}}} disabled={loading} className="min-h-12 rounded-lg bg-[#a3292e] px-5 text-xs font-bold text-white disabled:opacity-60">{loading ? "Updating…" : isSignedIn ? "Refresh updates ↻" : "Sign in to refresh ↗"}</button>
-          <div className="text-[10px] text-[#77736d] sm:col-span-3">{isSignedIn ? "Personalised from your saved Language & Region settings. You can change the country anytime." : "Public preview · Choose any country. Sign in to refresh and sync this edition with your saved profile."} {lastUpdated && <span className="ml-1">Last checked {timeLabel(lastUpdated)}</span>}</div>
+          <div className="text-[10px] text-[#77736d] sm:col-span-3">{isSignedIn ? "Personalised from your saved Language & Region settings. You can change the country anytime." : "Public preview · Latest available India headlines load automatically. Sign in to change country, language or refresh the live feed."} {lastUpdated && <span className="ml-1">Last checked {timeLabel(lastUpdated)}</span>}</div>
         </section>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#d8d4cc] pb-3">
           <div><p className="text-[9px] font-bold uppercase tracking-[.2em] text-[#a3292e]">Country desk</p><h2 className="mt-1 font-serif text-3xl sm:text-4xl">{selectedCountry} · Latest reports</h2></div>
-          <span className="text-xs text-[#77736d]">{visible.length} stories · Refresh manually when ready</span>
+          <span className="text-xs text-[#77736d]">{visible.length} stories · India public preview</span>
         </div>
         <div className="mt-4 flex gap-2 overflow-x-auto pb-2">
           {categories.map(item=><button key={item} onClick={()=>setCategory(item)} className={`shrink-0 rounded-full border px-4 py-2 text-xs font-semibold ${category===item?"border-[#a3292e] bg-[#a3292e] text-white":"border-[#d8d4cc] bg-white text-[#625f59]"}`}>{item==="all"?"All updates":item}</button>)}
