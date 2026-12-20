@@ -125,7 +125,7 @@ export async function GET(request: NextRequest) {
     articles = sectionSlug === "for you"
       ? personalizeStories(articles, interests)
       : sectionSlug === "storylens"
-        ? (() => { const ranked = personalizeStoriesForSection(articles, interests, ""); const counts = new Map<string, number>(); const diverse: WorldBriefArticle[] = []; for (const article of ranked) { const category = (article.category || "Other").trim().toLowerCase(); const count = counts.get(category) || 0; if (count >= 6) continue; counts.set(category, count + 1); diverse.push(article); if (diverse.length >= 60) break; } return diverse; })()
+        ? (() => { const matched = personalizeStories(articles, interests); const counts = new Map<string, number>(); const diverse: WorldBriefArticle[] = []; for (const article of matched) { const category = (article.category || "Other").trim().toLowerCase(); const count = counts.get(category) || 0; if (count >= 6) continue; counts.set(category, count + 1); diverse.push(article); if (diverse.length >= 60) break; } return diverse; })()
         : requestedSection
           ? personalizeStoriesForSection(articles, interests, requestedSection)
           : personalizeStoriesForSection(articles, interests, "");
