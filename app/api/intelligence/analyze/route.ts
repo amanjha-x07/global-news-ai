@@ -27,7 +27,7 @@ async function findRelatedReports(title: string, language: string, countryCode: 
     const response = await fetch("https://news.google.com/rss/search?" + params.toString(), {
       headers: { Accept: "application/rss+xml, application/xml, text/xml", "User-Agent": "WorldBrief/1.0" },
       cache: "no-store",
-      signal: AbortSignal.timeout(4500),
+      signal: AbortSignal.timeout(1800),
     });
     if (!response.ok) return [];
     const xml = await response.text();
