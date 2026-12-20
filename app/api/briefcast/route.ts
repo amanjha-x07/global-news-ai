@@ -246,27 +246,6 @@ export async function POST(request: NextRequest) {
     // Free mode: keep the full AI-written report and use the browser/device voice.
     // Do not call the billable Google Cloud TTS endpoint.
     return NextResponse.json({ script, audioFallback: "device", message: "Free voice mode: playing this selected report with your device voice." }, { headers: { "Cache-Control": "no-store" } });
-
-    const projectId = process.env.GOOGLE_CLOUD_PROJECT_ID;
-    if (!projectId) return NextResponse.json({
-      error: "AI voice needs Google Cloud TTS setup. Add GOOGLE_CLOUD_PROJECT_ID and GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON in Vercel. The script is ready; device voice is the temporary fallback.",
-      stage: "audio", code: "AI_VOICE_SETUP_REQUIRED", script,
-    }, { status: 503 });
-    let audioResult: { audio: string; mimeType: string; model: string };
-    try {
-      audioResult = await generateVertexTts(projectId, script, language);
-    } catch (voiceError) {
-      const message = voiceError instanceof Error ? voiceError.message : "Unknown voice service error.";
-      const setup = message.includes("AI_VOICE_SETUP_REQUIRED") || message.includes("AI_VOICE_CREDENTIALS_INVALID") || message.includes("AI_VOICE_AUTH_FAILED");
-      return NextResponse.json({
-        error: setup
-          ? "Google Cloud AI voice credentials are missing or invalid. Check GOOGLE_CLOUD_PROJECT_ID and GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON in Vercel."
-          : "Gemini AI voice generation failed: " + message.slice(0, 220),
-        stage: "audio", code: setup ? "AI_VOICE_AUTH" : "AI_VOICE_FAILED", script,
-      }, { status: setup ? 503 : 502 });
-    }
-
-    return NextResponse.json({ script, audio: audioResult.audio, mimeType: audioResult.mimeType, voice: "Kore", editorModel: scriptResult.model, voiceModel: audioResult.model }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     const code = error instanceof Error ? error.name : "";
     if (code === "TimeoutError" || code === "AbortError") return NextResponse.json({ error: "BriefCast timed out while preparing your bulletin. Please retry; your news desk is still available.", code: "TIMEOUT" }, { status: 504 });
