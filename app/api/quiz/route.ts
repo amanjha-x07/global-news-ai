@@ -61,7 +61,8 @@ async function generateBatch(apiKey: string, countryCode: string, languageCode: 
     title: article.title, publisher: article.publisherName,
     date: article.publishedAt, url: article.url, category: article.category
   }));
-  const languageName = new Intl.DisplayNames(["en"], { type: "language" }).of(languageCode) || languageCode;\n  const prompt = `Create up to 25 distinct current-affairs MCQs for the ${countryCode} country edition. Write every question, option and explanation in ${languageName} (${languageCode}). Use ONLY facts explicitly stated in the supplied headlines. Do not use outside knowledge or invent facts. If a headline does not contain enough factual information, skip it. Distribute questions across the available topics and Easy, Medium, Hard levels. Exactly four options and one correct answer. The explanation must clarify the fact and the source URL must exactly match one supplied URL. Use only these topics: ${ALLOWED_TOPICS.join(", ")}. Return ONLY JSON in this shape: {"questions":[{"topic":"...","difficulty":"Easy|Medium|Hard","question":"...","options":["...","...","...","..."],"answer":0,"explanation":"...","sourceUrl":"..."}]}.\n\nNEWS SOURCES:\n${JSON.stringify(sources)}`;
+  const languageName = new Intl.DisplayNames(["en"], { type: "language" }).of(languageCode) || languageCode;
+  const prompt = `Create up to 25 distinct current-affairs MCQs for the ${countryCode} country edition. Write every question, option and explanation in ${languageName} (${languageCode}). Use ONLY facts explicitly stated in the supplied headlines. Do not use outside knowledge or invent facts. If a headline does not contain enough factual information, skip it. Distribute questions across the available topics and Easy, Medium, Hard levels. Exactly four options and one correct answer. The explanation must clarify the fact and the source URL must exactly match one supplied URL. Use only these topics: ${ALLOWED_TOPICS.join(", ")}. Return ONLY JSON in this shape: {"questions":[{"topic":"...","difficulty":"Easy|Medium|Hard","question":"...","options":["...","...","...","..."],"answer":0,"explanation":"...","sourceUrl":"..."}]}.\n\nNEWS SOURCES:\n${JSON.stringify(sources)}`;
   const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -104,7 +105,8 @@ export async function GET(request: Request) {
 
     const countryCode = String(profile.country_code || "IN").toUpperCase();
     // Current question text is generated in English; Hindi source headlines are used for India's Hindi edition.
-    const language = typeof profile.preferred_language === "string" && /^[a-z]{2,3}(-[A-Z]{2})?$/.test(profile.preferred_language) ? profile.preferred_language : "en";\n    const sourceLanguage = countryCode === "IN" && language === "hi" ? "hi" : "en";
+    const language = typeof profile.preferred_language === "string" && /^[a-z]{2,3}(-[A-Z]{2})?$/.test(profile.preferred_language) ? profile.preferred_language : "en";
+    const sourceLanguage = countryCode === "IN" && language === "hi" ? "hi" : "en";
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return NextResponse.json({ error: "The AI quiz service is not configured. Add GEMINI_API_KEY to the Vercel project environment and redeploy." }, { status: 503 });
 
