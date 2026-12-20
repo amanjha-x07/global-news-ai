@@ -65,7 +65,7 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
       if (response.ok) break;
       const status = response.status;
       providerError = status === 429 ? "INTELLIGENCE_RATE_LIMITED" : status === 401 || status === 403 ? "INTELLIGENCE_API_KEY_REJECTED" : status >= 500 ? "INTELLIGENCE_PROVIDER_BUSY" : "INTELLIGENCE_UPSTREAM_ERROR";
-      if ((status === 400 || status === 401 || status === 403) && status !== 429) break;
+      if (status === 400 || status === 401 || status === 403) break;
     } catch {
       providerError = "INTELLIGENCE_PROVIDER_BUSY";
     }
