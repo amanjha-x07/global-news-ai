@@ -6,7 +6,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 type Story = { id:string; title:string; url:string; publisherName:string; publishedAt:string|null; category:string|null; sourceExcerpt?:string|null; aiSummary?:string|null };
 type Analysis = { summary:string; claims:Array<{claim:string;assessment:string;explanation:string;uncertainty:string;evidenceSourceIds:string[]}>; sourceComparison:string[]; limitations:string[] };
 const CONFIG:Record<string,{desk:string;intro:string;action:string}> = {
- briefcast:{desk:"Top Stories",intro:"Listen to a short briefing built from the latest reports in your account edition.",action:"Play briefing"},
+ briefcast:{desk:"For You",intro:"Listen to a short briefing built from the latest reports in your account edition.",action:"Play briefing"},
  storylens:{desk:"Top Stories",intro:"Select a story to explore its context, key claims and open questions.",action:"Explain this story"},
  "evidence-desk":{desk:"Top Stories",intro:"Inspect source records and see what the supplied reporting can—and cannot—establish.",action:"Analyse evidence"},
  "multiple-perspectives":{desk:"World",intro:"Compare the reporting sources available for the same edition. Different headlines are not automatically different facts.",action:"Compare sources"},
