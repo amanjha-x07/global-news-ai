@@ -5,7 +5,7 @@ import { addAiNewsBriefs } from "@/lib/news/ai-editor";
 import { getArchivedHeadlines } from "@/lib/news/archive";
 import { getPibHeadlines } from "@/lib/news/pib";
 import type { WorldBriefArticle } from "@/lib/news/types";
-import { personalizeStoriesForSection } from "@/lib/personalization/engine";
+import { personalizeStories, personalizeStoriesForSection } from "@/lib/personalization/engine";
 
 function getRequestedDateRange(request: NextRequest): { start: string; end: string } | null {
   const date = request.nextUrl.searchParams.get("date");
@@ -120,9 +120,15 @@ export async function GET(request: NextRequest) {
     // Apply section relevance first, then saved interests within that section.
     // A narrowly defined public-interest override keeps major urgent updates visible.
 
-    articles = requestedSection
-      ? personalizeStoriesForSection(articles, interests, requestedSection)
-      : personalizeStoriesForSection(articles, interests, "");
+    // BriefCast is a true For You edition: only stories matching saved interests
+    // are selected when interests exist. Other desks keep their section ranking.
+    articles = sectionSlug === "for you"
+      ? personalizeStories(articles, interests)
+      : requestedSection
+        ? personalizeStoriesForSection(articles, interests, requestedSection)
+        : personalizeStoriesForSection(articles, interests, "");
+    // Translate only the first two screens worth of personalised headlines.
+    articles = articles.slice(0, 40);
     if (language !== "en") {
       const { translateNewsTitles } = await import("@/lib/news/translate");
       articles = await translateNewsTitles(articles, language);
