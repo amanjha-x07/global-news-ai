@@ -94,7 +94,14 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
     const substantiveEvidenceIds = citedIds.filter(id => {
       const source = input.sources.find(item => item.id === id);
       const excerpt = source?.excerpt?.trim() || "";
-      return excerpt.length >= 180 && excerpt.split(/\s+/).filter(Boolean).length >= 30;
+      if (!source || excerpt.length < 120) return false;
+      const words = (value: string) => new Set(value.toLocaleLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []);
+      const excerptWords = words(excerpt);
+      const titleWords = words(source.title);
+      const claimWords = words(claimText);
+      const newDetailWords = [...excerptWords].filter(word => !titleWords.has(word));
+      const claimOverlap = [...claimWords].filter(word => excerptWords.has(word)).length;
+      return excerpt.split(/\s+/).filter(Boolean).length >= 20 && newDetailWords.length >= 8 && claimOverlap >= 2;
     });
     const normalise = (value: string) => value.toLocaleLowerCase().replace(/[^\p{L}\p{N}%₹]+/gu, " ").trim();
     const claimNumbers = (claimText.match(/(?:₹|rs\.?\s*)?\d[\d,.]*(?:\s*(?:%|percent|lakh|crore|million|billion))?/gi) || []).map(value => normalise(value).replace(/\s+/g, ""));
