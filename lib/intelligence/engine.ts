@@ -93,7 +93,7 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
     const substantiveEvidenceIds = citedIds.filter(id => {
       const source = input.sources.find(item => item.id === id);
       const excerpt = source?.excerpt?.trim() || "";
-      return excerpt.length >= 180 && excerpt.split(/\\s+/).filter(Boolean).length >= 30;
+      return excerpt.length >= 180 && excerpt.split(/\s+/).filter(Boolean).length >= 30;
     });
     const hasEvidence = substantiveEvidenceIds.length > 0;
     const finalAssessment = assessment !== "insufficient_evidence" && !hasEvidence
