@@ -23,7 +23,6 @@ export function isIntelligenceSourceRelevant(primary: IntelligenceSource, candid
 function claimHasMatchingMetadata(claim: string, source: IntelligenceSource): boolean {
   const normalise = (value: string) => value.toLocaleLowerCase().replace(/[^\p{L}\p{N}%₹]+/gu, " ").trim();
   const material = source.title + " " + (source.excerpt || "");
-  const claimNorm = normalise(claim);
   const materialNorm = normalise(material);
   const claimNumbers = (claim.match(/(?:₹|rs\.?\s*)?\d[\d,.]*(?:\s*(?:%|percent|lakh|crore|million|billion))?/gi) || []).map(value => normalise(value).replace(/\s+/g, ""));
   if (!claimNumbers.every(number => materialNorm.replace(/\s+/g, "").includes(number))) return false;
@@ -34,7 +33,7 @@ function claimHasMatchingMetadata(claim: string, source: IntelligenceSource): bo
   const pageClaim = /\b(gallery|photo galleries|photos|archive|match records|page|published|hosts|publication)\b/i.test(claim);
   const pageMetadata = /\b(gallery|photos|archive|match records|match centre|match center)\b/i.test(material);
   const attributionClaim = /\b(reports?|reported|said|says|stated|states|highlighted|announced|according to|backs?|supports?|celebrated|held)\b/i.test(claim);
-  return (pageClaim && pageMetadata && overlap >= 2 && ratio >= 0.35) || (overlap >= 3 && ratio >= 0.55 && attributionClaim);
+  return (pageClaim && pageMetadata && overlap >= 2 && ratio >= 0.25) || (overlap >= 3 && ratio >= 0.55 && attributionClaim);
 }
 const validUrl = (value: string) => { try { const url = new URL(value); return url.protocol === "https:" || url.protocol === "http:"; } catch { return false; } };
 
