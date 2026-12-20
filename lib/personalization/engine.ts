@@ -88,10 +88,31 @@ function scoreStory(story: PersonalizableStory, interests: string[]): number {
   return best;
 }
 
+function isExplicitBreakingStory(story: PersonalizableStory): boolean {
+  const title = normalise(story.title || "");
+  const category = normalise(story.category || "");
+  const explicitSignals = ["breaking news", "breaking", "developing story", "urgent alert", "emergency alert", "just announced", "live updates"];
+  return explicitSignals.some(signal => phrasePresent(title, signal) || phrasePresent(category, signal));
+}
+
+function newestBreakingStory<T extends PersonalizableStory>(stories: T[]): T | null {
+  return stories.filter(isExplicitBreakingStory).sort((a, b) => {
+    const aTime = a.publishedAt ? Date.parse(a.publishedAt) : 0;
+    const bTime = b.publishedAt ? Date.parse(b.publishedAt) : 0;
+    return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0);
+  })[0] || null;
+}
+
+function keepOneBreakingStory<T extends PersonalizableStory>(matched: T[], candidates: T[]): T[] {
+  const breaking = newestBreakingStory(candidates);
+  if (!breaking || matched.some(story => story.title === breaking.title)) return matched;
+  return [breaking, ...matched];
+}
+
 export function personalizeStories<T extends PersonalizableStory>(stories: T[], interests: string[]): T[] {
   const selected = [...new Set(interests.map(value => value.trim()).filter(Boolean))].slice(0, 80);
-  if (!selected.length) return [];
-  return stories
+  if (!selected.length) return keepOneBreakingStory([], stories);
+  const matched = stories
     .map((story, index) => ({ story, index, relevance: scoreStory(story, selected) }))
     .filter(item => item.relevance > 0)
     .sort((a, b) => {
@@ -101,6 +122,7 @@ export function personalizeStories<T extends PersonalizableStory>(stories: T[], 
       return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0) || a.index - b.index;
     })
     .map(item => item.story);
+  return keepOneBreakingStory(matched, stories);
 }
 
 
@@ -180,26 +202,29 @@ export function personalizeStoriesForSection<T extends PersonalizableStory>(
   const key = sectionKey(section);
   if (!key) {
     const selected = [...new Set(interests.map(value => value.trim()).filter(Boolean))].slice(0, 80);
-    return stories
-      .map((story, index) => ({ story, index, relevance: scoreStory(story, selected), urgent: importantPublicInterestStory(story), published: story.publishedAt ? Date.parse(story.publishedAt) : 0 }))
+    if (!selected.length) return stories;
+    const matched = stories
+      .map((story, index) => ({ story, index, relevance: scoreStory(story, selected), published: story.publishedAt ? Date.parse(story.publishedAt) : 0 }))
+      .filter(item => item.relevance > 0)
       .sort((a, b) => {
         if (b.relevance !== a.relevance) return b.relevance - a.relevance;
-        if (a.urgent !== b.urgent) return a.urgent ? -1 : 1;
         return (Number.isFinite(b.published) ? b.published : 0) - (Number.isFinite(a.published) ? a.published : 0) || a.index - b.index;
       })
       .map(item => item.story);
+    return keepOneBreakingStory(matched, stories);
   }
   const scoped = stories.filter(story => storyBelongsToSection(story, key));
   if (!interests.length) return scoped;
   const selected = [...new Set(interests.map(value => value.trim()).filter(Boolean))].slice(0, 80);
-  return scoped
-    .map((story, index) => ({ story, index, relevance: scoreStory(story, selected), urgent: importantPublicInterestStory(story), published: story.publishedAt ? Date.parse(story.publishedAt) : 0 }))
+  const matched = scoped
+    .map((story, index) => ({ story, index, relevance: scoreStory(story, selected), published: story.publishedAt ? Date.parse(story.publishedAt) : 0 }))
+    .filter(item => item.relevance > 0)
     .sort((a, b) => {
       if (b.relevance !== a.relevance) return b.relevance - a.relevance;
-      if (a.urgent !== b.urgent) return a.urgent ? -1 : 1;
       return (Number.isFinite(b.published) ? b.published : 0) - (Number.isFinite(a.published) ? a.published : 0) || a.index - b.index;
     })
     .map(item => item.story);
+  return keepOneBreakingStory(matched, scoped);
 }
 
 /** Return only the saved topics that belong to the currently open desk. */
