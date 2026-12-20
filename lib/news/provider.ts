@@ -270,7 +270,7 @@ async function resolveGoogleNewsArticleUrl(articleUrl:string):Promise<string|nul
     edition.search=new URLSearchParams({hl:"en-US",gl:"IN",ceid:"IN:en"}).toString();
     const pageResponse=await fetch(edition.toString(),{
       headers:{Accept:"text/html","User-Agent":"Mozilla/5.0 (compatible; WorldBrief/1.0)"},
-      redirect:"follow",cache:"no-store",signal:AbortSignal.timeout(4000)
+      redirect:"follow",cache:"no-store",signal:AbortSignal.timeout(1800)
     });
     if(!pageResponse.ok) return null;
     const pageUrl=new URL(pageResponse.url);
@@ -320,7 +320,7 @@ async function resolveTopGoogleNewsArticles(articles:WorldBriefArticle[]):Promis
   const result=[...articles];
   const indexes=result.map((article,index)=>({article,index})).filter(({article})=>{
     try { return new URL(article.url).hostname==="news.google.com"; } catch { return false; }
-  }).slice(0,16);
+  }).slice(0,8);
   let next=0;
   const worker=async()=>{
     while(next<indexes.length) {
@@ -334,7 +334,7 @@ async function resolveTopGoogleNewsArticles(articles:WorldBriefArticle[]):Promis
       } catch { /* Keep the original feed item if the resolved URL is invalid. */ }
     }
   };
-  await Promise.all(Array.from({length:4},()=>worker()));
+  await Promise.all(Array.from({length:8},()=>worker()));
   return result;
 }
 async function enrichMissingArticleImages(articles:WorldBriefArticle[],limit:number):Promise<WorldBriefArticle[]> {
@@ -431,9 +431,10 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
       category:classifyArticleCategory(title,link),sourceExcerpt:sourceExcerpt.length>30?sourceExcerpt:null
     }];
   });
-  // Return RSS headlines immediately. Publisher URL resolution and image extraction happen
-  // independently through the image endpoint, so slow publisher sites cannot hold up the feed.
-  return parsedArticles;
+  // Resolve only the first eight Google News links with short, bounded requests.
+  // Original publisher links are retained for the lead stories without serially delaying the feed.
+  const publisherArticles = await resolveTopGoogleNewsArticles(parsedArticles);
+  return publisherArticles;
 }
 
 export async function getGlobalHeadlines(language: NewsLanguage, countryCode?: string, category?: string): Promise<WorldBriefArticle[]> {
