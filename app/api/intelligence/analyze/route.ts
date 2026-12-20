@@ -28,7 +28,10 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
     if (code === "INTELLIGENCE_NOT_CONFIGURED") return NextResponse.json({ error: "Evidence Intelligence is not configured. Add GEMINI_API_KEY to the deployment environment." }, { status: 503 });
-    if (code === "INTELLIGENCE_UPSTREAM_ERROR") return NextResponse.json({ error: "The analysis provider is temporarily unavailable." }, { status: 502 });
+    if (code === "INTELLIGENCE_RATE_LIMITED") return NextResponse.json({ error: "StoryLens AI is temporarily at its free usage limit. Please try again shortly." }, { status: 429 });
+    if (code === "INTELLIGENCE_API_KEY_REJECTED") return NextResponse.json({ error: "StoryLens AI key was rejected by Gemini. Check the GEMINI_API_KEY in Vercel Environment Variables." }, { status: 503 });
+    if (code === "INTELLIGENCE_PROVIDER_BUSY") return NextResponse.json({ error: "Gemini is temporarily busy. StoryLens tried its backup model too; please retry shortly." }, { status: 503 });
+    if (code === "INTELLIGENCE_UPSTREAM_ERROR") return NextResponse.json({ error: "The analysis provider returned an unsupported response. Please retry shortly." }, { status: 502 });
     return NextResponse.json({ error: "The analysis could not be completed. Check the source records and try again." }, { status: 502 });
   }
 }
