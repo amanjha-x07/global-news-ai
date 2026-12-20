@@ -8,7 +8,7 @@ const MAX_SOURCES = 8;
 const MAX_TEXT = 1400;
 const SOURCE_STOP_WORDS = new Set(["the","and","for","from","with","says","said","into","over","after","about","that","this","are","was","were","has","have","had","its","their","they","will","would","could","should","india","indian","world","news","report","reports"]);
 function sourceTitleTokens(value: string): Set<string> {
-  return new Set(value.toLocaleLowerCase().replace(/[^\\p{L}\\p{N} ]/gu, " ").split(/\\s+/).filter(word => word.length > 2 && !SOURCE_STOP_WORDS.has(word)));
+  return new Set(value.toLocaleLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s+/).filter(word => word.length > 2 && !SOURCE_STOP_WORDS.has(word)));
 }
 /** Related sources must share multiple distinctive title terms with the selected story. */
 export function isIntelligenceSourceRelevant(primary: IntelligenceSource, candidate: IntelligenceSource): boolean {
@@ -21,19 +21,19 @@ export function isIntelligenceSourceRelevant(primary: IntelligenceSource, candid
   return overlap >= 2 && overlap / denominator >= 0.35;
 }
 function claimHasMatchingMetadata(claim: string, source: IntelligenceSource): boolean {
-  const normalise = (value: string) => value.toLocaleLowerCase().replace(/[^\\p{L}\\p{N}%₹]+/gu, " ").trim();
+  const normalise = (value: string) => value.toLocaleLowerCase().replace(/[^\p{L}\p{N}%₹]+/gu, " ").trim();
   const material = source.title + " " + (source.excerpt || "");
   const claimNorm = normalise(claim);
   const materialNorm = normalise(material);
-  const claimNumbers = (claim.match(/(?:₹|rs\\.?\\s*)?\\d[\\d,.]*(?:\\s*(?:%|percent|lakh|crore|million|billion))?/gi) || []).map(value => normalise(value).replace(/\\s+/g, ""));
-  if (!claimNumbers.every(number => materialNorm.replace(/\\s+/g, "").includes(number))) return false;
+  const claimNumbers = (claim.match(/(?:₹|rs\.?\s*)?\d[\d,.]*(?:\s*(?:%|percent|lakh|crore|million|billion))?/gi) || []).map(value => normalise(value).replace(/\s+/g, ""));
+  if (!claimNumbers.every(number => materialNorm.replace(/\s+/g, "").includes(number))) return false;
   const claimTokens = sourceTitleTokens(claim);
   const materialTokens = sourceTitleTokens(material);
   const overlap = [...claimTokens].filter(token => materialTokens.has(token)).length;
   const ratio = overlap / Math.max(1, claimTokens.size);
-  const pageClaim = /\\b(gallery|photo galleries|photos|archive|match records|page|published|hosts|publication)\\b/i.test(claim);
-  const pageMetadata = /\\b(gallery|photos|archive|match records|match centre|match center)\\b/i.test(material);
-  const attributionClaim = /\\b(reports?|reported|said|says|stated|states|highlighted|announced|according to|backs?|supports?|celebrated|held)\\b/i.test(claim);
+  const pageClaim = /\b(gallery|photo galleries|photos|archive|match records|page|published|hosts|publication)\b/i.test(claim);
+  const pageMetadata = /\b(gallery|photos|archive|match records|match centre|match center)\b/i.test(material);
+  const attributionClaim = /\b(reports?|reported|said|says|stated|states|highlighted|announced|according to|backs?|supports?|celebrated|held)\b/i.test(claim);
   return (pageClaim && pageMetadata && overlap >= 2 && ratio >= 0.35) || (overlap >= 3 && ratio >= 0.55 && attributionClaim);
 }
 const validUrl = (value: string) => { try { const url = new URL(value); return url.protocol === "https:" || url.protocol === "http:"; } catch { return false; } };
