@@ -43,7 +43,8 @@ export default function FeatureWorkspace({slug,title}:{slug:string;title:string}
  async function generateBriefcast(){
   if(!selected||busy)return;
   setBusy(true);setError("");setScript("");setAudioUrl("");setAudioMode("");
-  const chosenStory=selected;\n  const localScript=makeLocalBriefing(chosenStory);
+  const chosenStory=selected;
+  const localScript=makeLocalBriefing(chosenStory);
   try{
    const sb=getSupabaseBrowserClient();const {data:{session}}=await sb.auth.getSession();
    if(!session?.access_token)throw new Error("Please sign in again.");
