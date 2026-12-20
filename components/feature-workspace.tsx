@@ -59,7 +59,7 @@ export default function FeatureWorkspace({slug,title}:{slug:string;title:string}
    }else{
     if(typeof data.script==="string"&&data.script.trim()){setScript(data.script);setAudioMode("device");speakOnDevice(data.script);}
     else {setScript("");setAudioMode("");}
-    setError(typeof data.error==="string"?data.error:"A full article summary was unavailable, so BriefCast did not play a headline-only fallback.");
+    setError(typeof data.message==="string"?data.message:typeof data.error==="string"?data.error:"A full article summary was unavailable, so BriefCast did not play a headline-only fallback.");
    }
   }catch(e){
    setScript("");setAudioMode("");
