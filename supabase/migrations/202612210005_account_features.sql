@@ -1,0 +1,10 @@
+begin;
+alter table public.profiles add column if not exists notification_preferences jsonb not null default '{"breaking":true,"dailyBriefing":true,"productUpdates":false}'::jsonb;
+create table if not exists public.reading_history(id uuid primary key default gen_random_uuid(),user_id uuid not null references auth.users(id) on delete cascade,article_id uuid references public.news_articles(id) on delete set null,title text not null,canonical_url text not null,publisher_name text,category text,viewed_at timestamptz not null default now());
+create index if not exists reading_history_user_viewed_idx on public.reading_history(user_id,viewed_at desc);
+create table if not exists public.worldbrief_feedback(id uuid primary key default gen_random_uuid(),user_id uuid not null references auth.users(id) on delete cascade,subject text not null,message text not null,created_at timestamptz not null default now());
+alter table public.reading_history enable row level security;alter table public.worldbrief_feedback enable row level security;
+drop policy if exists reading_history_own on public.reading_history;create policy reading_history_own on public.reading_history for all to authenticated using((select auth.uid())=user_id) with check((select auth.uid())=user_id);
+drop policy if exists feedback_insert_own on public.worldbrief_feedback;create policy feedback_insert_own on public.worldbrief_feedback for insert to authenticated with check((select auth.uid())=user_id);
+grant select,insert,delete on public.reading_history to authenticated;grant select,insert on public.worldbrief_feedback to authenticated;grant select,update on public.profiles to authenticated;
+commit;
