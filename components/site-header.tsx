@@ -11,16 +11,16 @@ const personalItems = [
   { symbol: "◎", title: "My Profile", description: "Personal information", href: "/profile", ready: true },
   { symbol: "✳", title: "Preferences & Interests", description: "Customize your news feed", href: "/preferences", ready: true },
   { symbol: "◉", title: "Language & Region", description: "Choose language and country", href: "/language-region", ready: true },
-  { symbol: "♧", title: "Notifications", description: "Breaking news and daily updates", ready: false },
+  { symbol: "♧", title: "Notifications", description: "Breaking news and daily updates", href: "/account/notifications", ready: true },
 ];
 
 const newsItems = [
-  { symbol: "▤", title: "Saved Articles", description: "Your bookmarked stories" },
-  { symbol: "◷", title: "Reading History", description: "Stories you have explored" },
+  { symbol: "▤", title: "Saved Articles", description: "Your bookmarked stories", href: "/account/saved", ready: true },
+  { symbol: "◷", title: "Reading History", description: "Stories you have explored", href: "/account/history", ready: true },
   { symbol: "✦", title: "Trending Now", description: "Breaking and recently published stories", href: "/trending", ready: true },
   { symbol: "▤", title: "Today’s Newspaper", description: "Daily edition and previous dates", href: "/newspaper", ready: true },
-  { symbol: "◷", title: "My Daily Briefing", description: "A daily news overview for you" },
-  { symbol: "⌖", title: "Followed Topics & Publishers", description: "Your favourite sources and topics" },
+  { symbol: "◷", title: "My Daily Briefing", description: "A daily news overview for you", href: "/account/daily-briefing", ready: true },
+  { symbol: "⌖", title: "Followed Topics & Publishers", description: "Your favourite sources and topics", href: "/account/following", ready: true },
 ];
 
 const featureItems = [
@@ -78,10 +78,10 @@ const protectedPaths = new Set<string>([
 ]);
 
 const accountItems = [
-  { symbol: "⬡", title: "Privacy & Security", description: "Manage your account privacy" },
-  { symbol: "⚙", title: "Settings", description: "Manage your preferences" },
-  { symbol: "?", title: "Help & Feedback", description: "Get help or share feedback" },
-  { symbol: "ⓘ", title: "About WorldBrief", description: "Learn about our platform" },
+  { symbol: "⬡", title: "Privacy & Security", description: "Manage your account privacy", href: "/account/privacy", ready: true },
+  { symbol: "⚙", title: "Settings", description: "Manage your preferences", href: "/account/settings", ready: true },
+  { symbol: "?", title: "Help & Feedback", description: "Get help or share feedback", href: "/account/help", ready: true },
+  { symbol: "ⓘ", title: "About WorldBrief", description: "Learn about our platform", href: "/account/about", ready: true },
 ];
 
 export default function SiteHeader() {
