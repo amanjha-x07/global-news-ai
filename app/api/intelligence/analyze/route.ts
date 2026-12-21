@@ -89,13 +89,22 @@ export async function POST(request: NextRequest) {
     const result = await runEvidenceIntelligence({ ...input, sources: analysisSources });
     return NextResponse.json({ result }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    const code = error instanceof Error ? error.message : "";
-    if (code === "INTELLIGENCE_NOT_CONFIGURED") return NextResponse.json({ error: "Evidence Intelligence is not configured. Add GEMINI_API_KEY to the deployment environment." }, { status: 503 });
-    if (code === "INTELLIGENCE_RATE_LIMITED") return NextResponse.json({ error: "StoryLens AI is temporarily at its free usage limit. Please try again shortly." }, { status: 429 });
-    if (code === "INTELLIGENCE_API_KEY_REJECTED") return NextResponse.json({ error: "StoryLens AI key was rejected by Gemini. Check the GEMINI_API_KEY in Vercel Environment Variables." }, { status: 503 });
-    if (code === "INTELLIGENCE_PROVIDER_BUSY") return NextResponse.json({ error: "Gemini is temporarily busy. StoryLens tried its backup model too; please retry shortly." }, { status: 503 });
-    if (code === "INTELLIGENCE_INVALID_RESPONSE") return NextResponse.json({ error: "The AI provider did not return a readable StoryLens report. Please retry shortly." }, { status: 502 });
-    if (code === "INTELLIGENCE_UPSTREAM_ERROR") return NextResponse.json({ error: "The analysis provider returned an unsupported response. Please retry shortly." }, { status: 502 });
-    return NextResponse.json({ error: "The analysis could not be completed. Check the source records and try again." }, { status: 502 });
+    const code = error instanceof Error ? error.message : "UNKNOWN";
+    // Keep provider/configuration details in server logs only. Public responses
+    // must never expose model names, API keys, deployment settings, or internals.
+    console.error("[WorldBrief] Intelligence request failed:", code);
+    if (code === "INTELLIGENCE_NOT_CONFIGURED") {
+      return NextResponse.json({ error: "This feature is temporarily unavailable. Please try again later." }, { status: 503 });
+    }
+    if (code === "INTELLIGENCE_RATE_LIMITED" || code === "INTELLIGENCE_PROVIDER_BUSY") {
+      return NextResponse.json({ error: "We couldn't prepare this report right now. Please try again in a little while. Your selected story is still available." }, { status: 503 });
+    }
+    if (code === "INTELLIGENCE_API_KEY_REJECTED" || code === "INTELLIGENCE_UPSTREAM_ERROR") {
+      return NextResponse.json({ error: "We couldn't complete this report right now. Please try again later." }, { status: 502 });
+    }
+    if (code === "INTELLIGENCE_INVALID_RESPONSE") {
+      return NextResponse.json({ error: "This report couldn't be prepared properly. Please try again." }, { status: 502 });
+    }
+    return NextResponse.json({ error: "Something interrupted the report. Please try again; your selected story is still available." }, { status: 502 });
   }
 }
