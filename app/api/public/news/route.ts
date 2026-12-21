@@ -128,7 +128,7 @@ export async function GET(request: NextRequest) {
     const totalAvailable = articles.length;
     const pageArticles = articles.slice(offset, offset + limit);
     const hasMore = offset + pageArticles.length < totalAvailable;
-    const articlesWithImages = await enrichMissingArticleImages(pageArticles, 10);
+    const articlesWithImages = await enrichMissingArticleImages(pageArticles, 30);
     const aiArticles = await addAiNewsBriefs(articlesWithImages, language);
     return NextResponse.json(
       { articles: aiArticles, hasMore, nextOffset: offset + aiArticles.length, language, countryCode: countryCode || null, edition: countryCode ? "country" : "global", publicPreview: true, aiBriefs: Boolean(process.env.GEMINI_API_KEY), providers: { gdelt: liveArticles.length > 0, googleNews: googleArticles.length > 0, pib: pibArticles.length > 0, archive: archivedArticles.length > 0 }, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
