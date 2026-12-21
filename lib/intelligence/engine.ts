@@ -176,15 +176,19 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
       const claimOverlap = [...claimWords].filter(word => excerptWords.has(word)).length;
       return excerpt.split(/\s+/).filter(Boolean).length >= 20 && newDetailWords.length >= 8 && claimOverlap >= 2;
     });
-    const metadataEvidenceIds = citedIds.filter(id => {
+    const metadataCitedIds = citedIds.filter(id => {
+      const source = analysisSources.find(item => item.id === id);
+      return Boolean(source && !hasSubstantiveExcerpt(source));
+    });
+    const metadataEvidenceIds = metadataCitedIds.filter(id => {
       const source = analysisSources.find(item => item.id === id);
       return Boolean(source && claimHasMatchingMetadata(claimText, source));
     });
     const substantiveIds = substantiveEvidenceIds;
     const metadataIds = metadataEvidenceIds;
     const hasSubstantiveEvidence = substantiveIds.length > 0;
-    const hasMetadataEvidence = metadataIds.length > 0;
-    const isMetadataOnlyClaim = hasMetadataEvidence && !hasSubstantiveEvidence;
+    const hasCitedMetadata = metadataCitedIds.length > 0;
+    const isMetadataOnlyClaim = hasCitedMetadata && !hasSubstantiveEvidence;
     let finalAssessment = assessment as IntelligenceClaim["assessment"];
     const officialMetadataSource = metadataIds.some(id => {
       const source = analysisSources.find(item => item.id === id);
@@ -194,16 +198,21 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
         return host.endsWith(".gov.in") || host.endsWith(".nic.in") || host === "presidentofindia.nic.in";
       } catch { return false; }
     });
-    if (officialMetadataSource && isMetadataOnlyClaim && claimHasMatchingMetadata(claimText, analysisSources.find(item => metadataIds.includes(item.id))!)) {
+    if (officialMetadataSource && isMetadataOnlyClaim && metadataIds.some(id => {
+      const source = analysisSources.find(item => item.id === id);
+      return Boolean(source && claimHasMatchingMetadata(claimText, source));
+    })) {
       finalAssessment = "metadata_supported";
-    } else if (finalAssessment === "metadata_supported") {
-      finalAssessment = isMetadataOnlyClaim ? "supported" : "insufficient_evidence";
-    } else if (finalAssessment !== "insufficient_evidence" && !hasSubstantiveEvidence && !hasMetadataEvidence) {
+    } else if (!hasSubstantiveEvidence && isMetadataOnlyClaim) {
+      // Ordinary publisher headlines identify what was reported, not whether the underlying
+      // order, figure, event, or market movement is accurate.
       finalAssessment = "insufficient_evidence";
-    } else if (finalAssessment === "insufficient_evidence" && isMetadataOnlyClaim) {
-      finalAssessment = "supported";
+    } else if (finalAssessment === "metadata_supported") {
+      finalAssessment = "insufficient_evidence";
+    } else if (finalAssessment !== "insufficient_evidence" && !hasSubstantiveEvidence) {
+      finalAssessment = "insufficient_evidence";
     }
-    const evidenceSourceIds = hasSubstantiveEvidence ? substantiveIds : metadataIds;
+    const evidenceSourceIds = hasSubstantiveEvidence ? substantiveIds : metadataCitedIds;
     const explanation = typeof claim.explanation === "string" ? claim.explanation.slice(0, 650) : "";
     const metadataNote = isMetadataOnlyClaim
       ? (finalAssessment === "metadata_supported" ? " The official primary-source page metadata supports the existence and description of this published record only; it does not establish the full event details or the contents of the address." : " This is supported only as a narrow statement about what the cited publisher title/page reports or publishes; it does not independently verify the underlying event, figure, or claim.")
@@ -216,7 +225,7 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
       assessment: finalAssessment,
       evidenceSourceIds,
       explanation: (explanation + metadataNote + downgradeNote).slice(0, 850),
-      evidenceBasis: hasSubstantiveEvidence && hasMetadataEvidence ? "mixed" : hasSubstantiveEvidence ? "substantive_excerpt" : hasMetadataEvidence ? "headline_metadata" : "none",
+      evidenceBasis: hasSubstantiveEvidence && hasCitedMetadata ? "mixed" : hasSubstantiveEvidence ? "substantive_excerpt" : hasCitedMetadata ? "headline_metadata" : "none",
       uncertainty: typeof claim.uncertainty === "string" ? claim.uncertainty.slice(0, 500) : "",
     }];
   });
@@ -231,7 +240,11 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
   }).slice(0, 8);
   const sourceRecords: EvidenceSourceRecord[] = analysisSources.map(source => ({ id: source.id, publisher: source.publisher, title: source.title, publishedAt: source.publishedAt || null, evidenceType: hasSubstantiveExcerpt(source) ? "substantive_excerpt" : "headline_metadata" }));
   const evidenceMetadataOnly = input.domain === "evidence" && sourceRecords.every(source => source.evidenceType === "headline_metadata");
-  const evidenceKeyFacts = evidenceMetadataOnly ? sourceRecords.map(source => "Publisher record: " + source.publisher + " lists the title: " + source.title + (source.publishedAt ? ". Publisher-reported publication time: " + source.publishedAt : ". Publication time was not supplied.") ) : list(parsed.keyFacts);
+  const formatPublisherTime = (value: string) => {
+    const parsedTime = new Date(value);
+    return Number.isNaN(parsedTime.getTime()) ? value : new Intl.DateTimeFormat(input.language, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(parsedTime);
+  };
+  const evidenceKeyFacts = evidenceMetadataOnly ? sourceRecords.map(source => "Publisher record: " + source.publisher + " lists the title: " + source.title + (source.publishedAt ? ". Publisher-reported publication time: " + formatPublisherTime(source.publishedAt) + " (India time)." : ". Publication time was not supplied.") ) : list(parsed.keyFacts);
   const storyLensMetadataOnly = input.domain === "research" && analysisSources.every(source => !hasSubstantiveExcerpt(source));
   return {
     domain: input.domain,
