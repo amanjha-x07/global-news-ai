@@ -124,9 +124,16 @@ export async function GET(request: NextRequest) {
     const articles = freshMerged.sort((a, b) =>
       (b.publishedAt ? Date.parse(b.publishedAt) : 0) - (a.publishedAt ? Date.parse(a.publishedAt) : 0)
     );
-    const aiArticles = await addAiNewsBriefs(articles, language);
+    const offsetValue = Number(request.nextUrl.searchParams.get("offset") ?? "0");
+    const limitValue = Number(request.nextUrl.searchParams.get("limit") ?? "30");
+    const offset = Number.isInteger(offsetValue) && offsetValue >= 0 ? Math.min(offsetValue, 500) : 0;
+    const limit = Number.isInteger(limitValue) && limitValue >= 1 ? Math.min(limitValue, 30) : 30;
+    const totalAvailable = articles.length;
+    const pageArticles = articles.slice(offset, offset + limit);
+    const hasMore = offset + pageArticles.length < totalAvailable;
+    const aiArticles = await addAiNewsBriefs(pageArticles, language);
     return NextResponse.json(
-      { articles: aiArticles, language, countryCode: countryCode || null, edition: countryCode ? "country" : "global", publicPreview: true, aiBriefs: Boolean(process.env.GEMINI_API_KEY), providers: { gdelt: liveArticles.length > 0, googleNews: googleArticles.length > 0, pib: pibArticles.length > 0, archive: archivedArticles.length > 0 }, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
+      { articles: aiArticles, hasMore, nextOffset: offset + aiArticles.length, language, countryCode: countryCode || null, edition: countryCode ? "country" : "global", publicPreview: true, aiBriefs: Boolean(process.env.GEMINI_API_KEY), providers: { gdelt: liveArticles.length > 0, googleNews: googleArticles.length > 0, pib: pibArticles.length > 0, archive: archivedArticles.length > 0 }, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
