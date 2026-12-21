@@ -14,11 +14,11 @@ const decodeFeedText = (value: string) => value
   .replace(/&#x([\da-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
   .replace(/\s+/g, " ").trim();
 
-async function findRelatedReports(title: string, language: string, countryCode: string) {
+async function findRelatedReports(title: string, language: string, countryCode: string, exactEvent = false) {
   if (!title.trim() || !/^[A-Z]{2}$/.test(countryCode)) return [];
   const locale = language === "hi" ? "hi" : "en";
   const params = new URLSearchParams({
-    q: title.slice(0, 180),
+    q: (exactEvent ? `"${title.slice(0, 150)}"` : title.slice(0, 180)),
     hl: locale + "-" + countryCode,
     gl: countryCode,
     ceid: countryCode + ":" + locale,
@@ -77,12 +77,15 @@ export async function POST(request: NextRequest) {
     const input = validateIntelligenceInput(body);
     if (!input) return NextResponse.json({ error: "Provide a supported section, a valid language code, and 1–8 source records with valid original URLs." }, { status: 400 });
     let analysisSources = input.sources;
-    if (input.domain === "research" && typeof body.countryCode === "string") {
+    if ((input.domain === "research" || input.domain === "perspectives") && typeof body.countryCode === "string") {
       const countryCode = body.countryCode.toUpperCase();
       if (/^[A-Z]{2}$/.test(countryCode)) {
-        const related = await findRelatedReports(input.sources[0].title, input.language, countryCode);
-        const knownUrls = new Set(input.sources.map(source => source.url));
-        const additions = related.filter(source => !knownUrls.has(source.url)).slice(0, Math.max(0, 8 - input.sources.length));
+        const related = await findRelatedReports(input.sources[0].title, input.language, countryCode, input.domain === "perspectives");
+        const canonicalUrl = (value: string) => { try { const url = new URL(value); url.hash = ""; for (const key of [...url.searchParams.keys()]) if (/^(utm_|fbclid|gclid|ocid|ref|source)/i.test(key)) url.searchParams.delete(key); return url.toString().replace(/\/$/, "").toLowerCase(); } catch { return value.trim().toLowerCase(); } };
+        const knownUrls = new Set(input.sources.map(source => canonicalUrl(source.url)));
+        const knownPublisherTitles = new Set(input.sources.map(source => source.publisher.trim().toLowerCase() + "::" + source.title.trim().toLowerCase()));
+        const additions = related.filter(source => !knownUrls.has(canonicalUrl(source.url)) && !knownPublisherTitles.has(source.publisher.trim().toLowerCase() + "::" + source.title.trim().toLowerCase()))
+          .slice(0, Math.max(0, 8 - input.sources.length));
         analysisSources = [...input.sources, ...additions];
       }
     }
