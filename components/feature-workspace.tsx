@@ -117,7 +117,7 @@ export default function FeatureWorkspace({slug,title}:{slug:string;title:string}
     {analysis.limitations.length?<section className="rounded-xl border border-[#e2d8ca] bg-[#f0ece4] p-4"><p className="text-[9px] font-bold uppercase tracking-[.18em] text-[#766b5e]">Audit limitations</p>{analysis.limitations.map((item,i)=><p key={"lim"+i} className="mt-2 text-[11px] leading-5 text-[#6d6257]">{item}</p>)}</section>:null}
     <footer className="border-t border-[#e3ddd3] pt-4 text-[10px] leading-5 text-[#82796e]">Method note: this audit assesses only the material supplied to WorldBrief. It is not an independent investigation of the publisher’s full article or underlying datasets.</footer>
    </div>
-  </div>);
+  </div>) : null;
  return <section className={"my-8 border bg-white p-4 sm:p-6 "+(slug==="evidence-desk"?"border-[#d8d0c5] shadow-[0_18px_55px_rgba(35,29,24,.07)]":"border-[#d8d4cc]")}>
   <div className={"flex flex-wrap items-center justify-between gap-3 border-b pb-4 "+(slug==="evidence-desk"?"border-[#ddd5ca]":"border-[#e8e5df]")}><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#a3292e]">{slug==="evidence-desk"?"WORLDBRIEF · VERIFICATION DESK":"Personalised workspace"}</p><h2 className="mt-1 font-serif text-2xl">{title}</h2><p className="mt-2 text-xs text-[#77736d]">Edition: {country||"Your country"} · Language: {language.toUpperCase()}</p></div><a href="/preferences" className="text-xs font-bold text-[#a3292e] underline">Edit interests ↗</a></div>
   <p className="py-4 text-sm leading-6 text-[#625f59]">{cfg.intro}</p>
