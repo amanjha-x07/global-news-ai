@@ -17,46 +17,67 @@ const decodeFeedText = (value: string) => value
 async function findRelatedReports(title: string, language: string, countryCode: string, exactEvent = false) {
   if (!title.trim() || !/^[A-Z]{2}$/.test(countryCode)) return [];
   const locale = language === "hi" ? "hi" : "en";
-  const params = new URLSearchParams({
-    q: (exactEvent ? `"${title.slice(0, 150)}"` : title.slice(0, 180)),
-    hl: locale + "-" + countryCode,
-    gl: countryCode,
-    ceid: countryCode + ":" + locale,
-  });
-  try {
-    const response = await fetch("https://news.google.com/rss/search?" + params.toString(), {
-      headers: { Accept: "application/rss+xml, application/xml, text/xml", "User-Agent": "WorldBrief/1.0" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(1800),
+  const words = title.toLocaleLowerCase().replace(/[^\\p{L}\\p{N} ]/gu, " ").split(/\\s+/).filter(Boolean);
+  const stopWords = new Set(["the","a","an","to","in","on","at","of","for","and","with","from","by","is","are","will","be","this","that","india"]);
+  const distinctive = words.filter(word => word.length > 2 && !stopWords.has(word));
+  const phrase = distinctive.slice(0, 5).join(" ");
+  const queries = exactEvent
+    ? [...new Set([\x60"\x60 + title.slice(0, 150) + \x60"\x60, \x60"\x60 + phrase + \x60" Delhi\x60, distinctive.slice(0, 7).join(" ")])]
+    : [title.slice(0, 180)];
+  const canonicalUrl = (value: string) => {
+    try {
+      const url = new URL(value); url.hash = "";
+      for (const key of [...url.searchParams.keys()]) if (/^(utm_|fbclid|gclid|ocid|ref|source)/i.test(key)) url.searchParams.delete(key);
+      return url.toString().replace(/\\/$/, "").toLowerCase();
+    } catch { return value.trim().toLowerCase(); }
+  };
+  const fetchQuery = async (query: string) => {
+    const params = new URLSearchParams({
+      q: query,
+      hl: locale + "-" + countryCode,
+      gl: countryCode,
+      ceid: countryCode + ":" + locale,
     });
-    if (!response.ok) return [];
-    const xml = await response.text();
-    const blocks = xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
-    const results = blocks.slice(0, 12).flatMap((block, index) => {
-      const tag = (name: string) => {
-        const match = block.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + name + ">", "i"));
-        return match ? decodeFeedText(match[1]) : "";
-      };
-      const rawTitle = tag("title");
-      const publisher = rawTitle.match(/\s+-\s+([^-]+)$/)?.[1]?.trim() || "Google News";
-      const headline = rawTitle.replace(/\s+-\s+[^-]+$/, "").trim();
-      const url = tag("link");
-      if (!headline || !/^https?:\/\//i.test(url)) return [];
-      const excerpt = tag("description").slice(0, 1200);
-      const date = tag("pubDate");
-      return [{
-        id: "related" + index,
-        title: headline.slice(0, 280),
-        publisher: publisher.slice(0, 100),
-        url,
-        publishedAt: date && !Number.isNaN(Date.parse(date)) ? new Date(date).toISOString() : null,
-        excerpt: excerpt.length > 40 ? excerpt : null,
-      }];
-    });
-    return results;
-  } catch {
-    return [];
-  }
+    try {
+      const response = await fetch("https://news.google.com/rss/search?" + params.toString(), {
+        headers: { Accept: "application/rss+xml, application/xml, text/xml", "User-Agent": "WorldBrief/1.0" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(2600),
+      });
+      if (!response.ok) return [];
+      const xml = await response.text();
+      const blocks = xml.match(/<item(?:\\s[^>]*)?>[\\s\\S]*?<\\/item>/gi) || [];
+      return blocks.slice(0, 12).flatMap((block, index) => {
+        const tag = (name: string) => {
+          const match = block.match(new RegExp("<" + name + "(?:\\\\s[^>]*)?>([\\\\s\\S]*?)</" + name + ">", "i"));
+          return match ? decodeFeedText(match[1]) : "";
+        };
+        const rawTitle = tag("title");
+        const publisher = rawTitle.match(/\\s+-\\s+([^-]+)$/)?.[1]?.trim() || "Google News";
+        const headline = rawTitle.replace(/\\s+-\\s+[^-]+$/, "").trim();
+        const url = tag("link");
+        if (!headline || !/^https?:\\/\\//i.test(url)) return [];
+        const excerpt = tag("description").slice(0, 1200);
+        const date = tag("pubDate");
+        return [{
+          id: "related" + index + "-" + Math.abs(query.length),
+          title: headline.slice(0, 280),
+          publisher: publisher.slice(0, 100),
+          url,
+          publishedAt: date && !Number.isNaN(Date.parse(date)) ? new Date(date).toISOString() : null,
+          excerpt: excerpt.length > 40 ? excerpt : null,
+        }];
+      });
+    } catch { return []; }
+  };
+  const batches = await Promise.all(queries.map(fetchQuery));
+  const seen = new Set<string>();
+  return batches.flat().filter(source => {
+    const key = canonicalUrl(source.url);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, 24);
 }
 export async function POST(request: NextRequest) {
   const authorization = request.headers.get("authorization") || "";
