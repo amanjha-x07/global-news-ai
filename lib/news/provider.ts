@@ -338,7 +338,7 @@ async function resolveTopGoogleNewsArticles(articles:WorldBriefArticle[]):Promis
   await Promise.all(Array.from({length:8},()=>worker()));
   return result;
 }
-async function enrichMissingArticleImages(articles:WorldBriefArticle[],limit:number):Promise<WorldBriefArticle[]> {
+export async function enrichMissingArticleImages(articles:WorldBriefArticle[],limit=10):Promise<WorldBriefArticle[]> {
   const needsImages=articles.filter(article=>!article.imageUrl).slice(0,limit);
   const resolved=await Promise.all(needsImages.map(async article=>({
     url:article.url,imageUrl:await getPublisherOgImage(article.url)
@@ -364,7 +364,7 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
     : [categoryQuery, ...(categoryTerms ? [countryName] : [])];
   // Fetch independent RSS searches concurrently so one slow query does not
   // make the entire city desk wait for the previous request to finish.
-  const timeWindow = city && normalizedCategory === "local" ? " when:7d" : " when:1d";
+  const timeWindow = city && normalizedCategory === "local" ? " when:7d" : " when:3d";
   const responses = await Promise.all(queries.map(async (query) => {
     try {
       const params=new URLSearchParams({q:query+timeWindow,hl:locale,gl:code,ceid:code+":"+locale});
