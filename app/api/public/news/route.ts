@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getGlobalHeadlines, getGlobalHeadlinesForRange, getGoogleNewsHeadlines } from "@/lib/news/provider";
+import { getGlobalHeadlines, getGlobalHeadlinesForRange, getGoogleNewsHeadlines, enrichMissingArticleImages } from "@/lib/news/provider";
 import { addAiNewsBriefs } from "@/lib/news/ai-editor";
 import { getArchivedHeadlines } from "@/lib/news/archive";
 import { getPibHeadlines } from "@/lib/news/pib";
@@ -110,18 +110,10 @@ export async function GET(request: NextRequest) {
         category: article.category || live?.category || "Top Stories",
       });
     }
-    // Live Updates is a recent-news desk: exclude reports older than the last 24 hours
-    // and timestamps implausibly ahead of the current server time.
-    const now = Date.now();
-    // Use a rolling 24-hour window. A calendar-day boundary incorrectly hid
-    // valid reports published yesterday evening in many time zones.
-    const freshnessCutoff = now - 24 * 60 * 60 * 1000;
-    const freshMerged = Array.from(merged.values()).filter((article) => {
-      if (!article.publishedAt) return false;
-      const published = Date.parse(article.publishedAt);
-      return Number.isFinite(published) && published >= freshnessCutoff && published <= now + 5 * 60 * 1000;
-    });
-    const articles = freshMerged.sort((a, b) =>
+    // Keep the full recent country edition for every desk. A global 24-hour
+    // cutoff here hid valid category reports and made all public sections sparse.
+    // Live Updates can apply its own freshness rule at the section level.
+    const articles = Array.from(merged.values()).sort((a, b) =>
       (b.publishedAt ? Date.parse(b.publishedAt) : 0) - (a.publishedAt ? Date.parse(a.publishedAt) : 0)
     );
     const offsetValue = Number(request.nextUrl.searchParams.get("offset") ?? "0");
@@ -131,7 +123,8 @@ export async function GET(request: NextRequest) {
     const totalAvailable = articles.length;
     const pageArticles = articles.slice(offset, offset + limit);
     const hasMore = offset + pageArticles.length < totalAvailable;
-    const aiArticles = await addAiNewsBriefs(pageArticles, language);
+    const articlesWithImages = await enrichMissingArticleImages(pageArticles, 10);
+    const aiArticles = await addAiNewsBriefs(articlesWithImages, language);
     return NextResponse.json(
       { articles: aiArticles, hasMore, nextOffset: offset + aiArticles.length, language, countryCode: countryCode || null, edition: countryCode ? "country" : "global", publicPreview: true, aiBriefs: Boolean(process.env.GEMINI_API_KEY), providers: { gdelt: liveArticles.length > 0, googleNews: googleArticles.length > 0, pib: pibArticles.length > 0, archive: archivedArticles.length > 0 }, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
       { headers: { "Cache-Control": "no-store" } },
