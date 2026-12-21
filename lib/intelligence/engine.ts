@@ -191,14 +191,6 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
     const hasCitedMetadata = metadataCitedIds.length > 0;
     const isMetadataOnlyClaim = hasCitedMetadata && !hasSubstantiveEvidence;
     let finalAssessment = assessment as IntelligenceClaim["assessment"];
-    const officialMetadataSource = metadataIds.some(id => {
-      const source = analysisSources.find(item => item.id === id);
-      if (!source) return false;
-      try {
-        const host = new URL(source.url).hostname.toLowerCase();
-        return host.endsWith(".gov.in") || host.endsWith(".nic.in") || host === "presidentofindia.nic.in";
-      } catch { return false; }
-    });
     const claimIsAboutPublishedRecord = /\b(?:publisher|official site|official website|page|record|listing|lists|listed|publishes|published|publication)\b/i.test(claimText);
     if (isMetadataOnlyClaim && claimIsAboutPublishedRecord && metadataIds.some(id => {
       const source = analysisSources.find(item => item.id === id);
