@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { getGlobalHeadlines, getGlobalHeadlinesForRange, getGoogleNewsHeadlines } from "@/lib/news/provider";
+import { getGlobalHeadlines, getGlobalHeadlinesForRange, getGoogleNewsHeadlines, enrichMissingArticleImages } from "@/lib/news/provider";
 import { addAiNewsBriefs } from "@/lib/news/ai-editor";
 import { getArchivedHeadlines } from "@/lib/news/archive";
 import { getPibHeadlines } from "@/lib/news/pib";
@@ -162,6 +162,8 @@ export async function GET(request: NextRequest) {
       const { translateNewsTitles } = await import("@/lib/news/translate");
       articles = await translateNewsTitles(articles, language);
     }
+    // Recover publisher lead images for the first page instead of leaving image-less cards.
+    articles = await enrichMissingArticleImages(articles, 10);
     const enrichedArticles = await addAiNewsBriefs(articles, language === "hi" ? "hi" : "en");
     return NextResponse.json({ articles: enrichedArticles, hasMore, nextOffset: offset + enrichedArticles.length, interests, personalized: true, language, countryCode, cityName: providerCategory === "local" ? cityName || null : null, edition: "country", aiBriefs: Boolean(process.env.GEMINI_API_KEY), providers: { gdelt: liveArticles.length > 0, googleNews: googleArticles.length > 0, pib: pibArticles.length > 0, archive: archivedArticles.length > 0 }, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
       { headers: { "Cache-Control": "private, no-store" } });
