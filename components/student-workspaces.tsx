@@ -46,7 +46,8 @@ export default function StudentWorkspaces({slug,title}:{slug:"student-hub"|"camp
   }));
   const merged=new Map<string,Story>();
   for(const result of results)if(result.status==="fulfilled")for(const story of result.value)merged.set(story.url,story);
-  const ordered=Array.from(merged.values()).sort((a,b)=>(b.publishedAt?Date.parse(b.publishedAt):0)-(a.publishedAt?Date.parse(a.publishedAt):0));\n  return dedupeHeadlines(ordered);
+  const ordered=Array.from(merged.values()).sort((a,b)=>(b.publishedAt?Date.parse(b.publishedAt):0)-(a.publishedAt?Date.parse(a.publishedAt):0));
+  return dedupeHeadlines(ordered);
  };
  useEffect(()=>{let active=true;(async()=>{try{const sb=getSupabaseBrowserClient();const {data:{session}}=await sb.auth.getSession();if(!session?.access_token)throw new Error("Sign in to open your personalised student edition.");const {data:profile}=await sb.from("profiles").select("country_code,preferred_language,interests").eq("id",session.user.id).maybeSingle();const lang=typeof profile?.preferred_language==="string"?profile.preferred_language:"en";const code=typeof profile?.country_code==="string"?profile.country_code:"";const saved=Array.isArray(profile?.interests)?profile.interests.filter((x:unknown):x is string=>typeof x==="string"):[];if(active){setLanguage(lang);setCountry(code);setInterests(saved)}const rows=await loadStories(session.access_token);if(active){setStories(rows);setError(rows.length?"":(campus?"No education or student updates are available right now.":"No reports matched your saved interests across the available news desks."))}}catch(e){if(active)setError(e instanceof Error?e.message:"Could not load student updates.")}finally{if(active)setLoading(false)}})();return()=>{active=false}},[campus]);
  const relevant=useMemo(()=>campus?stories.filter(isCampusRelevant):stories.slice(0,30),[stories,campus]);
