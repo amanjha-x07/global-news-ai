@@ -196,6 +196,8 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
     });
     if (officialMetadataSource && isMetadataOnlyClaim && claimHasMatchingMetadata(claimText, analysisSources.find(item => metadataIds.includes(item.id))!)) {
       finalAssessment = "metadata_supported";
+    } else if (finalAssessment === "metadata_supported") {
+      finalAssessment = isMetadataOnlyClaim ? "supported" : "insufficient_evidence";
     } else if (finalAssessment !== "insufficient_evidence" && !hasSubstantiveEvidence && !hasMetadataEvidence) {
       finalAssessment = "insufficient_evidence";
     } else if (finalAssessment === "insufficient_evidence" && isMetadataOnlyClaim) {
