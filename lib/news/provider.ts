@@ -69,6 +69,7 @@ const CATEGORY_TERMS: Record<string, string> = {
   science: "(science OR research OR space OR NASA OR ISRO OR climate research OR discovery)",
   sports: "(sports OR cricket OR football OR tennis OR hockey OR Olympics OR tournament)",
   education: "(education OR university OR college OR school OR scholarship OR admissions OR students)",
+  student: "(student OR students OR school OR college OR university OR campus OR education OR scholarship OR fellowship OR internship OR placement OR admissions OR entrance exam OR board exam OR exam results OR student loan OR tuition OR hostel OR research OR online learning OR edtech OR hackathon OR olympiad OR study abroad OR youth employment OR skill development)",
   entertainment: "(entertainment OR film OR cinema OR music OR television OR books OR culture)",
   health: "(health OR medicine OR public health OR hospital OR medical research)",
   local: "(city OR local news OR municipal OR district OR state government OR public transport OR civic OR neighbourhood OR mayor OR local council)",
