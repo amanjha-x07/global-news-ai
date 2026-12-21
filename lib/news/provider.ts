@@ -148,7 +148,7 @@ const getCachedGlobalHeadlines = unstable_cache(
       params.set("startdatetime", toGdeltDateTime(startDateTime));
       params.set("enddatetime", toGdeltDateTime(endDateTime));
     } else {
-      params.set("timespan", "1d");
+      params.set("timespan", "7d");
     }
 
     const response = await fetch(`${GDELT_DOC_API}?${params.toString()}`, {
@@ -205,7 +205,7 @@ const getCachedGlobalHeadlines = unstable_cache(
     // extracts original publisher artwork lazily after the headlines are already visible.
     return articles;
   },
-  ["worldbrief-gdelt-country-category-headlines-v6"],
+  ["worldbrief-gdelt-country-category-headlines-v7"],
   { revalidate: 60 },
 );
 
@@ -261,14 +261,16 @@ async function getPublisherOgImage(articleUrl:string):Promise<string|null> {
     return null;
   } catch { return null; }
 }
-async function resolveGoogleNewsArticleUrl(articleUrl:string):Promise<string|null> {
+async function resolveGoogleNewsArticleUrl(articleUrl:string,countryCode="IN",language:NewsLanguage="en"):Promise<string|null> {
   try {
     const parsed=new URL(articleUrl);
     if(parsed.protocol!=="https:" || parsed.hostname!=="news.google.com" || !/^\/rss\/articles\//.test(parsed.pathname)) return articleUrl;
     const id=parsed.pathname.split("/").filter(Boolean).pop();
     if(!id) return null;
     const edition=new URL(articleUrl);
-    edition.search=new URLSearchParams({hl:"en-US",gl:"IN",ceid:"IN:en"}).toString();
+    const country=(countryCode||"IN").toUpperCase();
+    const locale=language==="hi"?"hi":"en";
+    edition.search=new URLSearchParams({hl:locale==="hi"?"hi-"+country:"en-"+country,gl:country,ceid:country+":"+locale}).toString();
     const pageResponse=await fetch(edition.toString(),{
       headers:{Accept:"text/html","User-Agent":"Mozilla/5.0 (compatible; WorldBrief/1.0)"},
       redirect:"follow",cache:"no-store",signal:AbortSignal.timeout(1200)
@@ -317,16 +319,16 @@ async function resolveGoogleNewsArticleUrl(articleUrl:string):Promise<string|nul
     return null;
   } catch { return null; }
 }
-async function resolveTopGoogleNewsArticles(articles:WorldBriefArticle[]):Promise<WorldBriefArticle[]> {
+async function resolveTopGoogleNewsArticles(articles:WorldBriefArticle[],countryCode="IN",language:NewsLanguage="en"):Promise<WorldBriefArticle[]> {
   const result=[...articles];
   const indexes=result.map((article,index)=>({article,index})).filter(({article})=>{
     try { return new URL(article.url).hostname==="news.google.com"; } catch { return false; }
-  }).slice(0,4);
+  }).slice(0,10);
   let next=0;
   const worker=async()=>{
     while(next<indexes.length) {
       const item=indexes[next++];
-      const resolved=await resolveGoogleNewsArticleUrl(item.article.url);
+      const resolved=await resolveGoogleNewsArticleUrl(item.article.url,countryCode,language);
       if(!resolved) continue;
       try {
         const destination=new URL(resolved);
@@ -364,7 +366,7 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
     : [categoryQuery, ...(categoryTerms ? [countryName] : [])];
   // Fetch independent RSS searches concurrently so one slow query does not
   // make the entire city desk wait for the previous request to finish.
-  const timeWindow = city && normalizedCategory === "local" ? " when:7d" : " when:3d";
+  const timeWindow = " when:7d";
   const responses = await Promise.all(queries.map(async (query) => {
     try {
       const params=new URLSearchParams({q:query+timeWindow,hl:locale,gl:code,ceid:code+":"+locale});
@@ -432,9 +434,8 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
       category:classifyArticleCategory(title,link),sourceExcerpt:sourceExcerpt.length>30?sourceExcerpt:null
     }];
   });
-  // Return the RSS edition immediately. Google News URLs redirect to the publisher;
-  // resolving lead URLs during the request added several seconds to the first paint.
-  return parsedArticles;
+  // Resolve the first publisher URLs so image enrichment can read real publisher metadata.
+  return resolveTopGoogleNewsArticles(parsedArticles,code,language);
 }
 
 export async function getGlobalHeadlines(language: NewsLanguage, countryCode?: string, category?: string): Promise<WorldBriefArticle[]> {
