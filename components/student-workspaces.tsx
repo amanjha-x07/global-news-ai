@@ -21,9 +21,9 @@ const isCampusRelevant=(s:Story)=>/student|students|school|college|university|ca
 const dedupeHeadlines=(items:Story[])=>{
  const kept:Story[]=[];
  for(const story of items){
-  const words=(story.title.toLowerCase().replace(/[^a-z0-9]+/g," ").trim().split(/\\s+/).filter(x=>x.length>2));
+  const words=(story.title.toLowerCase().replace(/[^a-z0-9]+/g," ").trim().split(/\s+/).filter(x=>x.length>2));
   const duplicate=kept.some(existing=>{
-   const other=existing.title.toLowerCase().replace(/[^a-z0-9]+/g," ").trim().split(/\\s+/).filter(x=>x.length>2);
+   const other=existing.title.toLowerCase().replace(/[^a-z0-9]+/g," ").trim().split(/\s+/).filter(x=>x.length>2);
    const a=new Set(words),b=new Set(other);
    const overlap=[...a].filter(x=>b.has(x)).length;
    return overlap/Math.max(1,Math.min(a.size,b.size))>=0.72;
@@ -37,12 +37,12 @@ export default function StudentWorkspaces({slug,title}:{slug:"student-hub"|"camp
  const campus=slug==="campus-brief";
  const t=COPY[language.split("-")[0]]||COPY.en;
  const loadStories=async(token:string)=>{
-  const categories=campus?["Education","Science","Technology"]:["Education","Technology","Business","Science","India","Sports"];
+  const categories=campus?["Education","Science","Technology"]:["For You"];
   const results=await Promise.allSettled(categories.map(async category=>{
    const res=await fetch("/api/news?category="+encodeURIComponent(category),{headers:{Authorization:"Bearer "+token},cache:"no-store"});
    const data=await res.json();
    if(!res.ok)throw new Error(data.error||"Could not load "+category+" updates.");
-   return (data.articles||[]).map((x:Record<string,unknown>)=>({id:String(x.id||x.url),title:String(x.title||""),url:String(x.url||""),publisherName:String(x.publisherName||"Publisher"),publishedAt:typeof x.publishedAt==="string"?x.publishedAt:null,category:String(x.category||category),aiSummary:typeof x.aiSummary==="string"?x.aiSummary:null})).filter((x:Story)=>x.title&&(x.url.startsWith("https://")||x.url.startsWith("http://"))) as Story[];
+   return (data.articles||[]).map((x:Record<string,unknown>)=>({id:String(x.id||x.url),title:String(x.title||""),url:String(x.url||""),publisherName:String(x.publisherName||"Publisher"),publishedAt:typeof x.publishedAt==="string"?x.publishedAt:null,category:String(x.category||category),aiSummary:typeof x.aiSummary==="string"?x.aiSummary:null} )).filter((x:Story)=>x.title&&!/^(latest news|india news|breaking news|top news|news today|latest updates)\b/i.test(x.title.trim())&&(x.url.startsWith("https://")||x.url.startsWith("http://"))) as Story[];
   }));
   const merged=new Map<string,Story>();
   for(const result of results)if(result.status==="fulfilled")for(const story of result.value)merged.set(story.url,story);
