@@ -198,10 +198,13 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
         return host.endsWith(".gov.in") || host.endsWith(".nic.in") || host === "presidentofindia.nic.in";
       } catch { return false; }
     });
-    if (officialMetadataSource && isMetadataOnlyClaim && metadataIds.some(id => {
+    const claimIsAboutPublishedRecord = /\b(?:publisher|official site|official website|page|record|listing|lists|listed|publishes|published|publication)\b/i.test(claimText);
+    if (officialMetadataSource && isMetadataOnlyClaim && claimIsAboutPublishedRecord && metadataIds.some(id => {
       const source = analysisSources.find(item => item.id === id);
       return Boolean(source && claimHasMatchingMetadata(claimText, source));
     })) {
+      // Official metadata can verify only a narrowly worded claim about the existence
+      // of the published page/record, never the event described by its headline.
       finalAssessment = "metadata_supported";
     } else if (!hasSubstantiveEvidence && isMetadataOnlyClaim) {
       // Ordinary publisher headlines identify what was reported, not whether the underlying
