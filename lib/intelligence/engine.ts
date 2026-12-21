@@ -1,8 +1,9 @@
 export const INTELLIGENCE_DOMAINS = ["india","world","local","business","technology","science","sports","education","entertainment","live","research","evidence"] as const;
 export type IntelligenceDomain = typeof INTELLIGENCE_DOMAINS[number];
 export type IntelligenceSource = { id: string; title: string; publisher: string; url: string; publishedAt?: string | null; excerpt?: string | null };
-export type IntelligenceClaim = { claim: string; assessment: "supported" | "challenged" | "conflicting" | "insufficient_evidence"; evidenceSourceIds: string[]; explanation: string; uncertainty: string };
-export type IntelligenceResult = { domain: IntelligenceDomain; language: string; summary: string; background: string; whyItMatters: string; keyFacts: string[]; openQuestions: string[]; claims: IntelligenceClaim[]; sourceComparison: string[]; limitations: string[]; generatedAt: string };
+export type IntelligenceClaim = { claim: string; assessment: "supported" | "challenged" | "conflicting" | "insufficient_evidence"; evidenceSourceIds: string[]; evidenceBasis: "substantive_excerpt" | "headline_metadata" | "mixed" | "none"; explanation: string; uncertainty: string };
+export type EvidenceSourceRecord = { id: string; publisher: string; title: string; publishedAt: string | null; evidenceType: "substantive_excerpt" | "headline_metadata" };
+export type IntelligenceResult = { domain: IntelligenceDomain; language: string; summary: string; background: string; whyItMatters: string; keyFacts: string[]; openQuestions: string[]; claims: IntelligenceClaim[]; sourceComparison: string[]; sourceRecords: EvidenceSourceRecord[]; limitations: string[]; generatedAt: string };
 
 const MAX_SOURCES = 8;
 const MAX_TEXT = 1400;
@@ -202,6 +203,7 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
       assessment: finalAssessment,
       evidenceSourceIds,
       explanation: (explanation + metadataNote + downgradeNote).slice(0, 850),
+      evidenceBasis: hasSubstantiveEvidence && hasMetadataEvidence ? "mixed" : hasSubstantiveEvidence ? "substantive_excerpt" : hasMetadataEvidence ? "headline_metadata" : "none",
       uncertainty: typeof claim.uncertainty === "string" ? claim.uncertainty.slice(0, 500) : "",
     }];
   });
@@ -214,6 +216,9 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
       ? `${source.publisher}: “${source.title}”. Supplied excerpt: “${excerpt.slice(0, 260)}”`
       : `${source.publisher}: “${source.title}”. Only title/metadata was supplied; report details are not available for comparison.`;
   }).slice(0, 8);
+  const sourceRecords: EvidenceSourceRecord[] = analysisSources.map(source => ({ id: source.id, publisher: source.publisher, title: source.title, publishedAt: source.publishedAt || null, evidenceType: hasSubstantiveExcerpt(source) ? "substantive_excerpt" : "headline_metadata" }));
+  const evidenceMetadataOnly = input.domain === "evidence" && sourceRecords.every(source => source.evidenceType === "headline_metadata");
+  const evidenceKeyFacts = evidenceMetadataOnly ? sourceRecords.map(source => "Publisher record: " + source.publisher + " lists the title: " + source.title + (source.publishedAt ? ". Publisher-reported publication time: " + source.publishedAt : ". Publication time was not supplied.") ) : list(parsed.keyFacts);
   const storyLensMetadataOnly = input.domain === "research" && analysisSources.every(source => !hasSubstantiveExcerpt(source));
   return {
     domain: input.domain,
@@ -221,10 +226,11 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
     summary: storyLensMetadataOnly ? (typeof parsed.summary === "string" ? parsed.summary.slice(0, 900) + " Only headline metadata was supplied; article details and underlying claims are not verified here." : "Only headline metadata was supplied; the full story cannot be reliably explained from the available material.") : typeof parsed.summary === "string" ? parsed.summary.slice(0, 1800) : "Insufficient information for a reliable summary.",
     background: storyLensMetadataOnly ? "The supplied records contain titles and publisher details, but no substantive article text. The event background, named participants, and supporting documents are not available in this material." : typeof parsed.background === "string" ? parsed.background.slice(0, 1800) : "The supplied reports do not provide enough background context.",
     whyItMatters: storyLensMetadataOnly ? "The available material does not establish the story’s wider effects or consequences. Those cannot be assessed without the report details and supporting evidence." : typeof parsed.whyItMatters === "string" ? parsed.whyItMatters.slice(0, 1400) : "The wider significance cannot be established from the supplied source material.",
-    keyFacts: storyLensMetadataOnly ? [] : list(parsed.keyFacts),
+    keyFacts: storyLensMetadataOnly ? [] : input.domain === "evidence" ? evidenceKeyFacts : list(parsed.keyFacts),
     openQuestions: list(parsed.openQuestions),
     claims,
     sourceComparison,
+    sourceRecords,
     limitations: list(parsed.limitations),
     generatedAt: new Date().toISOString(),
   };
