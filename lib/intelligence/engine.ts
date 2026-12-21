@@ -35,6 +35,32 @@ function claimHasMatchingMetadata(claim: string, source: IntelligenceSource): bo
   const attributionClaim = /\b(reports?|reported|said|says|stated|states|highlighted|announced|according to|backs?|supports?|celebrated|held)\b/i.test(claim) || /(?:कहा|बताया|उल्लेख किया|प्रकाश डाला|घोषणा की|जारी की|के अनुसार|समर्थन किया|आयोजित किया)/u.test(claim);
   return (pageClaim && pageMetadata && overlap >= 2 && ratio >= 0.25) || (overlap >= 3 && ratio >= 0.55 && attributionClaim);
 }
+function cleanSourceExcerpt(value: string): string {
+  const entities: Record<string, string> = { amp: "&", quot: '"', apos: "'", nbsp: " ", lt: "<", gt: ">" };
+  return value
+    .replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, " ")
+    .replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&(#x[0-9a-f]+|#\\d+|[a-z]+);/gi, (_match, entity: string) => {
+      if (entity[0] === "#") {
+        const code = entity[1]?.toLowerCase() === "x" ? parseInt(entity.slice(2), 16) : parseInt(entity.slice(1), 10);
+        return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : " ";
+      }
+      return entities[entity.toLowerCase()] ?? " ";
+    })
+    .replace(/https?:\\/\\/[^\\s"'<>]+/gi, " ")
+    .replace(/\\s+/g, " ")
+    .trim()
+    .slice(0, MAX_TEXT);
+}
+function hasSubstantiveExcerpt(source: IntelligenceSource): boolean {
+  const excerpt = source.excerpt?.trim() || "";
+  if (excerpt.length < 160 || excerpt.split(/\\s+/).filter(Boolean).length < 25) return false;
+  const words = (value: string) => new Set(value.toLocaleLowerCase().match(/[\\p{L}\\p{N}]{3,}/gu) || []);
+  const excerptWords = words(excerpt);
+  const titleWords = words(source.title);
+  return [...excerptWords].filter(word => !titleWords.has(word)).length >= 8;
+}
 const validUrl = (value: string) => { try { const url = new URL(value); return url.protocol === "https:" || url.protocol === "http:"; } catch { return false; } };
 
 export function validateIntelligenceInput(value: unknown): { domain: IntelligenceDomain; language: string; sources: IntelligenceSource[] } | null {
@@ -56,7 +82,7 @@ export function validateIntelligenceInput(value: unknown): { domain: Intelligenc
       publisher: source.publisher.slice(0, 100),
       url: source.url,
       publishedAt: typeof source.publishedAt === "string" ? source.publishedAt.slice(0, 80) : null,
-      excerpt: typeof source.excerpt === "string" ? source.excerpt.slice(0, MAX_TEXT) : null,
+      excerpt: typeof source.excerpt === "string" ? cleanSourceExcerpt(source.excerpt) : null,
     });
   }
   if (new Set(sources.map(source => source.id)).size !== sources.length) return null;
@@ -90,6 +116,7 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
     "Extract the main development and distinct factual claims from the supplied reports. Separate (A) what a publisher page/title visibly establishes, (B) what a named person or institution is reported to have said, and (C) whether the underlying factual, numerical, legal, or economic assertion is independently substantiated. Metadata can support only narrow claims about a page existing, its publisher, its visible title, or its clearly signalled content type (such as photo gallery/archive); it cannot establish match results, performance, policy adoption, or underlying event facts. A headline can support a carefully attributed claim that the publisher reports a named person highlighted a topic only when the title itself clearly says that; phrase it as a report/attribution, not as independent verification. Never use metadata to support figures, percentages, legal conclusions, outcomes, or substantive event claims unless the exact relevant figure/detail is visible in the supplied title or excerpt. Substantive factual claims require a relevant, substantive excerpt. Do not force every claim through one word-count threshold: assess whether the cited material is actually relevant to that specific claim. If only a headline or opinion headline is available, classify the underlying substantive claim as insufficient_evidence.",
     "Identify whether each report is news, analysis, or opinion when that is clear from its title or supplied excerpt. Attribute opinions and arguments to the publisher; never present an editorial position as an established fact or as the view of all investors, officials, or experts.",
     "Make every briefing specific to the selected story and its topic. Do not use generic filler such as broad statements about markets, society, or the economy unless you clearly label it as general context and explain why it relates to the supplied reporting.",
+    "For StoryLens, if the selected source has only a headline/title and no substantive article excerpt, do not invent background, broad significance, causes, impacts, stakeholders, or context. Say plainly that only headline metadata is available; keep Background and Why It Matters narrowly about what is missing, not generic commentary. Do not turn a related-topic article into a claim about the selected story or call it corroboration unless it addresses the same event and claim.",
     "When the only material is an opinion headline or title, explain the precise argument the publisher is making and explicitly say that the headline does not identify the underlying facts, named people, data, or actions. Do not simply restate the headline. In Background, say what context is missing rather than inventing a backstory. In Why It Matters, distinguish general possible significance from any impact actually demonstrated by the source.",
     "Use related reports only when they clearly concern the same event, claim, or development. Shared country, category, or broad topic is not enough to treat another report as corroboration. If no genuinely related source or substantive excerpt is available, say so plainly and keep the explanation concise rather than manufacturing a multi-source comparison.",
     "Assessment meanings: supported = the cited material supports the precise, narrowly worded claim; challenged = a supplied substantive excerpt directly disputes it; conflicting = supplied substantive excerpts materially disagree; insufficient_evidence = the supplied material does not establish the claim. A page-existence/content-type claim may be supported by matching metadata. A statement-attribution claim may be supported by a headline that explicitly attributes that statement, but the explanation must say this verifies only that it was reported, not that the statement itself is true. Numerical and impact claims require the exact figures and relevant context in substantive source text; repetition across publishers is not independent verification.",
@@ -187,13 +214,14 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
       ? `${source.publisher}: “${source.title}”. Supplied excerpt: “${excerpt.slice(0, 260)}”`
       : `${source.publisher}: “${source.title}”. Only title/metadata was supplied; report details are not available for comparison.`;
   }).slice(0, 8);
+  const storyLensMetadataOnly = input.domain === "research" && analysisSources.every(source => !hasSubstantiveExcerpt(source));
   return {
     domain: input.domain,
     language: input.language,
-    summary: typeof parsed.summary === "string" ? parsed.summary.slice(0, 1800) : "Insufficient information for a reliable summary.",
-    background: typeof parsed.background === "string" ? parsed.background.slice(0, 1800) : "The supplied reports do not provide enough background context.",
-    whyItMatters: typeof parsed.whyItMatters === "string" ? parsed.whyItMatters.slice(0, 1400) : "The wider significance cannot be established from the supplied source material.",
-    keyFacts: list(parsed.keyFacts),
+    summary: storyLensMetadataOnly ? (typeof parsed.summary === "string" ? parsed.summary.slice(0, 900) + " Only headline metadata was supplied; article details and underlying claims are not verified here." : "Only headline metadata was supplied; the full story cannot be reliably explained from the available material.") : typeof parsed.summary === "string" ? parsed.summary.slice(0, 1800) : "Insufficient information for a reliable summary.",
+    background: storyLensMetadataOnly ? "The supplied records contain titles and publisher details, but no substantive article text. The event background, named participants, and supporting documents are not available in this material." : typeof parsed.background === "string" ? parsed.background.slice(0, 1800) : "The supplied reports do not provide enough background context.",
+    whyItMatters: storyLensMetadataOnly ? "The available material does not establish the story’s wider effects or consequences. Those cannot be assessed without the report details and supporting evidence." : typeof parsed.whyItMatters === "string" ? parsed.whyItMatters.slice(0, 1400) : "The wider significance cannot be established from the supplied source material.",
+    keyFacts: storyLensMetadataOnly ? [] : list(parsed.keyFacts),
     openQuestions: list(parsed.openQuestions),
     claims,
     sourceComparison,
