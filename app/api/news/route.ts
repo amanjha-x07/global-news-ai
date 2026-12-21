@@ -151,16 +151,19 @@ export async function GET(request: NextRequest) {
         : requestedSection
           ? personalizeStoriesForSection(articles, interests, requestedSection)
           : personalizeStoriesForSection(articles, interests, "");
-    // Translate only the first two screens worth of personalised headlines.
-    // Keep the first screen fast: 30 cards are enough for the feature workspace,
-    // and bound translation/AI enrichment to three concurrent batches.
-    articles = articles.slice(0, 30);
+    const offsetValue = Number(request.nextUrl.searchParams.get("offset") ?? "0");
+    const limitValue = Number(request.nextUrl.searchParams.get("limit") ?? "30");
+    const offset = Number.isInteger(offsetValue) && offsetValue >= 0 ? Math.min(offsetValue, 500) : 0;
+    const limit = Number.isInteger(limitValue) && limitValue >= 1 ? Math.min(limitValue, 30) : 30;
+    const totalAvailable = articles.length;
+    articles = articles.slice(offset, offset + limit);
+    const hasMore = offset + articles.length < totalAvailable;
     if (language !== "en") {
       const { translateNewsTitles } = await import("@/lib/news/translate");
       articles = await translateNewsTitles(articles, language);
     }
     const enrichedArticles = await addAiNewsBriefs(articles, language === "hi" ? "hi" : "en");
-    return NextResponse.json({ articles: enrichedArticles, interests, personalized: true, language, countryCode, cityName: providerCategory === "local" ? cityName || null : null, edition: "country", aiBriefs: Boolean(process.env.GEMINI_API_KEY), providers: { gdelt: liveArticles.length > 0, googleNews: googleArticles.length > 0, pib: pibArticles.length > 0, archive: archivedArticles.length > 0 }, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
+    return NextResponse.json({ articles: enrichedArticles, hasMore, nextOffset: offset + enrichedArticles.length, interests, personalized: true, language, countryCode, cityName: providerCategory === "local" ? cityName || null : null, edition: "country", aiBriefs: Boolean(process.env.GEMINI_API_KEY), providers: { gdelt: liveArticles.length > 0, googleNews: googleArticles.length > 0, pib: pibArticles.length > 0, archive: archivedArticles.length > 0 }, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
       { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     const code = error instanceof Error ? error.message : "NEWS_PROVIDER_UPSTREAM_ERROR";
