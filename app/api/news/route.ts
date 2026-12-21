@@ -130,7 +130,9 @@ export async function GET(request: NextRequest) {
           ? personalizeStoriesForSection(articles, interests, requestedSection)
           : personalizeStoriesForSection(articles, interests, "");
     // Translate only the first two screens worth of personalised headlines.
-    articles = articles.slice(0, 60);
+    // Keep the first screen fast: 30 cards are enough for the feature workspace,
+    // and bound translation/AI enrichment to three concurrent batches.
+    articles = articles.slice(0, 30);
     if (language !== "en") {
       const { translateNewsTitles } = await import("@/lib/news/translate");
       articles = await translateNewsTitles(articles, language);
