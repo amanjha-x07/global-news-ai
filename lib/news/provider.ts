@@ -287,8 +287,7 @@ async function resolveGoogleNewsArticleUrl(articleUrl:string,countryCode="IN",la
     const timestamp=signatureTag.match(/\bdata-n-a-ts=["'](\d+)["']/i)?.[1];
     const signature=signatureTag.match(/\bdata-n-a-sg=["']([^"']+)["']/i)?.[1];
     if(!timestamp||!signature) return null;
-    const gl=(countryCode||"IN").toUpperCase();
-    const locale=language==="hi"?"hi":"en";
+    const gl=country;
     const hl=locale==="hi"?"hi-"+gl:"en-"+gl;
     const ceid=gl+":"+locale;
     const context=[
