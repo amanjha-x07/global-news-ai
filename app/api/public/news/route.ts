@@ -116,6 +116,11 @@ export async function GET(request: NextRequest) {
     const articles = Array.from(merged.values()).sort((a, b) =>
       (b.publishedAt ? Date.parse(b.publishedAt) : 0) - (a.publishedAt ? Date.parse(a.publishedAt) : 0)
     );
+    articles.sort((a, b) => {
+      const aTime = a.publishedAt ? Date.parse(a.publishedAt) : 0;
+      const bTime = b.publishedAt ? Date.parse(b.publishedAt) : 0;
+      return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0);
+    });
     const offsetValue = Number(request.nextUrl.searchParams.get("offset") ?? "0");
     const limitValue = Number(request.nextUrl.searchParams.get("limit") ?? "30");
     const offset = Number.isInteger(offsetValue) && offsetValue >= 0 ? Math.min(offsetValue, 500) : 0;
