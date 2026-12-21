@@ -287,7 +287,10 @@ async function resolveGoogleNewsArticleUrl(articleUrl:string,countryCode="IN",la
     const timestamp=signatureTag.match(/\bdata-n-a-ts=["'](\d+)["']/i)?.[1];
     const signature=signatureTag.match(/\bdata-n-a-sg=["']([^"']+)["']/i)?.[1];
     if(!timestamp||!signature) return null;
-    const hl="en-US",gl="IN",ceid="IN:en";
+    const gl=(countryCode||"IN").toUpperCase();
+    const locale=language==="hi"?"hi":"en";
+    const hl=locale==="hi"?"hi-"+gl:"en-"+gl;
+    const ceid=gl+":"+locale;
     const context=[
       [hl,gl,["FINANCE_TOP_INDICES","WEB_TEST_1_0_0"],null,null,1,1,ceid,null,180,null,null,null,null,null,0,null,null,[1608992183,723341000]],
       hl,gl,1,[2,3,4,8],1,0,"655000234",0,0,null,0
