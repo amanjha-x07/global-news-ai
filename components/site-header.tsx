@@ -17,8 +17,8 @@ const personalItems = [
 const newsItems = [
   { symbol: "▤", title: "Saved Articles", description: "Your bookmarked stories" },
   { symbol: "◷", title: "Reading History", description: "Stories you have explored" },
-  { symbol: "✦", title: "Trending Now", description: "Breaking and recently published stories", href: "/trending" },
-  { symbol: "▤", title: "Today’s Newspaper", description: "Daily edition and previous dates", href: "/newspaper" },
+  { symbol: "✦", title: "Trending Now", description: "Breaking and recently published stories", href: "/trending", ready: true },
+  { symbol: "▤", title: "Today’s Newspaper", description: "Daily edition and previous dates", href: "/newspaper", ready: true },
   { symbol: "◷", title: "My Daily Briefing", description: "A daily news overview for you" },
   { symbol: "⌖", title: "Followed Topics & Publishers", description: "Your favourite sources and topics" },
 ];
