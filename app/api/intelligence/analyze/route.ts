@@ -17,21 +17,21 @@ const decodeFeedText = (value: string) => value
 async function findRelatedReports(title: string, language: string, countryCode: string, exactEvent = false) {
   if (!title.trim() || !/^[A-Z]{2}$/.test(countryCode)) return [];
   const locale = language === "hi" ? "hi" : "en";
-  const words = title.toLocaleLowerCase().replace(/[^\\p{L}\\p{N} ]/gu, " ").split(/\\s+/).filter(Boolean);
+  const words = title.toLocaleLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s+/).filter(Boolean);
   const stopWords = new Set(["the","a","an","to","in","on","at","of","for","and","with","from","by","is","are","will","be","this","that","india"]);
   const distinctive = words.filter(word => word.length > 2 && !stopWords.has(word));
   const phrase = distinctive.slice(0, 5).join(" ");
   const queries = exactEvent
-    ? [...new Set([\x60"\x60 + title.slice(0, 150) + \x60"\x60, \x60"\x60 + phrase + \x60" Delhi\x60, distinctive.slice(0, 7).join(" ")])]
+    ? [...new Set(['"' + title.slice(0, 150) + '"', '"' + phrase + '" Delhi', distinctive.slice(0, 7).join(" ")])]
     : [title.slice(0, 180)];
   const canonicalUrl = (value: string) => {
     try {
       const url = new URL(value); url.hash = "";
       for (const key of [...url.searchParams.keys()]) if (/^(utm_|fbclid|gclid|ocid|ref|source)/i.test(key)) url.searchParams.delete(key);
-      return url.toString().replace(/\\/$/, "").toLowerCase();
+      return url.toString().replace(/\/$/, "").toLowerCase();
     } catch { return value.trim().toLowerCase(); }
   };
-  const fetchQuery = async (query: string) => {
+  const fetchQuery = async (query: string, queryIndex: number) => {
     const params = new URLSearchParams({
       q: query,
       hl: locale + "-" + countryCode,
@@ -46,21 +46,21 @@ async function findRelatedReports(title: string, language: string, countryCode: 
       });
       if (!response.ok) return [];
       const xml = await response.text();
-      const blocks = xml.match(/<item(?:\\s[^>]*)?>[\\s\\S]*?<\\/item>/gi) || [];
+      const blocks = xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
       return blocks.slice(0, 12).flatMap((block, index) => {
         const tag = (name: string) => {
-          const match = block.match(new RegExp("<" + name + "(?:\\\\s[^>]*)?>([\\\\s\\S]*?)</" + name + ">", "i"));
+          const match = block.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + name + ">", "i"));
           return match ? decodeFeedText(match[1]) : "";
         };
         const rawTitle = tag("title");
-        const publisher = rawTitle.match(/\\s+-\\s+([^-]+)$/)?.[1]?.trim() || "Google News";
-        const headline = rawTitle.replace(/\\s+-\\s+[^-]+$/, "").trim();
+        const publisher = rawTitle.match(/\s+-\s+([^-]+)$/)?.[1]?.trim() || "Google News";
+        const headline = rawTitle.replace(/\s+-\s+[^-]+$/, "").trim();
         const url = tag("link");
-        if (!headline || !/^https?:\\/\\//i.test(url)) return [];
+        if (!headline || !/^https?:\/\//i.test(url)) return [];
         const excerpt = tag("description").slice(0, 1200);
         const date = tag("pubDate");
         return [{
-          id: "related" + index + "-" + Math.abs(query.length),
+          id: "related-" + queryIndex + "-" + index,
           title: headline.slice(0, 280),
           publisher: publisher.slice(0, 100),
           url,
