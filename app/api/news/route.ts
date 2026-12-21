@@ -28,6 +28,11 @@ function getRequestedDateRange(request: NextRequest): { start: string; end: stri
 
 
 
+function isStudentRelevantArticle(article: WorldBriefArticle): boolean {
+  const text = [article.title, article.category || "", article.sourceExcerpt || ""].join(" ").toLowerCase();
+  return /student|students|pupil|school|college|university|campus|education|educational|scholarship|fellowship|student grant|stipend|student loan|tuition|hostel|admission|entrance exam|board exam|competitive exam|exam result|exam date|exam schedule|syllabus|academic|faculty|teacher|internship|apprenticeship|placement|campus recruitment|job fair|graduate job|career opportunity|youth employment|skill development|vocational training|online learning|edtech|digital learning|research|laboratory|scientist|innovation|hackathon|olympiad|study abroad|international student|education policy|education budget|विद्यार्थी|छात्र|स्कूल|विद्यालय|कॉलेज|विश्वविद्यालय|शिक्षा|छात्रवृत्ति|प्रवेश|परीक्षा|इंटर्नशिप|रोजगार|अनुसंधान/i.test(text);
+}
+
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 export async function GET(request: NextRequest) {
@@ -71,7 +76,7 @@ export async function GET(request: NextRequest) {
     const isCurrentEdition = Boolean(range && Date.now() >= Date.parse(range.start) && Date.now() < Date.parse(range.end));
     const requestedSection = request.nextUrl.searchParams.get("category") || request.nextUrl.searchParams.get("section") || "";
     const sectionSlug = requestedSection.toLowerCase().replace(/&/g, "and").replace(/\s+/g, " ").trim();
-    const providerCategory = sectionSlug === "storylens" ? "" : sectionSlug === "business and economy" ? "business" : sectionSlug === "technology and ai" ? "technology" : sectionSlug === "science and research" ? "science" : sectionSlug === "city and local news" ? "local" : sectionSlug === "my country" ? "country" : sectionSlug;
+    const providerCategory = sectionSlug === "student hub" ? "student" : sectionSlug === "storylens" ? "" : sectionSlug === "business and economy" ? "business" : sectionSlug === "technology and ai" ? "technology" : sectionSlug === "science and research" ? "science" : sectionSlug === "city and local news" ? "local" : sectionSlug === "my country" ? "country" : sectionSlug;
     const isCityLocalDesk = providerCategory === "local" && Boolean(cityName);
     const archivePromise = isCityLocalDesk
       ? Promise.resolve([] as WorldBriefArticle[])
@@ -122,7 +127,9 @@ export async function GET(request: NextRequest) {
 
     // BriefCast is a true For You edition: only stories matching saved interests
     // are selected when interests exist. Other desks keep their section ranking.
-    articles = sectionSlug === "for you"
+    articles = sectionSlug === "student hub"
+      ? articles.filter(isStudentRelevantArticle)
+      : sectionSlug === "for you"
       ? personalizeStories(articles, interests)
       : sectionSlug === "storylens"
         ? (() => { const matched = personalizeStories(articles, interests); const counts = new Map<string, number>(); const diverse: WorldBriefArticle[] = []; for (const article of matched) { const category = (article.category || "Other").trim().toLowerCase(); const count = counts.get(category) || 0; if (count >= 6) continue; counts.set(category, count + 1); diverse.push(article); if (diverse.length >= 60) break; } return diverse; })()
