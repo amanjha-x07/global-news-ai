@@ -143,7 +143,7 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
     "Create a structured, reader-friendly evidence report. Return only JSON with keys summary, background, whyItMatters, keyFacts, openQuestions, claims, sourceComparison, limitations. summary should explain the central development in plain language, not merely repeat the headline. background gives relevant context from supplied excerpts only; whyItMatters explains significance without political persuasion or unsupported causal claims; keyFacts lists concrete facts directly supported by excerpts (do not pad with headline restatements); openQuestions lists the important missing details. Include several concise, distinct claims only when the material supports them; otherwise state that evidence is limited. Each claim has claim, assessment, evidenceSourceIds, explanation, uncertainty. Write all explanatory text in " + languageName + ".",
     "Domain: " + input.domain,
     "Sources JSON: " + JSON.stringify(analysisSources),
-  ].join("\\n");
+  ].join("\n");
   let response: Response | null = null;
   let providerError = "";
   for (const [index, model] of ["gemini-3.8-flash", "gemini-3.5-flash-lite"].entries()) {
