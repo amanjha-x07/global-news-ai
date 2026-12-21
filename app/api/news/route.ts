@@ -33,6 +33,17 @@ function isStudentRelevantArticle(article: WorldBriefArticle): boolean {
   return /student|students|pupil|school|college|university|campus|education|educational|scholarship|fellowship|student grant|stipend|student loan|tuition|hostel|admission|entrance exam|board exam|competitive exam|exam result|exam date|exam schedule|syllabus|academic|faculty|teacher|internship|apprenticeship|placement|campus recruitment|job fair|graduate job|career opportunity|youth employment|skill development|vocational training|online learning|edtech|digital learning|research|laboratory|scientist|innovation|hackathon|olympiad|study abroad|international student|education policy|education budget|विद्यार्थी|छात्र|स्कूल|विद्यालय|कॉलेज|विश्वविद्यालय|शिक्षा|छात्रवृत्ति|प्रवेश|परीक्षा|इंटर्नशिप|रोजगार|अनुसंधान/i.test(text);
 }
 
+
+function isExamPrepRelevantArticle(article: WorldBriefArticle): boolean {
+  const title = article.title.toLowerCase();
+  const category = (article.category || "").toLowerCase();
+  const text = [title, category, article.sourceExcerpt || ""].join(" ").toLowerCase();
+  if (/annual festival|school celebrates|quote of the day|campus fest|faculty explains|student builds startup|startup founder profile/i.test(title)) return false;
+  const highValue = /parliament|government|ministry|cabinet|supreme court|high court|bill\\b|act\\b|policy|scheme|budget|rbi|reserve bank|sebi|election commission|isro|drdo|united nations|g20|brics|summit|treaty|bilateral|foreign affairs|international relations|inflation|gdp|repo rate|fiscal|monetary|trade deal|fta|climate|environment|biodiversity|conservation|renewable|space mission|research breakthrough|scientific study|public health|epidemic|vaccine|defence|military exercise|missile|award|index|ranking|census|report released|survey finds|exam notification|admission|scholarship|fellowship|entrance test|syllabus|result declared|education policy|ugc|nta|upsc|ssc|नीति|योजना|संसद|मंत्रालय|आरबीआई|बजट|इसरो|शोध|परीक्षा|छात्रवृत्ति/i.test(text);
+  const relevantCategory = /government|policy|econom|business|science|technology|environment|world|international|education|health|defence|sports|current affairs/i.test(category);
+  return highValue || (relevantCategory && /announces?|approves?|launches?|releases?|reports?|issues?|signs?|passes?|introduces?|records?|rises?|falls?|wins?|hosts?|meets?|जारी|शुरू|घोषणा|मंजूरी/i.test(title));
+}
+
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 export async function GET(request: NextRequest) {
@@ -76,7 +87,7 @@ export async function GET(request: NextRequest) {
     const isCurrentEdition = Boolean(range && Date.now() >= Date.parse(range.start) && Date.now() < Date.parse(range.end));
     const requestedSection = request.nextUrl.searchParams.get("category") || request.nextUrl.searchParams.get("section") || "";
     const sectionSlug = requestedSection.toLowerCase().replace(/&/g, "and").replace(/\s+/g, " ").trim();
-    const providerCategory = sectionSlug === "student hub" ? "student" : sectionSlug === "storylens" ? "" : sectionSlug === "business and economy" ? "business" : sectionSlug === "technology and ai" ? "technology" : sectionSlug === "science and research" ? "science" : sectionSlug === "city and local news" ? "local" : sectionSlug === "my country" ? "country" : sectionSlug;
+    const providerCategory = sectionSlug === "student hub" ? "student" : sectionSlug === "examprep" || sectionSlug === "fact check" ? "" : sectionSlug === "storylens" ? "" : sectionSlug === "business and economy" ? "business" : sectionSlug === "technology and ai" ? "technology" : sectionSlug === "science and research" ? "science" : sectionSlug === "city and local news" ? "local" : sectionSlug === "my country" ? "country" : sectionSlug;
     const isCityLocalDesk = providerCategory === "local" && Boolean(cityName);
     const archivePromise = isCityLocalDesk
       ? Promise.resolve([] as WorldBriefArticle[])
@@ -129,7 +140,11 @@ export async function GET(request: NextRequest) {
     // are selected when interests exist. Other desks keep their section ranking.
     articles = sectionSlug === "student hub"
       ? articles.filter(isStudentRelevantArticle)
-      : sectionSlug === "for you"
+      : sectionSlug === "examprep"
+        ? articles.filter(isExamPrepRelevantArticle)
+        : sectionSlug === "fact check"
+          ? articles
+          : sectionSlug === "for you"
       ? personalizeStories(articles, interests)
       : sectionSlug === "storylens"
         ? (() => { const matched = personalizeStories(articles, interests); const counts = new Map<string, number>(); const diverse: WorldBriefArticle[] = []; for (const article of matched) { const category = (article.category || "Other").trim().toLowerCase(); const count = counts.get(category) || 0; if (count >= 6) continue; counts.set(category, count + 1); diverse.push(article); if (diverse.length >= 60) break; } return diverse; })()
