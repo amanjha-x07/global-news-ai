@@ -123,9 +123,10 @@ function keepOneBreakingStory<T extends PersonalizableStory>(matched: T[], candi
 export function personalizeStories<T extends PersonalizableStory>(stories: T[], interests: string[]): T[] {
   const selected = [...new Set(interests.map(value => value.trim()).filter(Boolean))].slice(0, 80);
   if (!selected.length) return [];
-  const matched = stories
+  // Keep the complete feed: matching interests rank stories first instead of
+  // acting as a hard allow-list that can make signed-in desks look empty.
+  return stories
     .map((story, index) => ({ story, index, relevance: scoreStory(story, selected) }))
-    .filter(item => item.relevance > 0)
     .sort((a, b) => {
       if (b.relevance !== a.relevance) return b.relevance - a.relevance;
       const aTime = a.story.publishedAt ? Date.parse(a.story.publishedAt) : 0;
@@ -133,7 +134,6 @@ export function personalizeStories<T extends PersonalizableStory>(stories: T[], 
       return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0) || a.index - b.index;
     })
     .map(item => item.story);
-  return matched;
 }
 
 
@@ -225,17 +225,16 @@ export function personalizeStoriesForSection<T extends PersonalizableStory>(
     return matched;
   }
   const scoped = stories.filter(story => storyBelongsToSection(story, key));
-  if (!interests.length) return [];
   const selected = [...new Set(interests.map(value => value.trim()).filter(Boolean))].slice(0, 80);
-  const matched = scoped
-    .map((story, index) => ({ story, index, relevance: scoreStory(story, selected), published: story.publishedAt ? Date.parse(story.publishedAt) : 0 }))
-    .filter(item => item.relevance > 0)
+  // Section membership remains the content boundary; interests only rank
+  // stories within that desk so valid reports are never discarded.
+  return scoped
+    .map((story, index) => ({ story, index, relevance: selected.length ? scoreStory(story, selected) : 0, published: story.publishedAt ? Date.parse(story.publishedAt) : 0 }))
     .sort((a, b) => {
       if (b.relevance !== a.relevance) return b.relevance - a.relevance;
       return (Number.isFinite(b.published) ? b.published : 0) - (Number.isFinite(a.published) ? a.published : 0) || a.index - b.index;
     })
     .map(item => item.story);
-  return matched;
 }
 
 /** Return only the saved topics that belong to the currently open desk. */
