@@ -104,9 +104,9 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
     "For every claim, state the exact proposition being tested, the supplied source IDs that actually bear on it, the evidence type (headline metadata, substantive excerpt, official primary document, independent reporting, analysis/opinion), what the material establishes, and the precise gap. Never infer source quality from brand reputation alone.",
     "For numerical claims such as funding totals, identify the missing audit trail: underlying transactions, inclusion/exclusion criteria, time window, currency conversion, equity/debt distinction, dataset/provider, and calculation method. Do not invent these details. For forecasts, separate a publisher's reported forecast from a realised outcome and identify the forecast author, assumptions, horizon, and uncertainty if supplied.",
     "Distinguish four levels: (1) source record exists, (2) publisher reports the claim, (3) supplied evidence substantiates the claim, (4) independent corroboration exists. Do not collapse these levels. Two headlines repeating a figure are not independent corroboration.",
-    "For headline-only sources, say exactly that the title shows the publisher is reporting the claim, but the underlying figure/event is not verified from supplied material. Never describe a title as an excerpt. Never treat AI-generated summaries as publisher evidence.",
+    "For headline-only sources, say exactly that the title shows the publisher is reporting the claim, but the underlying figure/event is not verified from supplied material. Never describe a title as an excerpt. Never treat AI-generated summaries as publisher evidence. Keep each claim explanation to one concise sentence: state what the headline establishes and what it does not verify. Do not append a second generic metadata disclaimer or repeat the same limitation in uncertainty.",
     "For official primary-source domains such as .gov.in and .nic.in, distinguish the existence of an official published record from the real-world event and from the contents of that record. A matching official title may support only a narrowly worded claim that the official site lists/publishes an address, notice, order, or event record (metadata_supported); it does not prove the speech contents, policy effect, or every underlying event detail. Phrase the claim as “The official source record lists…” rather than asserting more than the metadata shows. For ordinary publisher headline metadata, do not use this official-record treatment.",
-    "Build a useful audit even when evidence is weak: identify which exact documents, datasets, named sources, methodology notes, filings, or independent records would be needed to verify each unresolved claim. These are verification requirements, not claims that such records were found.",
+    "Build a useful audit even when evidence is weak: identify which exact documents, datasets, named sources, methodology notes, filings, or independent records would be needed to verify each unresolved claim. These are verification requirements, not claims that such records were found. Keep openQuestions to at most three distinct, actionable requests tied to the claim. For a future or scheduled event, ask for official confirmation, exact dates/itinerary, and agenda or ministry statements; do not ask whether the event was executed or what its outcome was unless the supplied material says it has already occurred.",
     "Never invent funding amounts, startup names, investors, valuations, transaction counts, dates, source contents, URLs, methodology, or market impact. Do not claim to have opened or checked the full publisher article.",
     "Use summary as a concise audit verdict, not a story summary. Keep background and whyItMatters empty or strictly operational. keyFacts must contain only directly observable source-record facts. openQuestions must be specific evidence requests. sourceComparison must distinguish each supplied source's actual contribution and whether it independently corroborates the selected claim.",
     "For the NDTV AI funding example, separately audit the stated $1.6 billion figure, the definition and coverage of 'AI startups', the 2026 reporting period, and any 2027 outlook. Do not assume the related VC expectations headline verifies the funding total.",
@@ -217,9 +217,6 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
     }
     const evidenceSourceIds = hasSubstantiveEvidence ? substantiveIds : metadataCitedIds;
     const explanation = typeof claim.explanation === "string" ? claim.explanation.slice(0, 650) : "";
-    const metadataNote = isMetadataOnlyClaim
-      ? (finalAssessment === "metadata_supported" ? " The official primary-source page metadata supports the existence and description of this published record only; it does not establish the full event details or the contents of the address." : " This is supported only as a narrow statement about what the cited publisher title/page reports or publishes; it does not independently verify the underlying event, figure, or claim.")
-      : "";
     const downgradeNote = finalAssessment === "insufficient_evidence" && assessment !== "insufficient_evidence"
       ? " The cited sources do not provide relevant substantive evidence for this claim; repeated headlines or publisher metadata are not treated as proof."
       : "";
@@ -227,9 +224,9 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
       claim: claimText,
       assessment: finalAssessment,
       evidenceSourceIds,
-      explanation: (explanation + metadataNote + downgradeNote).slice(0, 850),
+      explanation: (explanation + (downgradeNote ? " The supplied material does not verify the underlying claim." : "")).slice(0, 700),
       evidenceBasis: hasSubstantiveEvidence && hasCitedMetadata ? "mixed" : hasSubstantiveEvidence ? "substantive_excerpt" : hasCitedMetadata ? "headline_metadata" : "none",
-      uncertainty: typeof claim.uncertainty === "string" ? claim.uncertainty.slice(0, 500) : "",
+      uncertainty: typeof claim.uncertainty === "string" ? claim.uncertainty.slice(0, 220) : "",
     }];
   });
   const list = (value: unknown) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string").slice(0, 8).map(item => item.slice(0, 700)) : [];
