@@ -207,7 +207,7 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
     const claimIsAboutPublishedRecord = /\b(?:publisher|official site|official website|page|record|listing|lists|listed|publishes|published|publication)\b/i.test(claimText);
     if (isMetadataOnlyClaim && claimIsAboutPublishedRecord && metadataIds.some(id => {
       const source = analysisSources.find(item => item.id === id);
-      return Boolean(source && claimHasMatchingMetadata(claimText, source));
+      return Boolean(source && (claimMatchesPublisherRecord(claimText, source) || claimHasMatchingMetadata(claimText, source)));
     })) {
       // Matching metadata can support only the narrow bibliographic claim that a
       // publisher/official site lists the supplied title, never the substantive claim in it.
