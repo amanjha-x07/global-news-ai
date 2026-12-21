@@ -38,24 +38,24 @@ function claimHasMatchingMetadata(claim: string, source: IntelligenceSource): bo
 function cleanSourceExcerpt(value: string): string {
   const entities: Record<string, string> = { amp: "&", quot: '"', apos: "'", nbsp: " ", lt: "<", gt: ">" };
   return value
-    .replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, " ")
-    .replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi, " ")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
     .replace(/<[^>]+>/g, " ")
-    .replace(/&(#x[0-9a-f]+|#\\d+|[a-z]+);/gi, (_match, entity: string) => {
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (_match, entity: string) => {
       if (entity[0] === "#") {
         const code = entity[1]?.toLowerCase() === "x" ? parseInt(entity.slice(2), 16) : parseInt(entity.slice(1), 10);
         return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : " ";
       }
       return entities[entity.toLowerCase()] ?? " ";
     })
-    .replace(/https?:\\/\\/[^\\s"'<>]+/gi, " ")
-    .replace(/\\s+/g, " ")
+    .replace(/https?:\/\/[^\s"'<>]+/gi, " ")
+    .replace(/\s+/g, " ")
     .trim()
     .slice(0, MAX_TEXT);
 }
 function hasSubstantiveExcerpt(source: IntelligenceSource): boolean {
   const excerpt = source.excerpt?.trim() || "";
-  if (excerpt.length < 160 || excerpt.split(/\\s+/).filter(Boolean).length < 25) return false;
+  if (excerpt.length < 160 || excerpt.split(/\s+/).filter(Boolean).length < 25) return false;
   const words = (value: string) => new Set(value.toLocaleLowerCase().match(/[\\p{L}\\p{N}]{3,}/gu) || []);
   const excerptWords = words(excerpt);
   const titleWords = words(source.title);
