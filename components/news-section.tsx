@@ -171,6 +171,21 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
   const [cityDraft, setCityDraft] = useState("");
   const [citySaving, setCitySaving] = useState(false);
   const [cityMessage, setCityMessage] = useState("");
+  async function recordReading(article: Article) {
+    try {
+      const supabase = getSupabaseBrowserClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      await supabase.from("reading_history").insert({
+        user_id: user.id, article_id: article.id, title: article.title,
+        canonical_url: article.canonical_url, publisher_name: publisherName(article),
+        category: article.category,
+      });
+    } catch {
+      // Opening a publisher report must never depend on history tracking.
+    }
+  }
+
 
   useEffect(() => {
     let active = true;
@@ -430,7 +445,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
             <div className="space-y-10">
               <section className="space-y-7 border-b border-[#d8d4cc] pb-8">
                 <article className="min-w-0 w-full">
-                  <a href={lead.canonical_url} target="_blank" rel="noopener noreferrer" onClick={() => setOpenedStory(`${publisherName(lead)} — ${lead.title}`)} className="group block min-w-0">
+                  <a href={lead.canonical_url} target="_blank" rel="noopener noreferrer" onClick={() => { setOpenedStory(`${publisherName(lead)} — ${lead.title}`); void recordReading(lead); }} className="group block min-w-0">
                     <NewsImage article={lead} className="aspect-[16/9] max-h-[560px]" />
                     <p className="mt-4 text-[10px] font-bold uppercase tracking-[.16em] text-[#a3292e]">{lead.category || "Top Story"} · {publisherName(lead)}</p>
                     <h2 className="mt-2 w-full break-words font-serif text-3xl leading-tight tracking-[-.025em] group-hover:text-[#8f252a] sm:text-4xl [overflow-wrap:anywhere]">{lead.title}</h2>
@@ -441,7 +456,7 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
                 {sideStories.length > 0 && <aside className="w-full border-t-4 border-[#a3292e] bg-[#eeece6] px-4 py-4 sm:px-5">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="font-serif text-2xl">{t("Latest updates")}</h2><span className="text-[9px] font-bold uppercase tracking-[.15em] text-[#a3292e]">{t("Live desk")}</span></div>
                   <div className="grid gap-x-6 sm:grid-cols-2">
-                    {sideStories.map((article, index) => <a key={article.id} href={article.canonical_url} target="_blank" rel="noopener noreferrer" onClick={() => setOpenedStory(`${publisherName(article)} — ${article.title}`)} className="grid min-w-0 grid-cols-[28px_minmax(0,1fr)] gap-3 border-b border-[#d5d1c9] py-3 last:border-0"><span className="font-serif text-sm text-[#a3292e]">{String(index + 1).padStart(2, "0")}</span><span className="min-w-0"><span className="block text-[9px] font-bold uppercase tracking-[.13em] text-[#77736d]">{article.category} · {publisherName(article)}</span><span className="mt-1 block break-words font-serif text-lg leading-snug hover:text-[#a3292e] [overflow-wrap:anywhere]">{article.title}</span><span className="mt-1 block text-[10px] text-[#8a857d]">{formatDate(article.published_at, language)}</span></span></a>)}
+                    {sideStories.map((article, index) => <a key={article.id} href={article.canonical_url} target="_blank" rel="noopener noreferrer" onClick={() => { setOpenedStory(`${publisherName(article)} — ${article.title}`); void recordReading(article); }} className="grid min-w-0 grid-cols-[28px_minmax(0,1fr)] gap-3 border-b border-[#d5d1c9] py-3 last:border-0"><span className="font-serif text-sm text-[#a3292e]">{String(index + 1).padStart(2, "0")}</span><span className="min-w-0"><span className="block text-[9px] font-bold uppercase tracking-[.13em] text-[#77736d]">{article.category} · {publisherName(article)}</span><span className="mt-1 block break-words font-serif text-lg leading-snug hover:text-[#a3292e] [overflow-wrap:anywhere]">{article.title}</span><span className="mt-1 block text-[10px] text-[#8a857d]">{formatDate(article.published_at, language)}</span></span></a>)}
                   </div>
                 </aside>}
               </section>
