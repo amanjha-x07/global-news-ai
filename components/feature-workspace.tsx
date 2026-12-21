@@ -119,7 +119,7 @@ export default function FeatureWorkspace({slug,title}:{slug:string;title:string}
    {slug==="fact-check"?<div className="mt-4"><label className="block text-xs font-semibold">Claim you want to examine (optional)</label><textarea value={claim} onChange={e=>setClaim(e.target.value)} rows={3} placeholder="Write a specific factual claim from this report…" className="mt-2 w-full border border-[#d8d4cc] bg-white p-3 text-sm"/></div>:null}
    {slug==="storylens"&&!analysis&&!busy?<p className="text-sm leading-6 text-[#77736d]">Choose “Explain this story” on the selected report to generate its StoryLens brief.</p>:null}
     {analysis?(slug==="evidence-desk"?evidenceDeskPanel:analysisPanel):null}
-  </div>:null}
+  </>:null}</div>
   {slug==="timeline"&&visible.length>0?<p className="mt-4 text-[10px] leading-5 text-[#77736d]">Timeline entries are ordered by publisher-reported publication time. WorldBrief does not label a new article as a correction unless the publisher identifies it as one.</p>:null}
   {slug==="briefcast"?<p className="mt-2 text-[10px] leading-5 text-[#77736d]">Each news card has its own Listen button. Audio narrates that report using the available source summary; open the publisher for full details.</p>:null}
  </section>
