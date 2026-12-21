@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/site-header";
 import IntelligenceEnginePanel from "@/components/intelligence-engine-panel";
@@ -162,6 +162,10 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   });
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [nextOffset, setNextOffset] = useState(0);
+  const loadMoreSentinel = useRef<HTMLDivElement | null>(null);
   const [error, setError] = useState("");
   const [editionDate, setEditionDate] = useState("");
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
@@ -252,9 +256,10 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
         const tzOffset = -new Date().getTimezoneOffset();
         const archiveQuery = mode === "newspaper" ? `&date=${selectedDate}&tzOffset=${tzOffset}` : "";
         const categoryQuery = category ? `&category=${encodeURIComponent(category.toLowerCase())}` : "";
+        const pagingQuery = "&offset=0&limit=30";
         const endpoint = session?.access_token
-          ? `/api/news?${[archiveQuery, categoryQuery].filter(Boolean).map(value => value.slice(1)).join("&")}`
-          : `/api/public/news?country=IN&language=${preferredLanguage}${archiveQuery}${categoryQuery}`;
+          ? `/api/news?${[archiveQuery, categoryQuery, pagingQuery].filter(Boolean).map(value => value.slice(1)).join("&")}`
+          : `/api/public/news?country=IN&language=${preferredLanguage}${archiveQuery}${categoryQuery}${pagingQuery}`;
         const response = await fetch(endpoint, {
           ...(session?.access_token ? { headers: { Authorization: `Bearer ${session.access_token}` } } : {}),
           cache: "no-store",
@@ -278,6 +283,8 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
           publishers: { name: item.publisherName || "Original publisher", website_url: item.publisherUrl || "" },
         }));
         if (!active) return;
+        setHasMore(Boolean(payload.hasMore));
+        setNextOffset(Number(payload.nextOffset) || rows.length);
         if (rows.length > 0) {
           setArticles(rows);
           const savedAt = typeof payload.fetchedAt === "string" ? payload.fetchedAt : new Date().toISOString();
@@ -308,6 +315,63 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
     const refreshInterval = window.setInterval(() => { void loadArticles(); }, 5 * 60 * 1000);
     return () => { active = false; window.clearInterval(refreshInterval); };
   }, [profile, mode, selectedDate, isPublicPreview, publicLanguage, category, searchEnabled]);
+
+  useEffect(() => {
+    const target = loadMoreSentinel.current;
+    if (!target || !hasMore || loading || loadingMore || !profile) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      void (async () => {
+        setLoadingMore(true);
+        try {
+          const supabase = getSupabaseBrowserClient();
+          const { data: { session } } = await supabase.auth.getSession();
+          const preferredLanguage = isPublicPreview ? publicLanguage : profile.preferred_language;
+          const archiveQuery = mode === "newspaper" ? `&date=${selectedDate}&tzOffset=${-new Date().getTimezoneOffset()}` : "";
+          const categoryQuery = category ? `&category=${encodeURIComponent(category.toLowerCase())}` : "";
+          const pagingQuery = `&offset=${nextOffset}&limit=30`;
+          const endpoint = session?.access_token
+            ? `/api/news?${[archiveQuery, categoryQuery, pagingQuery].filter(Boolean).map(value => value.slice(1)).join("&")}`
+            : `/api/public/news?country=IN&language=${preferredLanguage}${archiveQuery}${categoryQuery}${pagingQuery}`;
+          const response = await fetch(endpoint, {
+            ...(session?.access_token ? { headers: { Authorization: `Bearer ${session.access_token}` } } : {}),
+            cache: "no-store",
+          });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.error || "More news is temporarily unavailable.");
+          const rows: Article[] = (payload.articles || []).map((item: {
+            id: string; title: string; url: string; imageUrl: string | null;
+            publishedAt: string | null; publisherName: string; publisherUrl: string | null;
+            category: string | null; aiSummary?: string | null; aiGenerated?: boolean;
+          }): Article => ({
+            id: item.id || item.url,
+            title: item.title,
+            canonical_url: item.url,
+            image_url: item.imageUrl,
+            category: item.category || "Top Stories",
+            published_at: item.publishedAt,
+            is_breaking: false,
+            aiSummary: item.aiSummary || null,
+            aiGenerated: Boolean(item.aiGenerated),
+            publishers: { name: item.publisherName || "Original publisher", website_url: item.publisherUrl || "" },
+          }));
+          setArticles(current => {
+            const known = new Set(current.map(article => article.canonical_url));
+            return [...current, ...rows.filter(article => !known.has(article.canonical_url))];
+          });
+          setNextOffset(Number(payload.nextOffset) || nextOffset + rows.length);
+          setHasMore(Boolean(payload.hasMore) && rows.length > 0);
+        } catch {
+          setHasMore(false);
+          setError("More news could not be loaded right now. Please refresh to retry.");
+        } finally {
+          setLoadingMore(false);
+        }
+      })();
+    }, { rootMargin: "700px 0px" });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [hasMore, loading, loadingMore, nextOffset, profile, isPublicPreview, publicLanguage, mode, selectedDate, category]);
 
   async function saveSelectedCity() {
     if (!profile?.country_code) return;
@@ -592,6 +656,9 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
           </div>
         </div>
       </section>}
+      <div ref={loadMoreSentinel} className="h-2 w-full" aria-hidden="true" />
+      {loadingMore && <p role="status" aria-live="polite" className="my-8 flex items-center justify-center gap-3 text-xs font-semibold tracking-wide text-[#77736d]"><span className="h-4 w-4 animate-spin rounded-full border-2 border-[#d8d4cc] border-t-[#a3292e]" />Loading the news desk…</p>}
+      {!hasMore && articles.length > 0 && <p className="my-8 text-center text-[11px] uppercase tracking-[.16em] text-[#8a857d]">You’re all caught up with the available reports.</p>}
       <footer className="border-t border-[#d8d4cc] px-5 py-7 text-center text-xs text-[#77736d]"><p>{t("The world is moving. Stay informed.")}</p><p className="mt-2">Headline metadata via <a href="https://www.gdeltproject.org/" target="_blank" rel="noreferrer" className="underline underline-offset-2">GDELT Project</a>. Original reporting and media remain with their respective publishers.</p></footer>
     </main>
   );
