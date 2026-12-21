@@ -39,7 +39,7 @@ export function isPerspectiveSourceRelevant(primary: IntelligenceSource, candida
   if (primaryTokens.size < 4 || candidateTokens.size < 4) return false;
   const overlap = [...primaryTokens].filter(token => candidateTokens.has(token)).length;
   const denominator = Math.min(primaryTokens.size, candidateTokens.size);
-  return overlap >= 3 && overlap / denominator >= 0.5;
+  return overlap >= 4 && overlap / denominator >= 0.6;
 }
 function claimMatchesPublisherRecord(claim: string, source: IntelligenceSource): boolean {
   const normalise = (value: string) => value.toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
