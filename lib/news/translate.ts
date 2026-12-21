@@ -45,7 +45,10 @@ async function translateBatch(
     "Do not omit any id, add facts, or return the source-language title unless it is a proper name. Headlines:\n" +
     JSON.stringify(batch.map((item) => ({ id: item.id, title: item.title })));
 
-  for (let attempt = 0; attempt < 2; attempt++) {
+  // Headline delivery is time-sensitive: make one bounded translation attempt.
+  // If Gemini is slow or rate-limited, preserve the original headline instead
+  // of holding the entire news edition through a second long retry.
+  for (let attempt = 0; attempt < 1; attempt++) {
     try {
       const response = await fetch(
         "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey),
@@ -56,7 +59,7 @@ async function translateBatch(
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: { responseMimeType: "application/json", temperature: 0.1 },
           }),
-          signal: AbortSignal.timeout(18000),
+          signal: AbortSignal.timeout(8000),
         },
       );
 
@@ -68,10 +71,6 @@ async function translateBatch(
           attempt: attempt + 1,
           detail,
         });
-        if (attempt === 0 && (response.status === 429 || response.status >= 500)) {
-          await new Promise((resolve) => setTimeout(resolve, 700));
-          continue;
-        }
         return batch;
       }
 
@@ -91,10 +90,6 @@ async function translateBatch(
         attempt: attempt + 1,
         error: error instanceof Error ? error.message : "unknown",
       });
-      if (attempt === 0) {
-        await new Promise((resolve) => setTimeout(resolve, 700));
-        continue;
-      }
       return batch;
     }
   }
@@ -114,13 +109,11 @@ export async function translateNewsTitles(
   const batches: WorldBriefArticle[][] = [];
   for (let i = 0; i < articles.length; i += 10) batches.push(articles.slice(i, i + 10));
 
-  // Process in small waves to stay within provider limits while retaining parallelism.
-  const translated: WorldBriefArticle[] = [];
-  for (let i = 0; i < batches.length; i += 3) {
-    const wave = await Promise.all(
-      batches.slice(i, i + 3).map((batch) => translateBatch(batch, language, languageCode, apiKey)),
-    );
-    translated.push(...wave.flat());
-  }
-  return translated;
+  // All small batches run concurrently. The caller caps the live edition at
+  // 30 headlines, so this is at most three bounded requests rather than
+  // sequential waves that can make the feed feel stalled.
+  const translated = await Promise.all(
+    batches.map((batch) => translateBatch(batch, language, languageCode, apiKey)),
+  );
+  return translated.flat();
 }
