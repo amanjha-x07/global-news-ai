@@ -8,7 +8,7 @@ type Analysis = { summary:string; background?:string; whyItMatters?:string; keyF
 const CONFIG:Record<string,{desk:string;intro:string;action:string}> = {
  briefcast:{desk:"For You",intro:"Choose a news card and tap its Listen button. Each card generates audio for that report only.",action:"Play briefing"},
  storylens:{desk:"Top Stories",intro:"Select a story to explore its context, key claims and open questions.",action:"Explain this story"},
- "evidence-desk":{desk:"Top Stories",intro:"Inspect source records and see what the supplied reporting can—and cannot—establish.",action:"Analyse evidence"},
+ "evidence-desk":{desk:"For You",intro:"Inspect source records and see what the supplied reporting can—and cannot—establish.",action:"Analyse evidence"},
  "multiple-perspectives":{desk:"World",intro:"Compare the reporting sources available for the same edition. Different headlines are not automatically different facts.",action:"Compare sources"},
  timeline:{desk:"Top Stories",intro:"Follow reports in publication order. These are source timestamps, not independently verified event times.",action:"Build timeline"},
  "campus-brief":{desk:"Education",intro:"Education, campus, scholarship and public-notice reporting for your selected country.",action:"Refresh campus updates"},
