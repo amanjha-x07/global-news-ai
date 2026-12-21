@@ -1,7 +1,7 @@
 export const INTELLIGENCE_DOMAINS = ["india","world","local","business","technology","science","sports","education","entertainment","live","research","evidence"] as const;
 export type IntelligenceDomain = typeof INTELLIGENCE_DOMAINS[number];
 export type IntelligenceSource = { id: string; title: string; publisher: string; url: string; publishedAt?: string | null; excerpt?: string | null };
-export type IntelligenceClaim = { claim: string; assessment: "supported" | "challenged" | "conflicting" | "insufficient_evidence"; evidenceSourceIds: string[]; evidenceBasis: "substantive_excerpt" | "headline_metadata" | "mixed" | "none"; explanation: string; uncertainty: string };
+export type IntelligenceClaim = { claim: string; assessment: "supported" | "metadata_supported" | "challenged" | "conflicting" | "insufficient_evidence"; evidenceSourceIds: string[]; evidenceBasis: "substantive_excerpt" | "headline_metadata" | "mixed" | "none"; explanation: string; uncertainty: string };
 export type EvidenceSourceRecord = { id: string; publisher: string; title: string; publishedAt: string | null; evidenceType: "substantive_excerpt" | "headline_metadata" };
 export type IntelligenceResult = { domain: IntelligenceDomain; language: string; summary: string; background: string; whyItMatters: string; keyFacts: string[]; openQuestions: string[]; claims: IntelligenceClaim[]; sourceComparison: string[]; sourceRecords: EvidenceSourceRecord[]; limitations: string[]; generatedAt: string };
 
@@ -33,7 +33,7 @@ function claimHasMatchingMetadata(claim: string, source: IntelligenceSource): bo
   const ratio = overlap / Math.max(1, claimTokens.size);
   const pageClaim = /\b(gallery|photo galleries|photos|archive|match records|page|published|hosts|publication)\b/i.test(claim);
   const pageMetadata = /\b(gallery|photos|archive|match records|match centre|match center)\b/i.test(material);
-  const attributionClaim = /\b(reports?|reported|said|says|stated|states|highlighted|announced|according to|backs?|supports?|celebrated|held)\b/i.test(claim) || /(?:कहा|बताया|उल्लेख किया|प्रकाश डाला|घोषणा की|जारी की|के अनुसार|समर्थन किया|आयोजित किया)/u.test(claim);
+  const attributionClaim = /\b(reports?|reported|said|says|stated|states|highlighted|announced|according to|backs?|supports?|celebrated|held|address(?:ed)?|met)\b/i.test(claim) || /(?:कहा|बताया|उल्लेख किया|प्रकाश डाला|घोषणा की|जारी की|के अनुसार|समर्थन किया|आयोजित किया)/u.test(claim);
   return (pageClaim && pageMetadata && overlap >= 2 && ratio >= 0.25) || (overlap >= 3 && ratio >= 0.55 && attributionClaim);
 }
 function cleanSourceExcerpt(value: string): string {
@@ -105,6 +105,7 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
     "For numerical claims such as funding totals, identify the missing audit trail: underlying transactions, inclusion/exclusion criteria, time window, currency conversion, equity/debt distinction, dataset/provider, and calculation method. Do not invent these details. For forecasts, separate a publisher's reported forecast from a realised outcome and identify the forecast author, assumptions, horizon, and uncertainty if supplied.",
     "Distinguish four levels: (1) source record exists, (2) publisher reports the claim, (3) supplied evidence substantiates the claim, (4) independent corroboration exists. Do not collapse these levels. Two headlines repeating a figure are not independent corroboration.",
     "For headline-only sources, say exactly that the title shows the publisher is reporting the claim, but the underlying figure/event is not verified from supplied material. Never describe a title as an excerpt. Never treat AI-generated summaries as publisher evidence.",
+    "For official primary-source domains such as .gov.in and .nic.in, distinguish the existence of an official published record from the real-world event and from the contents of that record. A matching official title may support only a narrowly worded claim that the official site lists/publishes an address, notice, order, or event record (metadata_supported); it does not prove the speech contents, policy effect, or every underlying event detail. Phrase the claim as “The official source record lists…” rather than asserting more than the metadata shows. For ordinary publisher headline metadata, do not use this official-record treatment.",
     "Build a useful audit even when evidence is weak: identify which exact documents, datasets, named sources, methodology notes, filings, or independent records would be needed to verify each unresolved claim. These are verification requirements, not claims that such records were found.",
     "Never invent funding amounts, startup names, investors, valuations, transaction counts, dates, source contents, URLs, methodology, or market impact. Do not claim to have opened or checked the full publisher article.",
     "Use summary as a concise audit verdict, not a story summary. Keep background and whyItMatters empty or strictly operational. keyFacts must contain only directly observable source-record facts. openQuestions must be specific evidence requests. sourceComparison must distinguish each supplied source's actual contribution and whether it independently corroborates the selected claim.",
@@ -160,7 +161,7 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
     if (!item || typeof item !== "object") return [];
     const claim = item as Record<string, unknown>;
     const assessment = claim.assessment;
-    if (typeof claim.claim !== "string" || !["supported","challenged","conflicting","insufficient_evidence"].includes(String(assessment))) return [];
+    if (typeof claim.claim !== "string" || !["supported","metadata_supported","challenged","conflicting","insufficient_evidence"].includes(String(assessment))) return [];
     const citedIds = Array.isArray(claim.evidenceSourceIds) ? claim.evidenceSourceIds.filter((id): id is string => typeof id === "string" && sourceIds.has(id)) : [];
     const claimText = claim.claim.slice(0, 500);
     const substantiveEvidenceIds = citedIds.filter(id => {
@@ -185,7 +186,17 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
     const hasMetadataEvidence = metadataIds.length > 0;
     const isMetadataOnlyClaim = hasMetadataEvidence && !hasSubstantiveEvidence;
     let finalAssessment = assessment as IntelligenceClaim["assessment"];
-    if (finalAssessment !== "insufficient_evidence" && !hasSubstantiveEvidence && !hasMetadataEvidence) {
+    const officialMetadataSource = metadataIds.some(id => {
+      const source = analysisSources.find(item => item.id === id);
+      if (!source) return false;
+      try {
+        const host = new URL(source.url).hostname.toLowerCase();
+        return host.endsWith(".gov.in") || host.endsWith(".nic.in") || host === "presidentofindia.nic.in";
+      } catch { return false; }
+    });
+    if (officialMetadataSource && isMetadataOnlyClaim && claimHasMatchingMetadata(claimText, analysisSources.find(item => metadataIds.includes(item.id))!)) {
+      finalAssessment = "metadata_supported";
+    } else if (finalAssessment !== "insufficient_evidence" && !hasSubstantiveEvidence && !hasMetadataEvidence) {
       finalAssessment = "insufficient_evidence";
     } else if (finalAssessment === "insufficient_evidence" && isMetadataOnlyClaim) {
       finalAssessment = "supported";
@@ -193,7 +204,7 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
     const evidenceSourceIds = hasSubstantiveEvidence ? substantiveIds : metadataIds;
     const explanation = typeof claim.explanation === "string" ? claim.explanation.slice(0, 650) : "";
     const metadataNote = isMetadataOnlyClaim
-      ? " This is supported only as a narrow statement about what the cited publisher title/page reports or publishes; it does not independently verify the underlying event, figure, or claim."
+      ? (finalAssessment === "metadata_supported" ? " The official primary-source page metadata supports the existence and description of this published record only; it does not establish the full event details or the contents of the address." : " This is supported only as a narrow statement about what the cited publisher title/page reports or publishes; it does not independently verify the underlying event, figure, or claim.")
       : "";
     const downgradeNote = finalAssessment === "insufficient_evidence" && assessment !== "insufficient_evidence"
       ? " The cited sources do not provide relevant substantive evidence for this claim; repeated headlines or publisher metadata are not treated as proof."
@@ -212,8 +223,8 @@ export async function runEvidenceIntelligence(input: { domain: IntelligenceDomai
   // exact, relevance-filtered source records supplied to the engine.
   const sourceComparison = analysisSources.map(source => {
     const excerpt = source.excerpt?.trim();
-    return excerpt
-      ? `${source.publisher}: “${source.title}”. Supplied excerpt: “${excerpt.slice(0, 260)}”`
+    return excerpt && hasSubstantiveExcerpt(source)
+      ? `${source.publisher}: “${source.title}”. Supplied article excerpt: “${excerpt.slice(0, 260)}”`
       : `${source.publisher}: “${source.title}”. Only title/metadata was supplied; report details are not available for comparison.`;
   }).slice(0, 8);
   const sourceRecords: EvidenceSourceRecord[] = analysisSources.map(source => ({ id: source.id, publisher: source.publisher, title: source.title, publishedAt: source.publishedAt || null, evidenceType: hasSubstantiveExcerpt(source) ? "substantive_excerpt" : "headline_metadata" }));
