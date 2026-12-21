@@ -8,6 +8,7 @@ import LiveUpdatesDesk from "@/components/live-updates-desk";
 import IntelligenceEnginePanel from "@/components/intelligence-engine-panel";
 import PersonalizedStoriesPanel from "@/components/personalized-stories-panel";
 import FeatureWorkspace from "@/components/feature-workspace";
+import StudentWorkspaces from "@/components/student-workspaces";
 import { SITE_SECTIONS, type SiteSection } from "@/lib/site-sections";
 
 function FeatureCard({ title, description }: { title: string; description: string }) {
@@ -27,7 +28,7 @@ export default function FeaturePage({ section }: { section: SiteSection }) {
   if (section.slug === "newspaper-edition") return <NewspaperEdition />;
   if (section.slug === "newspaper") return <NewsSection mode="newspaper" />;
   const workingFeatureSlugs = ["briefcast","storylens","evidence-desk","multiple-perspectives","timeline","campus-brief","student-hub","examprep","fact-check"];
-  if (workingFeatureSlugs.includes(section.slug)) return <><SiteHeader /><main className="min-h-screen bg-[#f7f5f0] text-[#171717]"><div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12"><Link href="/" className="text-sm font-semibold text-[#a3292e]">← WorldBrief home</Link><header className="mt-7 border-b-2 border-[#171717] pb-7"><p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#a3292e]">{section.eyebrow}</p><h1 className="mt-3 font-serif text-4xl tracking-[-.04em] sm:text-6xl">{section.title}</h1><p className="mt-4 max-w-3xl text-sm leading-7 text-[#625f59] sm:text-base">{section.description}</p></header><FeatureWorkspace slug={section.slug} title={section.title} /><footer className="border-t border-[#d8d4cc] py-6 text-xs text-[#77736d]">WorldBrief · The world is moving. Stay informed.</footer></div></main></>;
+  if (workingFeatureSlugs.includes(section.slug)) return <><SiteHeader /><main className="min-h-screen bg-[#f7f5f0] text-[#171717]"><div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12"><Link href="/" className="text-sm font-semibold text-[#a3292e]">← WorldBrief home</Link><header className="mt-7 border-b-2 border-[#171717] pb-7"><p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#a3292e]">{section.eyebrow}</p><h1 className="mt-3 font-serif text-4xl tracking-[-.04em] sm:text-6xl">{section.title}</h1><p className="mt-4 max-w-3xl text-sm leading-7 text-[#625f59] sm:text-base">{section.description}</p></header>{section.slug === "campus-brief" || section.slug === "student-hub" ? <StudentWorkspaces slug={section.slug} title={section.title} /> : <FeatureWorkspace slug={section.slug} title={section.title} />}<footer className="border-t border-[#d8d4cc] py-6 text-xs text-[#77736d]">WorldBrief · The world is moving. Stay informed.</footer></div></main></>;
   const related = SITE_SECTIONS.filter(item => item.slug !== section.slug).slice(0, 6);
   return <main className="min-h-screen bg-[#f7f5f0] text-[#171717]">
     <SiteHeader />
