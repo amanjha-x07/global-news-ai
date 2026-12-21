@@ -357,7 +357,8 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
           }));
           setArticles(current => {
             const known = new Set(current.map(article => article.canonical_url));
-            return [...current, ...rows.filter(article => !known.has(article.canonical_url))];
+            return [...current, ...rows.filter(article => !known.has(article.canonical_url))]
+              .sort((a, b) => (b.published_at ? Date.parse(b.published_at) : 0) - (a.published_at ? Date.parse(a.published_at) : 0));
           });
           setNextOffset(Number(payload.nextOffset) || nextOffset + rows.length);
           setHasMore(Boolean(payload.hasMore) && rows.length > 0);
