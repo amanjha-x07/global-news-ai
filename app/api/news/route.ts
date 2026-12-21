@@ -151,11 +151,6 @@ export async function GET(request: NextRequest) {
         : requestedSection
           ? personalizeStoriesForSection(articles, interests, requestedSection)
           : personalizeStoriesForSection(articles, interests, "");
-    articles.sort((a, b) => {
-      const aTime = a.publishedAt ? Date.parse(a.publishedAt) : 0;
-      const bTime = b.publishedAt ? Date.parse(b.publishedAt) : 0;
-      return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0);
-    });
     const offsetValue = Number(request.nextUrl.searchParams.get("offset") ?? "0");
     const limitValue = Number(request.nextUrl.searchParams.get("limit") ?? "30");
     const offset = Number.isInteger(offsetValue) && offsetValue >= 0 ? Math.min(offsetValue, 500) : 0;
@@ -168,7 +163,7 @@ export async function GET(request: NextRequest) {
       articles = await translateNewsTitles(articles, language);
     }
     // Recover publisher lead images for the first page instead of leaving image-less cards.
-    articles = await enrichMissingArticleImages(articles, 10);
+    articles = await enrichMissingArticleImages(articles, 30);
     const enrichedArticles = await addAiNewsBriefs(articles, language === "hi" ? "hi" : "en");
     return NextResponse.json({ articles: enrichedArticles, hasMore, nextOffset: offset + enrichedArticles.length, interests, personalized: true, language, countryCode, cityName: providerCategory === "local" ? cityName || null : null, edition: "country", aiBriefs: Boolean(process.env.GEMINI_API_KEY), providers: { gdelt: liveArticles.length > 0, googleNews: googleArticles.length > 0, pib: pibArticles.length > 0, archive: archivedArticles.length > 0 }, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
       { headers: { "Cache-Control": "private, no-store" } });
