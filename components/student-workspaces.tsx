@@ -18,6 +18,26 @@ const dateLabel=(value:string|null,lang:string)=>value?new Intl.DateTimeFormat(l
 const isOpportunity=(s:Story)=>/scholarship|fellowship|internship|intern |job opening|recruitment|admission|application deadline|vacan|भर्ती|छात्रवृत्ति|प्रवेश|इंटर्नशिप/i.test(s.title+" "+s.category);
 const isLearning=(s:Story)=>/science|technology|research|artificial intelligence|education|skill|innovation|space|विज्ञान|तकनीक|शिक्षा|अनुसंधान/i.test(s.title+" "+s.category);
 const isCampusRelevant=(s:Story)=>/student|students|school|college|university|campus|education|educational|scholarship|fellowship|internship|intern |placement|admission|entrance exam|exam|research|scientist|laboratory|digital university|online learning|skill development|academic|faculty|teacher|विद्यार्थी|छात्र|शिक्षा|विश्वविद्यालय|कॉलेज|छात्रवृत्ति|प्रवेश|अनुसंधान/i.test(s.title+" "+(s.aiSummary||""));
+const STUDENT_INTEREST_TERMS:Record<string,RegExp>={
+ "breaking news":/\\b(breaking|developing|urgent alert|live updates|just announced)\\b/i,
+ "banking":/\\b(bank|banking|rbi|reserve bank|lender|interest rate|loan|credit|deposit)\\b/i,
+ "financial markets":/\\b(financial market|stock market|shares|equity|sensex|nifty|bond|market index|trading|investor)\\b/i,
+ "law and justice":/\\b(court|judiciary|supreme court|high court|legal|law|justice|verdict|petition)\\b/i,
+ "government and public policy":/\\b(public policy|policy|legislation|bill|regulation|ordinance|government scheme|parliament approval|public spending|cabinet decision)\\b/i,
+ "online learning":/\\b(online learning|online course|edtech|digital learning|e-learning|virtual classroom)\\b/i,
+ "robotics":/\\b(robot|robotics|automation|humanoid)\\b/i,
+ "ageing and healthy living":/\\b(ageing|aging|older adults|elderly|senior citizens|healthy ageing|geriatric)\\b/i,
+};
+const matchesSavedInterest=(story:Story,selected:string[])=>{
+ const text=story.title+" "+story.category;
+ return selected.some(raw=>{
+  const key=raw.toLowerCase().replace(/&/g,"and").trim();
+  const rule=STUDENT_INTEREST_TERMS[key];
+  if(rule)return rule.test(text);
+  const words=key.split(/\\s+/).filter(word=>word.length>2);
+  return words.length>0&&words.every(word=>new RegExp("\\\\b"+word.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\const dedupeHeadlines=(items:Story[])=>{")+"\\\\b","i").test(text));
+ });
+};
 const dedupeHeadlines=(items:Story[])=>{
  const kept:Story[]=[];
  for(const story of items){
@@ -50,7 +70,7 @@ export default function StudentWorkspaces({slug,title}:{slug:"student-hub"|"camp
   return dedupeHeadlines(ordered);
  };
  useEffect(()=>{let active=true;(async()=>{try{const sb=getSupabaseBrowserClient();const {data:{session}}=await sb.auth.getSession();if(!session?.access_token)throw new Error("Sign in to open your personalised student edition.");const {data:profile}=await sb.from("profiles").select("country_code,preferred_language,interests").eq("id",session.user.id).maybeSingle();const lang=typeof profile?.preferred_language==="string"?profile.preferred_language:"en";const code=typeof profile?.country_code==="string"?profile.country_code:"";const saved=Array.isArray(profile?.interests)?profile.interests.filter((x:unknown):x is string=>typeof x==="string"):[];if(active){setLanguage(lang);setCountry(code);setInterests(saved)}const rows=await loadStories(session.access_token);if(active){setStories(rows);setError(rows.length?"":(campus?"No education or student updates are available right now.":"No reports matched your saved interests across the available news desks."))}}catch(e){if(active)setError(e instanceof Error?e.message:"Could not load student updates.")}finally{if(active)setLoading(false)}})();return()=>{active=false}},[campus]);
- const relevant=useMemo(()=>campus?stories.filter(isCampusRelevant):stories.slice(0,30),[stories,campus]);
+ const relevant=useMemo(()=>campus?stories.filter(isCampusRelevant):stories.filter(story=>matchesSavedInterest(story,interests)).slice(0,30),[stories,campus,interests]);
  const filtered=useMemo(()=>tab==="opportunities"?relevant.filter(isOpportunity):tab==="learning"?relevant.filter(isLearning):tab==="all"?relevant:relevant.slice(0,campus?8:12),[relevant,tab,campus]);
  const refresh=async()=>{setBusy(true);setError("");try{const sb=getSupabaseBrowserClient();const {data:{session}}=await sb.auth.getSession();if(!session?.access_token)throw new Error("Please sign in again.");const rows=await loadStories(session.access_token);setStories(rows);if(!rows.length)setError(campus?"No education or student updates are available right now.":"No reports matched your saved interests across the available news desks.")}catch(e){setError(e instanceof Error?e.message:"Refresh failed.")}finally{setBusy(false)}};
  const tabs:Tab[] = campus?["today","opportunities","learning","all"]:["today","learning","opportunities","all"];
