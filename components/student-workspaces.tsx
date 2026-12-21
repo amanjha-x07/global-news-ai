@@ -22,9 +22,6 @@ const isStudentRelevant=(s:Story)=>{
  const text=(s.title+" "+s.category+" "+(s.aiSummary||"")).toLowerCase();
  return /student|students|pupil|school|college|university|campus|education|educational|scholarship|fellowship|grant for|stipend|student loan|tuition|hostel|admission|entrance exam|board exam|competitive exam|exam result|exam date|exam schedule|syllabus|academic|faculty|teacher|internship|apprenticeship|placement|campus recruitment|job fair|graduate job|career opportunity|youth employment|skill development|vocational training|online learning|edtech|digital learning|research|laboratory|scientist|innovation|hackathon|olympiad|study abroad|international student|education policy|education budget|विद्यार्थी|छात्र|स्कूल|विद्यालय|कॉलेज|विश्वविद्यालय|शिक्षा|छात्रवृत्ति|प्रवेश|परीक्षा|इंटर्नशिप|रोजगार|अनुसंधान/i.test(text);
 };
-const dedupeHeadlines=(items:Story[])=>{")+"\\\\b","i").test(text));
- });
-};
 const dedupeHeadlines=(items:Story[])=>{
  const kept:Story[]=[];
  for(const story of items){
