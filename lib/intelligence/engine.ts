@@ -32,7 +32,7 @@ function claimHasMatchingMetadata(claim: string, source: IntelligenceSource): bo
   const ratio = overlap / Math.max(1, claimTokens.size);
   const pageClaim = /\b(gallery|photo galleries|photos|archive|match records|page|published|hosts|publication)\b/i.test(claim);
   const pageMetadata = /\b(gallery|photos|archive|match records|match centre|match center)\b/i.test(material);
-  const attributionClaim = /\b(reports?|reported|said|says|stated|states|highlighted|announced|according to|backs?|supports?|celebrated|held)\b/i.test(claim);
+  const attributionClaim = /\b(reports?|reported|said|says|stated|states|highlighted|announced|according to|backs?|supports?|celebrated|held)\b/i.test(claim) || /(?:कहा|बताया|उल्लेख किया|प्रकाश डाला|घोषणा की|जारी की|के अनुसार|समर्थन किया|आयोजित किया)/u.test(claim);
   return (pageClaim && pageMetadata && overlap >= 2 && ratio >= 0.25) || (overlap >= 3 && ratio >= 0.55 && attributionClaim);
 }
 const validUrl = (value: string) => { try { const url = new URL(value); return url.protocol === "https:" || url.protocol === "http:"; } catch { return false; } };
