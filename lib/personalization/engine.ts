@@ -122,7 +122,7 @@ function keepOneBreakingStory<T extends PersonalizableStory>(matched: T[], candi
 
 export function personalizeStories<T extends PersonalizableStory>(stories: T[], interests: string[]): T[] {
   const selected = [...new Set(interests.map(value => value.trim()).filter(Boolean))].slice(0, 80);
-  if (!selected.length) return keepOneBreakingStory([], stories);
+  if (!selected.length) return [];
   const matched = stories
     .map((story, index) => ({ story, index, relevance: scoreStory(story, selected) }))
     .filter(item => item.relevance > 0)
@@ -133,7 +133,7 @@ export function personalizeStories<T extends PersonalizableStory>(stories: T[], 
       return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0) || a.index - b.index;
     })
     .map(item => item.story);
-  return keepOneBreakingStory(matched, stories);
+  return matched;
 }
 
 
@@ -213,7 +213,7 @@ export function personalizeStoriesForSection<T extends PersonalizableStory>(
   const key = sectionKey(section);
   if (!key) {
     const selected = [...new Set(interests.map(value => value.trim()).filter(Boolean))].slice(0, 80);
-    if (!selected.length) return stories;
+    if (!selected.length) return [];
     const matched = stories
       .map((story, index) => ({ story, index, relevance: scoreStory(story, selected), published: story.publishedAt ? Date.parse(story.publishedAt) : 0 }))
       .filter(item => item.relevance > 0)
@@ -222,10 +222,10 @@ export function personalizeStoriesForSection<T extends PersonalizableStory>(
         return (Number.isFinite(b.published) ? b.published : 0) - (Number.isFinite(a.published) ? a.published : 0) || a.index - b.index;
       })
       .map(item => item.story);
-    return keepOneBreakingStory(matched, stories);
+    return matched;
   }
   const scoped = stories.filter(story => storyBelongsToSection(story, key));
-  if (!interests.length) return scoped;
+  if (!interests.length) return [];
   const selected = [...new Set(interests.map(value => value.trim()).filter(Boolean))].slice(0, 80);
   const matched = scoped
     .map((story, index) => ({ story, index, relevance: scoreStory(story, selected), published: story.publishedAt ? Date.parse(story.publishedAt) : 0 }))
@@ -235,7 +235,7 @@ export function personalizeStoriesForSection<T extends PersonalizableStory>(
       return (Number.isFinite(b.published) ? b.published : 0) - (Number.isFinite(a.published) ? a.published : 0) || a.index - b.index;
     })
     .map(item => item.story);
-  return keepOneBreakingStory(matched, scoped);
+  return matched;
 }
 
 /** Return only the saved topics that belong to the currently open desk. */
