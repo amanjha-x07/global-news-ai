@@ -122,15 +122,14 @@ function keepOneBreakingStory<T extends PersonalizableStory>(matched: T[], candi
 
 export function personalizeStories<T extends PersonalizableStory>(stories: T[], interests: string[]): T[] {
   const selected = [...new Set(interests.map(value => value.trim()).filter(Boolean))].slice(0, 80);
-  if (!selected.length) return stories;
-  const matched = stories.filter(story => scoreStory(story, selected) > 0);
-  const breaking = stories.filter(isExplicitBreakingStory);
-  const combined = new Map<string, T>();
-  for (const story of [...matched, ...breaking]) combined.set(story.title, story);
-  return [...combined.values()].sort((a, b) => {
+  // Interests rank the feed; they must never remove otherwise valid same-day
+  // reports. This keeps broad desks useful when a provider uses sparse metadata.
+  return [...stories].sort((a, b) => {
     const aTime = a.publishedAt ? Date.parse(a.publishedAt) : 0;
     const bTime = b.publishedAt ? Date.parse(b.publishedAt) : 0;
-    return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0);
+    const timeDiff = (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0);
+    if (timeDiff !== 0) return timeDiff;
+    return scoreStory(b, selected) - scoreStory(a, selected);
   });
 }
 
@@ -202,8 +201,8 @@ function importantPublicInterestStory(story: PersonalizableStory): boolean {
     major.some(term => phrasePresent(text, term));
 }
 
-/** Section relevance is mandatory; selected interests apply inside that desk.
- * A small, explicit public-interest override keeps genuinely urgent major updates visible.
+/** Keep every valid report in its correct desk. Selected interests improve
+ * ordering but are not a hard allow-list; otherwise feeds become unexpectedly sparse.
  */
 export function personalizeStoriesForSection<T extends PersonalizableStory>(
   stories: T[], interests: string[], section: string,
@@ -212,21 +211,12 @@ export function personalizeStoriesForSection<T extends PersonalizableStory>(
   if (!key) return personalizeStories(stories, interests);
   const scoped = stories.filter(story => storyBelongsToSection(story, key));
   const selected = [...new Set(interests.map(value => value.trim()).filter(Boolean))].slice(0, 80);
-  // Show selected-interest matches plus breaking updates regardless of interests.
-  // Do not silently fill the feed with unrelated stories when a topic has no match.
-  if (!selected.length) return scoped.sort((a, b) => {
+  return scoped.sort((a, b) => {
     const aTime = a.publishedAt ? Date.parse(a.publishedAt) : 0;
     const bTime = b.publishedAt ? Date.parse(b.publishedAt) : 0;
-    return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0);
-  });
-  const matched = scoped.filter(story => scoreStory(story, selected) > 0);
-  const breaking = scoped.filter(isExplicitBreakingStory);
-  const combined = new Map<string, T>();
-  for (const story of [...matched, ...breaking]) combined.set(story.title, story);
-  return [...combined.values()].sort((a, b) => {
-    const aTime = a.publishedAt ? Date.parse(a.publishedAt) : 0;
-    const bTime = b.publishedAt ? Date.parse(b.publishedAt) : 0;
-    return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0);
+    const timeDiff = (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0);
+    if (timeDiff !== 0) return timeDiff;
+    return scoreStory(b, selected) - scoreStory(a, selected);
   });
 }
 
