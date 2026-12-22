@@ -38,6 +38,7 @@ function formatDate(value: string | null, language: string) {
 function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
   const [isAiIllustration, setIsAiIllustration] = useState(false);
   const [showFallback, setShowFallback] = useState(false);
+  const [unsplashCredit, setUnsplashCredit] = useState<{ name: string; profileUrl: string; photoUrl: string } | null>(null);
   const category = article.category || "Top Stories";
   const categoryKey = category.toLowerCase();
   const fallbackTone = categoryKey.includes("tech")
@@ -52,13 +53,49 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
             ? "from-slate-950 via-rose-950 to-red-900"
             : "from-slate-950 via-red-950 to-[#71313b]";
   const initialSrc = article.image_url
-    ? `/api/news/image?url=${encodeURIComponent(article.image_url)}&article=${encodeURIComponent(article.canonical_url)}`
-    : `/api/news/image?article=${encodeURIComponent(article.canonical_url)}`;
+    ? \`/api/news/image?url=\${encodeURIComponent(article.image_url)}&article=\${encodeURIComponent(article.canonical_url)}\`
+    : \`/api/news/image?article=\${encodeURIComponent(article.canonical_url)}\`;
+
+  async function loadUnsplash(image: HTMLImageElement) {
+    if (image.dataset.unsplashTried === "true") {
+      image.style.display = "none";
+      setShowFallback(true);
+      return;
+    }
+    image.dataset.unsplashTried = "true";
+    try {
+      const response = await fetch(\`/api/news/unsplash?q=\${encodeURIComponent(article.title.slice(0, 100))}&category=\${encodeURIComponent(category)}\`);
+      if (!response.ok) throw new Error("Unsplash image search unavailable");
+      const photo = await response.json() as {
+        imageUrl?: string;
+        photographer?: string;
+        photographerUrl?: string;
+        photoUrl?: string;
+        downloadLocation?: string;
+      };
+      if (!photo.imageUrl || !photo.photographer || !photo.photographerUrl || !photo.photoUrl || !photo.downloadLocation) {
+        throw new Error("No suitable Unsplash photo");
+      }
+      setUnsplashCredit({ name: photo.photographer, profileUrl: photo.photographerUrl, photoUrl: photo.photoUrl });
+      image.dataset.imageStage = "unsplash";
+      image.src = photo.imageUrl;
+      image.style.display = "";
+      (image as HTMLImageElement & { dataset: DOMStringMap }).dataset.downloadLocation = photo.downloadLocation;
+    } catch {
+      image.dataset.imageStage = "illustration";
+      const params = new URLSearchParams({
+        title: article.title.slice(0, 240),
+        category,
+        article: article.canonical_url,
+      });
+      image.src = \`/api/news/illustration?\${params.toString()}\`;
+    }
+  }
 
   return (
-    <div className={`relative block aspect-[16/9] w-full overflow-hidden bg-[#292724] ${className}`}>
+    <div className={\`relative block aspect-[16/9] w-full overflow-hidden bg-[#292724] \${className}\`}>
       {showFallback && (
-        <div className={`absolute inset-0 flex flex-col justify-between bg-gradient-to-br ${fallbackTone} p-4 text-white sm:p-6`}>
+        <div className={\`absolute inset-0 flex flex-col justify-between bg-gradient-to-br \${fallbackTone} p-4 text-white sm:p-6\`}>
           <div className="flex items-center justify-between gap-3">
             <span className="text-[10px] font-black uppercase tracking-[.24em] text-white/75">WorldBrief</span>
             <span className="rounded-full border border-white/25 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-white/85">{category}</span>
@@ -74,8 +111,17 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
         alt={article.title}
         data-image-stage={article.image_url ? "proxy" : "article"}
         onLoad={(event) => {
+          const image = event.currentTarget;
           setShowFallback(false);
-          setIsAiIllustration(event.currentTarget.dataset.imageStage === "illustration");
+          setIsAiIllustration(image.dataset.imageStage === "illustration");
+          if (image.dataset.imageStage === "unsplash" && image.dataset.downloadTracked !== "true" && image.dataset.downloadLocation) {
+            image.dataset.downloadTracked = "true";
+            void fetch("/api/news/unsplash", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ downloadLocation: image.dataset.downloadLocation }),
+            }).catch(() => undefined);
+          }
         }}
         onError={(event) => {
           const image = event.currentTarget;
@@ -85,15 +131,13 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
             image.src = article.image_url;
           } else if ((stage === "direct" || stage === "proxy") && article.canonical_url) {
             image.dataset.imageStage = "article";
-            image.src = `/api/news/image?article=${encodeURIComponent(article.canonical_url)}`;
-          } else if (stage === "article" && article.canonical_url) {
+            image.src = \`/api/news/image?article=\${encodeURIComponent(article.canonical_url)}\`;
+          } else if (stage === "article") {
+            void loadUnsplash(image);
+          } else if (stage === "unsplash") {
             image.dataset.imageStage = "illustration";
-            const params = new URLSearchParams({
-              title: article.title.slice(0, 240),
-              category,
-              article: article.canonical_url,
-            });
-            image.src = `/api/news/illustration?${params.toString()}`;
+            const params = new URLSearchParams({ title: article.title.slice(0, 240), category, article: article.canonical_url });
+            image.src = \`/api/news/illustration?\${params.toString()}\`;
           } else {
             image.style.display = "none";
             setShowFallback(true);
@@ -103,8 +147,13 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
         loading="lazy"
         decoding="async"
         referrerPolicy="no-referrer"
-        className={`absolute inset-0 z-0 block h-full w-full object-cover ${showFallback ? "hidden" : ""}`}
+        className={\`absolute inset-0 z-0 block h-full w-full object-cover \${showFallback ? "hidden" : ""}\`}
       />
+      {unsplashCredit && !showFallback && (
+        <div className="absolute right-2 top-2 z-20 max-w-[85%] rounded bg-black/75 px-2 py-1 text-[9px] text-white">
+          Photo by <a href={unsplashCredit.profileUrl} target="_blank" rel="noopener noreferrer" className="underline"> {unsplashCredit.name}</a> on <a href={unsplashCredit.photoUrl} target="_blank" rel="noopener noreferrer" className="underline">Unsplash</a>
+        </div>
+      )}
       {isAiIllustration && !showFallback && (
         <span className="absolute right-2 top-2 z-20 rounded bg-black/75 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-white">
           AI Illustration
@@ -113,6 +162,7 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
       {!showFallback && (
         <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 via-black/25 to-transparent px-4 pb-4 pt-12 text-white">
           <span className="text-[10px] font-bold uppercase tracking-[.2em] text-white/90">{category}</span>
+          {unsplashCredit && <span className="ml-2 text-[9px] text-white/80">Illustrative image</span>}
         </div>
       )}
     </div>
