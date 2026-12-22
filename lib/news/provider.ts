@@ -440,7 +440,7 @@ export async function enrichMissingArticleImages(articles:WorldBriefArticle[],li
 }
 
 /** Google News RSS fallback: discovers current publisher reports for the selected country. */
-export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLanguage,category?:string,cityName?:string):Promise<WorldBriefArticle[]> {
+export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLanguage,category?:string,cityName?:string,resolvePublisherLinks=true):Promise<WorldBriefArticle[]> {
   const code=countryCode.toUpperCase();
   const countryName=COUNTRY_NAMES[code] || new Intl.DisplayNames(["en"], { type: "region" }).of(code);
   if(!countryName || countryName === code) return [];
@@ -547,7 +547,9 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
     }];
   });
   // Resolve the first publisher URLs so image enrichment can read real publisher metadata.
-  return resolveTopGoogleNewsArticles(parsedArticles,code,language);
+  // Quiz generation only needs verified RSS headlines and their source URLs; skipping
+  // publisher-link resolution avoids slow per-article network lookups during paper loading.
+  return resolvePublisherLinks ? resolveTopGoogleNewsArticles(parsedArticles,code,language) : parsedArticles;
 }
 
 export async function getGlobalHeadlines(language: NewsLanguage, countryCode?: string, category?: string): Promise<WorldBriefArticle[]> {
