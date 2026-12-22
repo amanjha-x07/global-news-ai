@@ -427,7 +427,22 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
       return [] as string[];
     }
   }));
-  const blocks=responses.flat();
+  const editionBlocks = normalizedCategory === "" ? await (async () => {
+    try {
+      const params = new URLSearchParams({ hl: locale === "hi" ? "hi-" + code : "en-" + code, gl: code, ceid: code + ":" + locale });
+      const response = await fetch("https://news.google.com/rss?" + params.toString(), {
+        headers: { Accept: "application/rss+xml, application/xml, text/xml", "User-Agent": "WorldBrief/1.0" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(4500),
+      });
+      if (!response.ok) return [] as string[];
+      const xml = await response.text();
+      return xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
+    } catch {
+      return [] as string[];
+    }
+  })() : [];
+  const blocks=[...editionBlocks,...responses.flat()];
   const uniqueBlocks=Array.from(new Set(blocks));
   const parsedArticles=uniqueBlocks.slice(0,250).flatMap((block): WorldBriefArticle[] => {
     const rawTitle=getTag(block,"title");
