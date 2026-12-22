@@ -450,7 +450,7 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
     const rawTitle=getTag(block,"title");
     const title=rawTitle.replace(/\s+-\s+[^-]+$/,"").trim();
     const publisher=rawTitle.match(/\s+-\s+([^-]+)$/)?.[1]?.trim()||"Google News publisher index";
-    const sourceTag=block.match(/<source\\b[^>]*>/i)?.[0]||"";
+    const sourceTag=block.match(/<source\b[^>]*>/i)?.[0]||"";
     const sourceUrl=safeHttpUrl(htmlAttribute(sourceTag,"url"));
     const link=safeHttpUrl(getTag(block,"link"));
     const date=getTag(block,"pubDate");
