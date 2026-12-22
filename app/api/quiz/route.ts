@@ -26,15 +26,26 @@ function cleanJson(value: string) {
   return value.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
 }
 
+function normalizeSourceUrl(value: string) {
+  try {
+    const parsed = new URL(value);
+    parsed.hash = "";
+    parsed.search = "";
+    return parsed.toString().replace(/\\/$/, "").toLowerCase();
+  } catch {
+    return value.trim().replace(/\\/$/, "").toLowerCase();
+  }
+}
+
 function validateQuestions(value: unknown, articles: WorldBriefArticle[]) {
   if (!Array.isArray(value)) return [];
-  const byUrl = new Map(articles.map(article => [article.url, article]));
+  const byUrl = new Map(articles.map(article => [normalizeSourceUrl(article.url), article]));
   const seen = new Set<string>();
   const output: Array<Record<string, unknown>> = [];
   for (const raw of value) {
     if (!raw || typeof raw !== "object") continue;
     const q = raw as Partial<GeneratedQuestion>;
-    const source = typeof q.sourceUrl === "string" ? byUrl.get(q.sourceUrl) : undefined;
+    const source = typeof q.sourceUrl === "string" ? byUrl.get(normalizeSourceUrl(q.sourceUrl)) : undefined;
     if (!source || typeof q.question !== "string" || q.question.trim().length < 12 || !Array.isArray(q.options) || q.options.length !== 4) continue;
     if (!q.options.every(option => typeof option === "string" && option.trim().length > 0)) continue;
     if (!Number.isInteger(q.answer) || (q.answer as number) < 0 || (q.answer as number) > 3) continue;
@@ -122,7 +133,8 @@ export async function GET(request: Request) {
 
     const countryCode = String(profile.country_code || "IN").toUpperCase();
     // Current question text is generated in English; Hindi source headlines are used for India's Hindi edition.
-    const language = typeof profile.preferred_language === "string" && /^[a-z]{2,3}(-[A-Z]{2})?$/.test(profile.preferred_language) ? profile.preferred_language : "en";
+    const rawLanguage = typeof profile.preferred_language === "string" ? profile.preferred_language.trim().replace("_", "-") : "en";
+    const language = /^[a-z]{2,3}(-[a-z]{2})?$/i.test(rawLanguage) ? rawLanguage.toLowerCase().split("-")[0] : "en";
     const sourceLanguage = countryCode === "IN" && language === "hi" ? "hi" : "en";
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return NextResponse.json({ error: "The AI quiz service is not configured. Add GEMINI_API_KEY to the Vercel project environment and redeploy." }, { status: 503 });
@@ -154,6 +166,11 @@ export async function GET(request: Request) {
       batches.push(articles.slice(index, index + 60));
     }
     const settled = await Promise.allSettled(batches.map(batch => generateBatch(apiKey, countryCode, language, batch)));
+    const failedBatches = settled.filter((result): result is PromiseRejectedResult => result.status === "rejected");
+    if (settled.every(result => result.status === "rejected")) {
+      const reason = failedBatches[0]?.reason;
+      throw new Error(reason instanceof Error ? reason.message : "AI could not generate questions from the latest news. Please retry.");
+    }
     const generated = settled.flatMap(result => result.status === "fulfilled" ? result.value : []);
     const seen = new Set<string>();
     const questions = generated
