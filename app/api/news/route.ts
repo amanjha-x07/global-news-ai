@@ -129,28 +129,39 @@ export async function GET(request: NextRequest) {
         category: article.category || live?.category || "Top Stories",
       });
     }
-    // Start with the merged articles, then apply the user's existing section
-    // and interest personalization below.
+    // Start with the merged articles, then apply section relevance and the
+    // selected-interest allow-list to every signed-in news surface.
     let articles = Array.from(merged.values());
-    // The saved interests are the content allow-list for every signed-in news desk.
-    // Apply section relevance first, then saved interests within that section.
-    // A narrowly defined public-interest override keeps major urgent updates visible.
 
-    // BriefCast is a true For You edition: only stories matching saved interests
-    // are selected when interests exist. Other desks keep their section ranking.
-    articles = sectionSlug === "student hub"
-      ? articles.filter(isStudentRelevantArticle)
-      : sectionSlug === "examprep"
-        ? articles.filter(isExamPrepRelevantArticle)
-        : sectionSlug === "fact check"
-          ? articles
-          : sectionSlug === "for you"
-      ? personalizeStories(articles, interests)
-      : sectionSlug === "storylens"
-        ? (() => { const matched = personalizeStories(articles, interests); const counts = new Map<string, number>(); const diverse: WorldBriefArticle[] = []; for (const article of matched) { const category = (article.category || "Other").trim().toLowerCase(); const count = counts.get(category) || 0; if (count >= 6) continue; counts.set(category, count + 1); diverse.push(article); if (diverse.length >= 60) break; } return diverse; })()
-        : requestedSection
-          ? personalizeStoriesForSection(articles, interests, requestedSection)
-          : personalizeStoriesForSection(articles, interests, "");
+    if (sectionSlug === "student hub") {
+      articles = articles.filter(isStudentRelevantArticle);
+    } else if (sectionSlug === "examprep") {
+      articles = articles.filter(isExamPrepRelevantArticle);
+    } else if (sectionSlug === "storylens") {
+      const matched = personalizeStories(articles, interests);
+      const counts = new Map<string, number>();
+      const diverse: WorldBriefArticle[] = [];
+      for (const article of matched) {
+        const category = (article.category || "Other").trim().toLowerCase();
+        const count = counts.get(category) || 0;
+        if (count >= 6) continue;
+        counts.set(category, count + 1);
+        diverse.push(article);
+        if (diverse.length >= 60) break;
+      }
+      articles = diverse;
+    } else if (requestedSection && sectionSlug !== "fact check" && sectionSlug !== "for you") {
+      articles = personalizeStoriesForSection(articles, interests, requestedSection);
+    }
+
+    // Apply interests after each special section's own relevance filter too.
+    // Explicitly marked Breaking News is retained by personalizeStories regardless
+    // of interests, so no special section can bypass the user's preferences.
+    if (sectionSlug === "student hub" || sectionSlug === "examprep" || sectionSlug === "fact check") {
+      articles = personalizeStories(articles, interests);
+    } else if (sectionSlug === "for you") {
+      articles = personalizeStories(articles, interests);
+    }
     // Keep the existing personalized article selection, but display the selected
     // stories newest-first by their original publication date. Articles without a
     // valid publication date remain at the bottom.
