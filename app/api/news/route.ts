@@ -141,20 +141,20 @@ export async function GET(request: NextRequest) {
     // or excerpt explicitly identifies that country. Known unrelated foreign
     // publisher stories are excluded instead of leaking into the desk.
     const countryTerms: Record<string, RegExp> = {
-      BD: /\\bBangladesh(?:i)?\\b|\\bDhaka\\b|\\bChattogram\\b|\\bChittagong\\b|\\bCox'?s Bazar\\b|\\bSylhet\\b|\\bKhulna\\b|\\bRajshahi\\b|\\bRohingya\\b/i,
-      IN: /\\bIndia(?:n)?\\b|\\bNew Delhi\\b|\\bMumbai\\b|\\bBengaluru\\b|\\bChennai\\b|\\bKolkata\\b/i,
-      PK: /\\bPakistan(?:i)?\\b|\\bIslamabad\\b|\\bKarachi\\b|\\bLahore\\b/i,
-      NP: /\\bNepal(?:i)?\\b|\\bKathmandu\\b/i,
-      LK: /\\bSri Lanka\\b|\\bColombo\\b/i,
-      CA: /\\bCanada(?:ian)?\\b|\\bOttawa\\b|\\bToronto\\b/i,
-      US: /\\bUnited States\\b|\\bAmerican\\b|\\bWashington\\b|\\bNew York\\b/i,
-      GB: /\\bUnited Kingdom\\b|\\bBritain\\b|\\bBritish\\b|\\bLondon\\b/i,
-      AU: /\\bAustralia(?:n)?\\b|\\bCanberra\\b|\\bSydney\\b/i,
+      BD: /\bBangladesh(?:i)?\b|\bDhaka\b|\bChattogram\b|\bChittagong\b|\bCox'?s Bazar\b|\bSylhet\b|\bKhulna\b|\bRajshahi\b|\bRohingya\b/i,
+      IN: /\bIndia(?:n)?\b|\bNew Delhi\b|\bMumbai\b|\bBengaluru\b|\bChennai\b|\bKolkata\b/i,
+      PK: /\bPakistan(?:i)?\b|\bIslamabad\b|\bKarachi\b|\bLahore\b/i,
+      NP: /\bNepal(?:i)?\b|\bKathmandu\b/i,
+      LK: /\bSri Lanka\b|\bColombo\b/i,
+      CA: /\bCanada(?:ian)?\b|\bOttawa\b|\bToronto\b/i,
+      US: /\bUnited States\b|\bAmerican\b|\bWashington\b|\bNew York\b/i,
+      GB: /\bUnited Kingdom\b|\bBritain\b|\bBritish\b|\bLondon\b/i,
+      AU: /\bAustralia(?:n)?\b|\bCanberra\b|\bSydney\b/i,
     };
     articles = articles.filter(article => {
       const source = (article.publisherName + " " + article.url).toLowerCase();
       const isIndianOfficialSource = countryCode !== "IN" && article.publisherCountryCode === "IN" &&
-        /(pib\\.gov\\.in|newsonair\\.gov\\.in|prasarbharati\\.gov\\.in|press information bureau|news on air)/i.test(source);
+        /(pib\.gov\.in|newsonair\.gov\.in|prasarbharati\.gov\.in|press information bureau|news on air)/i.test(source);
       if (isIndianOfficialSource) return false;
       if (article.publisherCountryCode && article.publisherCountryCode !== countryCode) {
         const countryText = [article.title, article.sourceExcerpt || ""].join(" ");
