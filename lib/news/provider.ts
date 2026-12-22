@@ -416,17 +416,11 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
       .find((value) => {
         if (!value) return false;
         try {
-          const host = new URL(value).hostname.toLowerCase();
-          // Ignore Google News proxy thumbnails; keep publisher/CDN-hosted RSS photos.
-          return !(
-            host === "news.google.com" ||
-            host === "google.com" ||
-            host.endsWith(".google.com") ||
-            host === "googleusercontent.com" ||
-            host.endsWith(".googleusercontent.com") ||
-            host === "gstatic.com" ||
-            host.endsWith(".gstatic.com")
-          );
+          const image = new URL(value);
+          if (image.protocol !== "https:" && image.protocol !== "http:") return false;
+          // Google News RSS often exposes its usable thumbnail through a Google
+          // image proxy. Keep those thumbnails instead of discarding them.
+          return !/(?:^|[\\/_-])(logo|favicon|avatar|sprite|placeholder|icon)(?:[\\/_-]|\\.)/i.test(image.pathname);
         } catch { return false; }
       }) || null;
     if(!title||!link) return [];
