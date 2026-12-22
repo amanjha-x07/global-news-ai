@@ -153,6 +153,7 @@ export default function DailyQuiz() {
           setCountryCode(nextCountry);
           setPreferredLanguage(nextLanguage);
           setInterests(Array.isArray(data.interests) ? data.interests.filter((value: unknown): value is string => typeof value === "string" && value.trim().length > 0) : []);
+          setProfileLoading(false);
           const nextExams = getExamsForCountry(nextCountry);
           setExam(current => nextExams.includes(current) ? current : nextExams[0]);
           const { data: sessionData } = await supabase.auth.getSession();
