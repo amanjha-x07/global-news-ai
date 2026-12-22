@@ -133,6 +133,24 @@ export async function GET(request: NextRequest) {
     // selected-interest allow-list to every signed-in news surface.
     let articles = Array.from(merged.values());
 
+    // Every signed-in live news desk shows reports from the user's current
+    // local calendar day. Explicit archive editions keep their chosen date.
+    if (!range) {
+      const offsetValue = Number(request.nextUrl.searchParams.get("tzOffset") ?? "0");
+      const timezoneOffset = Number.isInteger(offsetValue) && offsetValue >= -720 && offsetValue <= 840
+        ? offsetValue
+        : 0;
+      const now = new Date();
+      const localNow = new Date(now.getTime() + timezoneOffset * 60_000);
+      const todayStart = Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth(), localNow.getUTCDate()) - timezoneOffset * 60_000;
+      const tomorrowStart = todayStart + 24 * 60 * 60 * 1000;
+      articles = articles.filter(article => {
+        if (!article.publishedAt) return false;
+        const published = Date.parse(article.publishedAt);
+        return Number.isFinite(published) && published >= todayStart && published < tomorrowStart;
+      });
+    }
+
     if (sectionSlug === "student hub") {
       articles = articles.filter(isStudentRelevantArticle);
     } else if (sectionSlug === "examprep") {
