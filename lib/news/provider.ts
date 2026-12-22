@@ -245,6 +245,8 @@ export function inferPublisherCountryCode(articleUrl: string): string | null {
     ];
     const match = rules.find(([pattern]) => pattern.test(host));
     if (match) return match[1];
+    // Known publishers on generic .com domains need an explicit country signal.
+    if (/(^|\\.)thehindu\\.com$|(^|\\.)deccanherald\\.com$|(^|\\.)indianexpress\\.com$|(^|\\.)indiatoday\\.in$|(^|\\.)ndtv\\.com$|(^|\\.)hindustantimes\\.com$|(^|\\.)timesofindia\\.indiatimes\\.com$|(^|\\.)livemint\\.com$|(^|\\.)business-standard\\.com$|(^|\\.)moneycontrol\\.com$|(^|\\.)news18\\.com$|(^|\\.)theprint\\.in$|(^|\\.)scroll\\.in$/.test(host)) return "IN";
     if (/(^|\.)newsonair\.gov\.in$|(^|\.)pib\.gov\.in$|(^|\.)prasarbharati\.gov\.in$/.test(host)) return "IN";
     if (/(^|\.)cbc\.ca$|(^|\.)ctvnews\.ca$|(^|\.)globalnews\.ca$/.test(host)) return "CA";
     return null;
@@ -448,6 +450,8 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
     const rawTitle=getTag(block,"title");
     const title=rawTitle.replace(/\s+-\s+[^-]+$/,"").trim();
     const publisher=rawTitle.match(/\s+-\s+([^-]+)$/)?.[1]?.trim()||"Google News publisher index";
+    const sourceTag=block.match(/<source\\b[^>]*>/i)?.[0]||"";
+    const sourceUrl=safeHttpUrl(htmlAttribute(sourceTag,"url"));
     const link=safeHttpUrl(getTag(block,"link"));
     const date=getTag(block,"pubDate");
     const publishedAt=date&&!Number.isNaN(Date.parse(date))?new Date(date).toISOString():null;
@@ -485,7 +489,7 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
     if(!title||!link) return [];
     return [{
       id:link,title,url:link,imageUrl,publishedAt,languageCode:language,
-      publisherName:publisher,publisherUrl:null,publisherCountryCode:inferPublisherCountryCode(link),
+      publisherName:publisher,publisherUrl:sourceUrl,publisherCountryCode:inferPublisherCountryCode(sourceUrl || link),
       category:classifyArticleCategory(title,link),sourceExcerpt:sourceExcerpt.length>30?sourceExcerpt:null
     }];
   });
