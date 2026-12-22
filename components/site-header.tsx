@@ -260,9 +260,12 @@ export default function SiteHeader() {
           <nav aria-label="News sections" className="feature-navigation hidden lg:flex">
             {publicNewsItems.map(([label, href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}<span aria-hidden="true">↗</span></Link>)}
           </nav>
-          {user ? <nav aria-label="WorldBrief features" className="feature-navigation feature-navigation-secondary hidden lg:flex">
-            {signedInFeatureItems.map(([label, href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{uiText(preferredLanguage, label)}<span aria-hidden="true">↗</span></Link>)}
-          </nav> : null}
+          {user ? <details className="feature-explorer hidden lg:block">
+            <summary>{uiText(preferredLanguage, "Explore features")} <span aria-hidden="true">⌄</span></summary>
+            <nav aria-label="WorldBrief features" className="feature-explorer-panel">
+              {signedInFeatureItems.map(([label, href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{uiText(preferredLanguage, label)}<span aria-hidden="true">↗</span></Link>)}
+            </nav>
+          </details> : null}
         </>
       ) : null}
       <div className="mobile-navigation lg:hidden">
@@ -277,9 +280,12 @@ export default function SiteHeader() {
             </nav>
           )
         ) : null}
-        {user ? <nav aria-label="WorldBrief features" className="mobile-quick-links mobile-feature-links">
-          {signedInFeatureItems.map(([label, href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{uiText(preferredLanguage, label)}</Link>)}
-        </nav> : null}
+        {user ? <details className="mobile-feature-explorer">
+          <summary>{uiText(preferredLanguage, "Explore features")} <span aria-hidden="true">⌄</span></summary>
+          <nav aria-label="WorldBrief features" className="mobile-feature-panel">
+            {signedInFeatureItems.map(([label, href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{uiText(preferredLanguage, label)}<span aria-hidden="true">↗</span></Link>)}
+          </nav>
+        </details> : null}
         {user ? (
         <details className="mobile-explore">
           <summary aria-label="Open WorldBrief main menu"><span className="menu-bars" aria-hidden="true">☰</span><span>{uiText(preferredLanguage, "Menu")}</span><span aria-hidden="true">⌄</span></summary>
@@ -312,6 +318,27 @@ export default function SiteHeader() {
         }
         .feature-navigation::-webkit-scrollbar { display:none; }
         .feature-navigation-secondary { background:rgba(255,255,255,.025); }
+        .feature-explorer { position:relative; padding:8px max(20px,calc((100vw - 1280px)/2)); border-top:1px solid rgba(255,255,255,.08); }
+        .feature-explorer > summary, .mobile-feature-explorer > summary {
+          display:inline-flex; align-items:center; gap:9px; cursor:pointer; list-style:none;
+          border:1px solid rgba(255,255,255,.17); border-radius:999px; padding:8px 13px;
+          color:#e9e5dd; background:rgba(255,255,255,.04); font-size:12px; font-weight:750;
+        }
+        .feature-explorer > summary::-webkit-details-marker, .mobile-feature-explorer > summary::-webkit-details-marker { display:none; }
+        .feature-explorer[open] > summary, .mobile-feature-explorer[open] > summary { border-color:#c45a5e; color:#fff; }
+        .feature-explorer-panel {
+          display:flex; flex-wrap:wrap; gap:7px; padding:10px 0 3px;
+        }
+        .feature-explorer-panel a, .mobile-feature-panel a {
+          display:inline-flex; align-items:center; gap:7px; padding:8px 11px;
+          border:1px solid rgba(255,255,255,.14); border-radius:999px;
+          color:#eeece6; background:rgba(255,255,255,.035); font-size:12px; font-weight:650;
+        }
+        .feature-explorer-panel a span, .mobile-feature-panel a span { color:#d98b8e; }
+        .mobile-feature-explorer { width:100%; }
+        .mobile-feature-explorer > summary { width:100%; justify-content:space-between; padding:10px 13px; }
+        .mobile-feature-panel { display:flex; flex-wrap:wrap; gap:7px; padding:9px 0 2px; }
+        .mobile-feature-panel a { font-size:11px; padding:8px 10px; }
         .mobile-feature-links { padding-top:2px; border-top:1px solid rgba(255,255,255,.07); }
         .feature-navigation a {
           flex:0 0 auto; display:inline-flex; align-items:center; gap:7px;
