@@ -205,7 +205,7 @@ const getCachedGlobalHeadlines = unstable_cache(
     // extracts original publisher artwork lazily after the headlines are already visible.
     return articles;
   },
-  ["worldbrief-gdelt-country-category-headlines-v7"],
+  ["worldbrief-gdelt-country-broad-headlines-v8"],
   { revalidate: 60 },
 );
 
