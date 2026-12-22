@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import type { NewsLanguage, WorldBriefArticle } from "./types";
+import { inferPublisherCountryCode } from "./provider";
 
 type ArchiveRow = {
   id: string;
@@ -31,7 +32,7 @@ export async function getArchivedHeadlines(
     .gte("published_at", start)
     .lt("published_at", end)
     .order("published_at", { ascending: false })
-    .limit(100);
+    .limit(250);
   if (error) throw new Error("NEWS_ARCHIVE_READ_FAILED");
   return ((data ?? []) as unknown as ArchiveRow[]).map((row) => {
     const publisher = Array.isArray(row.publishers) ? row.publishers[0] : row.publishers;
@@ -46,7 +47,7 @@ export async function getArchivedHeadlines(
       languageCode: language,
       publisherName: publisher?.name || host,
       publisherUrl: publisher?.website_url || (host === "Original publisher" ? null : `https://${host}`),
-      publisherCountryCode: null,
+      publisherCountryCode: inferPublisherCountryCode(row.canonical_url),
       category: row.category || "Top Stories",
     };
   });
