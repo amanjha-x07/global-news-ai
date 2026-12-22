@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { getGlobalHeadlines } from "@/lib/news/provider";
+import { getGlobalHeadlines, getGoogleNewsHeadlines } from "@/lib/news/provider";
 import type { WorldBriefArticle } from "@/lib/news/types";
 
 export const dynamic = "force-dynamic";
@@ -74,7 +74,7 @@ async function generateBatch(apiKey: string, countryCode: string, languageCode: 
           contents: [{ role: "user", parts: [{ text: prompt }] }],
           generationConfig: { responseMimeType: "application/json", temperature: 0.2, maxOutputTokens: 8192 }
         }),
-        signal: AbortSignal.timeout(45000)
+        signal: AbortSignal.timeout(18000)
       });
       if (!response.ok) {
         const detail = await response.text();
@@ -127,9 +127,26 @@ export async function GET(request: Request) {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return NextResponse.json({ error: "The AI quiz service is not configured. Add GEMINI_API_KEY to the Vercel project environment and redeploy." }, { status: 503 });
 
-    const articles = await getGlobalHeadlines(sourceLanguage, countryCode);
+    // GDELT can occasionally time out or return too few country-tagged stories.
+    // Fall back to the same country's Google News RSS edition instead of failing the quiz.
+    let articles: WorldBriefArticle[] = [];
+    try {
+      articles = await getGlobalHeadlines(sourceLanguage, countryCode);
+    } catch (error) {
+      console.warn("Quiz GDELT source unavailable; trying country RSS fallback", error instanceof Error ? error.message : "unknown");
+    }
     if (articles.length < 12) {
-      return NextResponse.json({ error: `Only ${articles.length} local news headlines were found for the ${countryCode} edition. The local news feed needs more coverage before questions can be generated.` }, { status: 422 });
+      try {
+        const rssArticles = await getGoogleNewsHeadlines(countryCode, sourceLanguage);
+        const merged = new Map<string, WorldBriefArticle>();
+        for (const article of [...articles, ...rssArticles]) merged.set(article.url, article);
+        articles = Array.from(merged.values());
+      } catch (error) {
+        console.warn("Quiz country RSS fallback unavailable", error instanceof Error ? error.message : "unknown");
+      }
+    }
+    if (articles.length < 12) {
+      return NextResponse.json({ error: `The ${countryCode} news sources returned only ${articles.length} usable current-affairs reports. Please retry shortly.` }, { status: 422 });
     }
 
     const batches: WorldBriefArticle[][] = [];
