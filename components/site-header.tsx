@@ -213,7 +213,7 @@ export default function SiteHeader() {
           <span className="text-[#f7f5f0]">World</span><span className="text-[#c45a5e]">Brief</span><span className="text-[#d8d4cc]">.</span>
         </Link>
 
-        <nav aria-label="Main navigation" className="hidden items-center gap-5 text-sm font-semibold text-[#eeece6] lg:flex">
+        {user && !loading ? <nav aria-label="Main navigation" className="hidden items-center gap-5 text-sm font-semibold text-[#eeece6] lg:flex">
           <Link href="/trending">{uiText(preferredLanguage, "Top Stories")}</Link>
           <Link href="/india">{selectedCountryName}</Link>
           <Link href="/world" onClick={(event) => handleNavigation(event, "/world")}>{uiText(preferredLanguage, "World")}</Link>
@@ -225,7 +225,7 @@ export default function SiteHeader() {
               {NAV_GROUPS.map(group => <section key={group.title}><h2 className="mb-3 border-b border-[#d8d4cc] pb-2 text-xs font-extrabold uppercase tracking-[.13em] text-[#a3292e]">{uiText(preferredLanguage, group.title)}</h2><div className="grid gap-1">{group.items.map(([label,href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)} className="rounded-lg px-3 py-3 text-[14px] font-semibold leading-snug hover:bg-[#eeece6]">{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}<span className="float-right text-[#a3292e]">↗</span></Link>)}</div></section>)}
             </div>
           </details>
-        </nav>
+        </nav> : null}
 
         {loading ? (
           <span className="rounded-full bg-[#292929] px-5 py-2.5 text-sm text-[#c8c3ba]">Checking…</span>
@@ -275,11 +275,6 @@ export default function SiteHeader() {
             {featureItems.map(([label, href]) => <Link key={href} href={href}>{uiText(preferredLanguage, label)}<span aria-hidden="true">↗</span></Link>)}
           </nav>
         </>
-      ) : null}
-      {!user && !loading ? (
-        <nav aria-label="News and editions" className="feature-navigation hidden lg:flex">
-          {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}<span aria-hidden="true">↗</span></Link>)}
-        </nav>
       ) : null}
       <div className="mobile-navigation lg:hidden">
         {!loading ? (
