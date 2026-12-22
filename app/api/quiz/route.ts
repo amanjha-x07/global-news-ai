@@ -31,9 +31,9 @@ function normalizeSourceUrl(value: string) {
     const parsed = new URL(value);
     parsed.hash = "";
     parsed.search = "";
-    return parsed.toString().replace(/\\/$/, "").toLowerCase();
+    return parsed.toString().replace(/\/$/, "").toLowerCase();
   } catch {
-    return value.trim().replace(/\\/$/, "").toLowerCase();
+    return value.trim().replace(/\/$/, "").toLowerCase();
   }
 }
 
