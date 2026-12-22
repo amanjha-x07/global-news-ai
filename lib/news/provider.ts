@@ -362,12 +362,19 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
   const city = (cityName || "").trim().slice(0, 100);
   const categoryQuery = city && normalizedCategory === "local"
     ? `${city} ${countryName} local news municipal civic transport`
-    : categoryTerms ? `${countryName} ${categoryTerms.replace(/[()]/g,"")}` : countryName;
-  const queries = city && normalizedCategory === "local"
-    ? [categoryQuery, `${city} ${countryName} news`]
-    : [categoryQuery, ...(categoryTerms ? [countryName] : [])];
-  // Fetch independent RSS searches concurrently so one slow query does not
-  // make the entire city desk wait for the previous request to finish.
+    : categoryTerms ? `${countryName} ${categoryTerms.replace(/[()]/g,"")}` : `${countryName} news`;
+  // Always search the full country edition alongside the selected desk.
+  // Narrow category-only RSS queries were starving sections when publisher
+  // labels or headlines did not use the expected keywords.
+  const queries = Array.from(new Set([
+    categoryQuery,
+    `${countryName} news`,
+    `${countryName} latest news`,
+    `${countryName} top stories`,
+    ...(city && normalizedCategory === "local" ? [`${city} ${countryName} news`] : []),
+  ]));
+  // Search a recent window, then the API applies the user local calendar-day
+  // boundary. This preserves same-day reports without relying on one query.
   const timeWindow = " when:7d";
   const responses = await Promise.all(queries.map(async (query) => {
     try {
