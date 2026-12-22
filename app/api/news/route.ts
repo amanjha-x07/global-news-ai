@@ -129,9 +129,9 @@ export async function GET(request: NextRequest) {
         category: article.category || live?.category || "Top Stories",
       });
     }
-    let articles = Array.from(merged.values()).sort((a, b) =>
-      (b.publishedAt ? Date.parse(b.publishedAt) : 0) - (a.publishedAt ? Date.parse(a.publishedAt) : 0)
-    );
+    // Preserve the signed-in feed's personalization-led ordering. Public latest-first
+    // ordering is handled separately by /api/public/news; do not pre-sort this feed.
+    let articles = Array.from(merged.values());
     // The saved interests are the content allow-list for every signed-in news desk.
     // Apply section relevance first, then saved interests within that section.
     // A narrowly defined public-interest override keeps major urgent updates visible.
