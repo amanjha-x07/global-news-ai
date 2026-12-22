@@ -311,6 +311,13 @@ export default function SiteHeader() {
           display:flex; flex-direction:column; align-items:stretch; gap:10px; position:relative;
           border-top:1px solid rgba(255,255,255,.10); padding:11px 16px;
         }
+        /* The mobile bar must never appear beside the desktop navigation. */
+        @media (min-width:1024px) {
+          .mobile-navigation { display:none !important; }
+        }
+        @media (max-width:1023px) {
+          .feature-navigation, .feature-explorer { display:none !important; }
+        }
         .mobile-quick-links { width:100%; margin:0; }
         .feature-navigation {
           align-items:center; gap:8px; overflow-x:auto; scrollbar-width:none;
