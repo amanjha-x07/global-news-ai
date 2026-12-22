@@ -78,7 +78,16 @@ export default function LiveUpdatesDesk() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(`/api/public/news?country=${encodeURIComponent(country)}&language=${encodeURIComponent(language)}&tzOffset=${new Date().getTimezoneOffset()}`,{cache:"no-store"});
+      const supabase = getSupabaseBrowserClient();
+      const { data: { session } } = await supabase.auth.getSession();
+      const tzOffset = -new Date().getTimezoneOffset();
+      const endpoint = session?.access_token
+        ? `/api/news?section=live%20updates&tzOffset=${tzOffset}&limit=30`
+        : `/api/public/news?country=${encodeURIComponent(country)}&language=${encodeURIComponent(language)}&tzOffset=${tzOffset}`;
+      const response = await fetch(endpoint,{
+        ...(session?.access_token ? { headers: { Authorization: `Bearer ${session.access_token}` } } : {}),
+        cache:"no-store"
+      });
       const payload = await response.json() as NewsPayload;
       if (!response.ok) throw new Error(payload.error || "Live news is temporarily unavailable.");
       const rows = Array.isArray(payload.articles) ? payload.articles : [];
@@ -94,7 +103,10 @@ export default function LiveUpdatesDesk() {
 
 
   useEffect(() => {
-    if (authReady && (isSignedIn || country === "IN")) void loadNews();
+    if (!authReady || (!isSignedIn && country !== "IN")) return;
+    void loadNews();
+    const refreshTimer = window.setInterval(() => { void loadNews(); }, 5 * 60 * 1000);
+    return () => window.clearInterval(refreshTimer);
   }, [authReady, isSignedIn, country, language, loadNews]);
 
   const categories = useMemo(() => ["all",...Array.from(new Set(articles.map(a=>a.category || "Top Stories")))], [articles]);
