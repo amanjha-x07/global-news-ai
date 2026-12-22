@@ -117,72 +117,98 @@ function publisherImage(html:string,base:string):URL|null {
   }
   return null;
 }
+
+async function deliverImage(target: URL, referer: string): Promise<NextResponse | null> {
+  try {
+    const fetched = await fetchPublic(target, {
+      Accept: "image/avif,image/webp,image/apng,image/*;q=0.9,*/*;q=0.5",
+      "User-Agent": "Mozilla/5.0 (compatible; WorldBrief/1.0)",
+      ...(referer ? { Referer: referer } : {}),
+    }, 9000);
+    if (!fetched?.response.ok) return null;
+    const contentType = (fetched.response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    if (!contentType.startsWith("image/") || contentType === "image/svg+xml") return null;
+    const length = Number(fetched.response.headers.get("content-length") || 0);
+    if (length > 8 * 1024 * 1024) return null;
+    const bytes = await fetched.response.arrayBuffer();
+    if (!bytes.byteLength || bytes.byteLength > 8 * 1024 * 1024) return null;
+    return new NextResponse(bytes, { headers: {
+      "Content-Type": contentType,
+      "Content-Length": String(bytes.byteLength),
+      "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800",
+      "X-Content-Type-Options": "nosniff",
+    }});
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(request:NextRequest) {
-  const rawImage=request.nextUrl.searchParams.get("url");
-  const rawArticle=request.nextUrl.searchParams.get("article");
-  // Diagnostic logging intentionally records only parameter presence and failure stage,
-  // never full URLs, query strings, cookies, or credentials.
+  const rawImage = request.nextUrl.searchParams.get("url");
+  const rawArticle = request.nextUrl.searchParams.get("article");
   console.info("[news-image] request", { hasImageUrl: Boolean(rawImage), hasArticleUrl: Boolean(rawArticle) });
-  if((!rawImage&&!rawArticle)||(rawImage&&rawImage.length>4096)||(rawArticle&&rawArticle.length>4096))
-    return NextResponse.json({error:"A valid image or article URL is required."},{status:400});
-  const articleUrl=rawArticle?await validatePublicUrl(rawArticle):null;
-  if(rawArticle&&!articleUrl) {
+
+  if ((!rawImage && !rawArticle) || (rawImage && rawImage.length > 4096) || (rawArticle && rawArticle.length > 4096)) {
+    return NextResponse.json({ error: "A valid image or article URL is required." }, { status: 400 });
+  }
+
+  const articleUrl = rawArticle ? await validatePublicUrl(rawArticle) : null;
+  if (rawArticle && !articleUrl) {
     console.info("[news-image] rejected article URL");
-    return NextResponse.json({error:"Article URL is not allowed."},{status:400});
+    return NextResponse.json({ error: "Article URL is not allowed." }, { status: 400 });
   }
-  let target=rawImage?await validatePublicUrl(rawImage):null;
-  if(rawImage&&!target) {
-    console.info("[news-image] rejected image URL");
-    return NextResponse.json({error:"Image URL is not allowed."},{status:400});
-  }
-  let referer=articleUrl?.toString()||"";
-  if(!target&&articleUrl) {
-    try {
-      const page=await fetchPublic(articleUrl,{Accept:"text/html,application/xhtml+xml","User-Agent":"Mozilla/5.0 (compatible; WorldBrief/1.0)"},5000);
-      if(!page?.response.ok) {
-        console.info("[news-image] 404: article page unavailable", { status: page?.response.status ?? "no-response" });
-        return new NextResponse(null,{status:404});
-      }
-      const type=(page.response.headers.get("content-type")||"").toLowerCase();
-      if(!type.includes("text/html")&&!type.includes("application/xhtml+xml")) {
-        console.info("[news-image] 415: article response is not HTML", { contentType: type.slice(0,80) });
-        return new NextResponse(null,{status:415});
-      }
-      const html=(await page.response.text()).slice(0,500000);
-      const found=publisherImage(html,page.finalUrl.toString());
-      if(!found) {
-        console.info("[news-image] 404: no publisher image metadata found");
-        return new NextResponse(null,{status:404});
-      }
-      target=await validatePublicUrl(found.toString());
-      referer=page.finalUrl.toString();
-      if(!target) return new NextResponse(null,{status:400});
-    } catch (error) {
-      console.info("[news-image] 502: article fetch or parsing failed", { errorName: error instanceof Error ? error.name : "unknown" });
-      return new NextResponse(null,{status:502});
+
+  // First try the image URL supplied by RSS/GDELT. If the host blocks the
+  // proxy, redirects to a non-image page, or serves an unusable response,
+  // continue to the publisher article instead of stopping at the first failure.
+  if (rawImage) {
+    const target = await validatePublicUrl(rawImage);
+    if (target) {
+      const image = await deliverImage(target, articleUrl?.toString() || "");
+      if (image) return image;
+      console.info("[news-image] supplied image unavailable; trying publisher page");
+    } else {
+      console.info("[news-image] supplied image URL rejected; trying publisher page");
     }
   }
-  if(!target) {
-    console.info("[news-image] 404: no usable image target", { hasImageUrl: Boolean(rawImage), hasArticleUrl: Boolean(rawArticle) });
-    return new NextResponse(null,{status:404});
+
+  if (articleUrl) {
+    try {
+      const page = await fetchPublic(articleUrl, {
+        Accept: "text/html,application/xhtml+xml",
+        "User-Agent": "Mozilla/5.0 (compatible; WorldBrief/1.0)",
+      }, 5000);
+
+      if (!page?.response.ok) {
+        console.info("[news-image] article page unavailable", { status: page?.response.status ?? "no-response" });
+        return new NextResponse(null, { status: 404 });
+      }
+
+      const type = (page.response.headers.get("content-type") || "").toLowerCase();
+      if (!type.includes("text/html") && !type.includes("application/xhtml+xml")) {
+        console.info("[news-image] article response is not HTML", { contentType: type.slice(0, 80) });
+        return new NextResponse(null, { status: 415 });
+      }
+
+      const html = (await page.response.text()).slice(0, 500000);
+      const found = publisherImage(html, page.finalUrl.toString());
+      if (!found) {
+        console.info("[news-image] no publisher image metadata found");
+        return new NextResponse(null, { status: 404 });
+      }
+
+      const image = await deliverImage(found, page.finalUrl.toString());
+      if (image) return image;
+      console.info("[news-image] extracted publisher image could not be fetched");
+      return new NextResponse(null, { status: 502 });
+    } catch (error) {
+      console.info("[news-image] article fetch or parsing failed", {
+        errorName: error instanceof Error ? error.name : "unknown",
+      });
+      return new NextResponse(null, { status: 502 });
+    }
   }
-  try {
-    const fetched=await fetchPublic(target,{
-      Accept:"image/avif,image/webp,image/apng,image/*;q=0.9,*/*;q=0.5",
-      "User-Agent":"Mozilla/5.0 (compatible; WorldBrief/1.0)",
-      ...(referer?{Referer:referer}:{})
-    },9000);
-    if(!fetched?.response.ok) return new NextResponse(null,{status:502});
-    const contentType=(fetched.response.headers.get("content-type")||"").split(";")[0].trim().toLowerCase();
-    if(!contentType.startsWith("image/")||contentType==="image/svg+xml") return new NextResponse(null,{status:415});
-    const length=Number(fetched.response.headers.get("content-length")||0);
-    if(length>8*1024*1024) return new NextResponse(null,{status:413});
-    const bytes=await fetched.response.arrayBuffer();
-    if(!bytes.byteLength||bytes.byteLength>8*1024*1024) return new NextResponse(null,{status:413});
-    return new NextResponse(bytes,{headers:{
-      "Content-Type":contentType,"Content-Length":String(bytes.byteLength),
-      "Cache-Control":"public, s-maxage=86400, stale-while-revalidate=604800",
-      "X-Content-Type-Options":"nosniff"
-    }});
-  } catch { return new NextResponse(null,{status:502}); }
+
+  console.info("[news-image] no usable image or article URL");
+  return new NextResponse(null, { status: 404 });
 }
