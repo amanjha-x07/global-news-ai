@@ -129,8 +129,8 @@ export async function GET(request: NextRequest) {
         category: article.category || live?.category || "Top Stories",
       });
     }
-    // Preserve the signed-in feed's personalization-led ordering. Public latest-first
-    // ordering is handled separately by /api/public/news; do not pre-sort this feed.
+    // Start with the merged articles, then apply the user's existing section
+    // and interest personalization below.
     let articles = Array.from(merged.values());
     // The saved interests are the content allow-list for every signed-in news desk.
     // Apply section relevance first, then saved interests within that section.
@@ -151,6 +151,17 @@ export async function GET(request: NextRequest) {
         : requestedSection
           ? personalizeStoriesForSection(articles, interests, requestedSection)
           : personalizeStoriesForSection(articles, interests, "");
+    // Keep the existing personalized article selection, but display the selected
+    // stories newest-first by their original publication date. Articles without a
+    // valid publication date remain at the bottom.
+    articles.sort((a, b) => {
+      const aTime = a.publishedAt ? Date.parse(a.publishedAt) : Number.NEGATIVE_INFINITY;
+      const bTime = b.publishedAt ? Date.parse(b.publishedAt) : Number.NEGATIVE_INFINITY;
+      const safeA = Number.isFinite(aTime) ? aTime : Number.NEGATIVE_INFINITY;
+      const safeB = Number.isFinite(bTime) ? bTime : Number.NEGATIVE_INFINITY;
+      return safeB - safeA;
+    });
+
     const offsetValue = Number(request.nextUrl.searchParams.get("offset") ?? "0");
     const limitValue = Number(request.nextUrl.searchParams.get("limit") ?? "30");
     const offset = Number.isInteger(offsetValue) && offsetValue >= 0 ? Math.min(offsetValue, 500) : 0;
