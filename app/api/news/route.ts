@@ -82,6 +82,9 @@ export async function GET(request: NextRequest) {
       start: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
       end: new Date().toISOString(),
     };
+    // Fetch a broad country-wide GDELT batch, then classify reports into desks locally.
+    // Category-constrained upstream queries were excluding valid same-day reports
+    // whenever publishers used different wording or metadata labels.
     // Fetch live and archived editions concurrently so a slow upstream provider
     // does not delay the database fallback unnecessarily.
     const isCurrentEdition = Boolean(range && Date.now() >= Date.parse(range.start) && Date.now() < Date.parse(range.end));
@@ -98,8 +101,8 @@ export async function GET(request: NextRequest) {
     const livePromise = (isCityLocalDesk
       ? Promise.resolve([] as WorldBriefArticle[])
       : range && !isCurrentEdition
-        ? getGlobalHeadlinesForRange("en", range.start, range.end, countryCode, providerCategory)
-        : getGlobalHeadlines("en", countryCode, providerCategory)
+        ? getGlobalHeadlinesForRange("en", range.start, range.end, countryCode, "")
+        : getGlobalHeadlines("en", countryCode, "")
     ).then(
       (articles) => ({ articles, error: null as unknown }),
       (error: unknown) => ({ articles: [] as WorldBriefArticle[], error }),
