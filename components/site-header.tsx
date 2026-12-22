@@ -256,12 +256,14 @@ export default function SiteHeader() {
         )}
       </div>
       {!loading ? (
-        <nav aria-label="News sections" className="feature-navigation hidden lg:flex">
-          {publicNewsItems.map(([label, href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}<span aria-hidden="true">↗</span></Link>)}
-        </nav>
-        {user ? <nav aria-label="WorldBrief features" className="feature-navigation feature-navigation-secondary hidden lg:flex">
-          {signedInFeatureItems.map(([label, href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{uiText(preferredLanguage, label)}<span aria-hidden="true">↗</span></Link>)}
-        </nav> : null}
+        <>
+          <nav aria-label="News sections" className="feature-navigation hidden lg:flex">
+            {publicNewsItems.map(([label, href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}<span aria-hidden="true">↗</span></Link>)}
+          </nav>
+          {user ? <nav aria-label="WorldBrief features" className="feature-navigation feature-navigation-secondary hidden lg:flex">
+            {signedInFeatureItems.map(([label, href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{uiText(preferredLanguage, label)}<span aria-hidden="true">↗</span></Link>)}
+          </nav> : null}
+        </>
       ) : null}
       <div className="mobile-navigation lg:hidden">
         {!loading ? (
