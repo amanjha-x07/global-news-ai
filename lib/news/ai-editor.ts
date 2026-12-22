@@ -17,7 +17,7 @@ export async function addAiNewsBriefs(articles: WorldBriefArticle[], languageCod
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || !articles.length) return articles.map(article => ({...article, aiSummary:null, aiGenerated:false}));
 
-  const language = LANGUAGE_NAMES[languageCode] || "English";
+  const language = LANGUAGE_NAMES[languageCode] || new Intl.DisplayNames(["en"], { type: "language" }).of(languageCode) || languageCode;
   const batches = Array.from(
     { length: Math.ceil(Math.min(articles.length, 30) / 10) },
     (_, index) => articles.slice(index * 10, index * 10 + 10),
