@@ -87,7 +87,7 @@ export async function GET(request: NextRequest) {
     const isCurrentEdition = Boolean(range && Date.now() >= Date.parse(range.start) && Date.now() < Date.parse(range.end));
     const requestedSection = request.nextUrl.searchParams.get("category") || request.nextUrl.searchParams.get("section") || "";
     const sectionSlug = requestedSection.toLowerCase().replace(/&/g, "and").replace(/\s+/g, " ").trim();
-    const providerCategory = sectionSlug === "student hub" ? "student" : sectionSlug === "examprep" || sectionSlug === "fact check" ? "" : sectionSlug === "storylens" ? "" : sectionSlug === "business and economy" ? "business" : sectionSlug === "technology and ai" ? "technology" : sectionSlug === "science and research" ? "science" : sectionSlug === "city and local news" ? "local" : sectionSlug === "my country" ? "country" : sectionSlug;
+    const providerCategory = sectionSlug === "student hub" ? "student" : sectionSlug === "examprep" || sectionSlug === "fact check" || sectionSlug === "storylens" || sectionSlug === "live updates" ? "" : sectionSlug === "business and economy" ? "business" : sectionSlug === "technology and ai" ? "technology" : sectionSlug === "science and research" ? "science" : sectionSlug === "city and local news" ? "local" : sectionSlug === "my country" ? "country" : sectionSlug;
     const isCityLocalDesk = providerCategory === "local" && Boolean(cityName);
     const archivePromise = isCityLocalDesk
       ? Promise.resolve([] as WorldBriefArticle[])
