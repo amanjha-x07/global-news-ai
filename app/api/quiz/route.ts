@@ -137,7 +137,7 @@ export async function GET(request: Request) {
     }
     if (articles.length < 12) {
       try {
-        const rssArticles = await getGoogleNewsHeadlines(countryCode, sourceLanguage);
+        const rssArticles = await getGoogleNewsHeadlines(countryCode, sourceLanguage, undefined, undefined, false);
         const merged = new Map<string, WorldBriefArticle>();
         for (const article of [...articles, ...rssArticles]) merged.set(article.url, article);
         articles = Array.from(merged.values());
