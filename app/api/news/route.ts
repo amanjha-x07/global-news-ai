@@ -136,6 +136,18 @@ export async function GET(request: NextRequest) {
     // selected-interest allow-list to every signed-in news surface.
     let articles = Array.from(merged.values());
 
+    // Do not leak known Indian government broadcast/press-release sources into
+    // another country's country desk. Unknown publishers remain eligible:
+    // international outlets can still report on the selected country.
+    if (countryCode !== "IN") {
+      articles = articles.filter(article => {
+        const source = (article.publisherName + " " + article.url).toLowerCase();
+        const isIndianOfficialSource = article.publisherCountryCode === "IN" &&
+          /(pib\\.gov\\.in|newsonair\\.gov\\.in|prasarbharati\\.gov\\.in|press information bureau|news on air)/i.test(source);
+        return !isIndianOfficialSource;
+      });
+    }
+
     // Every signed-in live news desk shows reports from the user's current
     // local calendar day. Explicit archive editions keep their chosen date.
     if (!range) {
