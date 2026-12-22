@@ -139,22 +139,23 @@ export async function GET(request: Request) {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return NextResponse.json({ error: "The AI quiz service is not configured. Add GEMINI_API_KEY to the Vercel project environment and redeploy." }, { status: 503 });
 
-    // GDELT can occasionally time out or return too few country-tagged stories.
-    // Fall back to the same country's Google News RSS edition instead of failing the quiz.
+    // Start with the selected country's Google News RSS edition. This is faster
+    // and avoids waiting for GDELT before the quiz can begin collecting current reports.
     let articles: WorldBriefArticle[] = [];
     try {
-      articles = await getGlobalHeadlines(sourceLanguage, countryCode);
+      articles = await getGoogleNewsHeadlines(countryCode, sourceLanguage, undefined, undefined, false);
     } catch (error) {
-      console.warn("Quiz GDELT source unavailable; trying country RSS fallback", error instanceof Error ? error.message : "unknown");
+      console.warn("Quiz country RSS source unavailable", error instanceof Error ? error.message : "unknown");
     }
+    // Use GDELT only as a secondary source when RSS returns too few reports.
     if (articles.length < 12) {
       try {
-        const rssArticles = await getGoogleNewsHeadlines(countryCode, sourceLanguage, undefined, undefined, false);
+        const gdeltArticles = await getGlobalHeadlines(sourceLanguage, countryCode);
         const merged = new Map<string, WorldBriefArticle>();
-        for (const article of [...articles, ...rssArticles]) merged.set(article.url, article);
+        for (const article of [...articles, ...gdeltArticles]) merged.set(article.url, article);
         articles = Array.from(merged.values());
       } catch (error) {
-        console.warn("Quiz country RSS fallback unavailable", error instanceof Error ? error.message : "unknown");
+        console.warn("Quiz GDELT fallback unavailable", error instanceof Error ? error.message : "unknown");
       }
     }
     if (articles.length < 12) {
