@@ -175,7 +175,7 @@ export async function GET(request: NextRequest) {
     }
     // Recover publisher lead images for the first page instead of leaving image-less cards.
     articles = await enrichMissingArticleImages(articles, 30);
-    const enrichedArticles = await addAiNewsBriefs(articles, language === "hi" ? "hi" : "en");
+    const enrichedArticles = await addAiNewsBriefs(articles, language);
     return NextResponse.json({ articles: enrichedArticles, hasMore, nextOffset: offset + enrichedArticles.length, interests, personalized: true, language, countryCode, cityName: providerCategory === "local" ? cityName || null : null, edition: "country", aiBriefs: Boolean(process.env.GEMINI_API_KEY), providers: { gdelt: liveArticles.length > 0, googleNews: googleArticles.length > 0, pib: pibArticles.length > 0, archive: archivedArticles.length > 0 }, archiveDate: request.nextUrl.searchParams.get("date"), fetchedAt: new Date().toISOString() },
       { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
