@@ -383,7 +383,7 @@ async function resolveTopGoogleNewsArticles(articles:WorldBriefArticle[],country
       try {
         const destination=new URL(resolved);
         const host=destination.hostname.replace(/^www\./,"");
-        result[item.index]={...item.article,id:resolved,url:resolved,publisherName:host,publisherUrl:destination.origin,publisherCountryCode:inferPublisherCountryCode(resolved) || item.article.publisherCountryCode,imageUrl:null};
+        result[item.index]={...item.article,id:resolved,url:resolved,publisherName:host,publisherUrl:destination.origin,publisherCountryCode:inferPublisherCountryCode(resolved) || item.article.publisherCountryCode,imageUrl:item.article.imageUrl};
       } catch { /* Keep the original feed item if the resolved URL is invalid. */ }
     }
   };
