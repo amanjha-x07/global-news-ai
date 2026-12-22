@@ -143,7 +143,7 @@ export async function GET(request: NextRequest) {
       articles = articles.filter(article => {
         const source = (article.publisherName + " " + article.url).toLowerCase();
         const isIndianOfficialSource = article.publisherCountryCode === "IN" &&
-          /(pib\\.gov\\.in|newsonair\\.gov\\.in|prasarbharati\\.gov\\.in|press information bureau|news on air)/i.test(source);
+          /(pib\.gov\.in|newsonair\.gov\.in|prasarbharati\.gov\.in|press information bureau|news on air)/i.test(source);
         return !isIndianOfficialSource;
       });
     }
