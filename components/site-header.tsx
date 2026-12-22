@@ -52,7 +52,12 @@ const publicNewsItems = [
   ["Search", "/search"],
   ["Newspaper Edition", "/newspaper-edition"],
   ["Daily News Archive", "/newspaper"],
-] as const;
+ ] as const;
+
+const signedInNavigationItems = [
+  ...publicNewsItems,
+  ...featureItems.filter(([, href]) => !publicNewsItems.some(([, publicHref]) => publicHref === href)),
+];
 
 // Public preview is intentionally limited to the core open newsroom.
 const publicPaths = new Set<string>([
@@ -213,21 +218,229 @@ export default function SiteHeader() {
           <span className="text-[#f7f5f0]">World</span><span className="text-[#c45a5e]">Brief</span><span className="text-[#d8d4cc]">.</span>
         </Link>
 
-        {user && !loading ? <nav aria-label="Main navigation" className="hidden items-center gap-5 text-sm font-semibold text-[#eeece6] lg:flex">
-          <Link href="/trending">{uiText(preferredLanguage, "Top Stories")}</Link>
-          <Link href="/india">{selectedCountryName}</Link>
-          <Link href="/world" onClick={(event) => handleNavigation(event, "/world")}>{uiText(preferredLanguage, "World")}</Link>
-          <Link href="/business" onClick={(event) => handleNavigation(event, "/business")}>{uiText(preferredLanguage, "Business & Economy")}</Link>
-          <Link href="/technology" onClick={(event) => handleNavigation(event, "/technology")}>{uiText(preferredLanguage, "Technology & AI")}</Link>
-          <details className="relative">
-            <summary className="cursor-pointer list-none rounded-full border border-white/25 px-4 py-3 text-sm font-bold hover:border-white/50 hover:bg-white/10">{uiText(preferredLanguage, "Explore all")} <span aria-hidden="true">⌄</span></summary>
-            <div className="desktop-menu-panel absolute right-0 top-12 z-50 grid w-[min(92vw,900px)] grid-cols-3 gap-x-7 gap-y-6 rounded-2xl border border-[#d8d4cc] bg-[#f7f5f0] p-7 text-[#171717] shadow-2xl">
-              {NAV_GROUPS.map(group => <section key={group.title}><h2 className="mb-3 border-b border-[#d8d4cc] pb-2 text-xs font-extrabold uppercase tracking-[.13em] text-[#a3292e]">{uiText(preferredLanguage, group.title)}</h2><div className="grid gap-1">{group.items.map(([label,href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)} className="rounded-lg px-3 py-3 text-[14px] font-semibold leading-snug hover:bg-[#eeece6]">{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}<span className="float-right text-[#a3292e]">↗</span></Link>)}</div></section>)}
+        {loading ? (
+          <span className="rounded-full bg-[#292929] px-5 py-2.5 text-sm text-[#c8c3ba]">Checking…</span>
+        ) : user ? (
+          <details className="account-menu group">
+            <summary aria-label="Open account menu" className="avatar-trigger">
+              <span className="avatar-letter">{initial}</span>
+              <svg aria-hidden="true" className="chevron group-open:rotate-180" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M5.22 7.22a.75.75 0 0 1 1.06 0L10 10.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.28a.75.75 0 0 1 0-1.06Z" clipRule="evenodd" />
+              </svg>
+            </summary>
+
+            <div className="dropdown-panel">
+              <div className="profile-card">
+                <div className="profile-avatar">{initial}</div>
+                <div className="profile-identity">
+                  <p className="profile-name">{displayName}</p>
+                  <p className="profile-email">{user.email}</p>
+                  <span className="signed-in"><span className="status-dot" /> {uiText(preferredLanguage, "Signed in")}</span>
+                </div>
+              </div>
+
+              {renderMenuSection(uiText(preferredLanguage, "Personal"), personalItems)}
+              {renderMenuSection(uiText(preferredLanguage, "Your News"), newsItems)}
+              {renderMenuSection(uiText(preferredLanguage, "Account & Support"), accountItems)}
+
+              <div className="signout-area">
+                <button type="button" onClick={handleSignOut} disabled={signingOut} className="signout-button">
+                  <span aria-hidden="true">↪</span>
+                  {signingOut ? "…" : uiText(preferredLanguage, "Sign out")}
+                </button>
+              </div>
             </div>
           </details>
-        </nav> : null}
+        ) : (
+          <Link href="/login" className="rounded-full bg-[#a3292e] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#842126]">
+            Sign in
+          </Link>
+        )}
+      </div>
+      {!loading ? (
+        <nav aria-label="WorldBrief navigation" className="feature-navigation hidden lg:flex">
+          {(user ? signedInNavigationItems : publicNewsItems).map(([label, href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}<span aria-hidden="true">↗</span></Link>)}
+        </nav>
+      ) : null}
+      <div className="mobile-navigation lg:hidden">
+        {!loading ? (
+          user ? (
+            <nav aria-label="WorldBrief navigation" className="mobile-quick-links">
+              {signedInNavigationItems.map(([label, href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}</Link>)}
+            </nav>
+          ) : (
+            <nav aria-label="News and editions" className="mobile-quick-links">
+              {publicNewsItems.map(([label, href]) => <Link key={href} href={href}>{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}</Link>)}
+            </nav>
+          )
+        ) : null}
+        <details className="mobile-explore">
+          <summary aria-label="Open WorldBrief main menu"><span className="menu-bars" aria-hidden="true">☰</span><span>{uiText(preferredLanguage, "Menu")}</span><span aria-hidden="true">⌄</span></summary>
+          <div className="mobile-menu-panel">
+            <div className="mobile-menu-heading"><div><p>WORLDBRIEF</p><h2>{uiText(preferredLanguage, "Everything in one place")}</h2></div><span>☰</span></div>
+            {NAV_GROUPS.map(group => (
+              <details className="mobile-menu-group" key={group.title}>
+                <summary><span>{uiText(preferredLanguage, group.title)}</span><span className="group-count">{group.items.length} {preferredLanguage === "hi" ? "विभाग" : preferredLanguage === "es" ? "secciones" : "sections"} <b>＋</b></span></summary>
+                <div className="mobile-menu-items">
+                  {group.items.map(([label, href]) => (
+                    <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}<span aria-hidden="true">↗</span></Link>
+                  ))}
+                </div>
+              </details>
+            ))}
+          </div>
+        </details>
+      </div>
 
-        {loading ? (
+      <style jsx global>{`
+        .mobile-navigation {
+          display:flex; flex-direction:column; align-items:stretch; gap:10px; position:relative;
+          border-top:1px solid rgba(255,255,255,.10); padding:11px 16px;
+        }
+        .mobile-quick-links { width:100%; margin:0; }
+        .feature-navigation {
+          align-items:center; gap:8px; overflow-x:auto; scrollbar-width:none;
+          border-top:1px solid rgba(255,255,255,.10); padding:10px max(20px,calc((100vw - 1280px)/2));
+        }
+        .feature-navigation::-webkit-scrollbar { display:none; }
+        .feature-navigation a {
+          flex:0 0 auto; display:inline-flex; align-items:center; gap:7px;
+          padding:9px 13px; border:1px solid rgba(255,255,255,.16); border-radius:999px;
+          color:#eeece6; font-size:12px; font-weight:700; white-space:nowrap;
+          background:rgba(255,255,255,.035);
+        }
+        .feature-navigation a span { color:#d98b8e; }
+        .feature-navigation a:hover { border-color:#c45a5e; background:rgba(163,41,46,.18); }
+
+        .mobile-quick-links {
+          display:flex; align-items:center; gap:9px; width:100%; min-width:0;
+          overflow-x:auto; scrollbar-width:none; flex:0 0 auto;
+        }
+        .mobile-quick-links::-webkit-scrollbar { display:none; }
+        .mobile-quick-links a {
+          flex:0 0 auto; padding:10px 14px; border:1px solid rgba(255,255,255,.17);
+          border-radius:999px; color:#eeece6; font-size:12px; font-weight:700; white-space:nowrap;
+        }
+        .mobile-quick-links a:hover { background:rgba(255,255,255,.10); }
+        .mobile-explore { position:relative; flex:0 0 auto; align-self:flex-end; }
+        .mobile-explore > summary {
+          display:flex; align-items:center; gap:8px; cursor:pointer; list-style:none;
+          white-space:nowrap; border-radius:13px; padding:12px 16px;
+          background:#a3292e; color:white; font-size:15px; font-weight:800;
+          box-shadow:0 4px 14px rgba(163,41,46,.28);
+        }
+        .mobile-explore > summary::-webkit-details-marker { display:none; }
+        .menu-bars { font-size:17px; line-height:1; }
+        .mobile-menu-panel {
+          position:absolute; top:calc(100% + 8px); right:0; z-index:70;
+          width:min(94vw,460px); max-height:calc(100dvh - 220px); overflow-y:auto;
+          padding:16px; border:1px solid #d8d4cc; border-radius:20px;
+          background:#f7f5f0; color:#171717; box-shadow:0 24px 70px rgba(0,0,0,.48);
+          overscroll-behavior:contain;
+        }
+        .mobile-menu-heading {
+          display:flex; align-items:center; justify-content:space-between; gap:12px;
+          padding:7px 6px 16px; margin-bottom:8px; border-bottom:1px solid #d8d4cc;
+        }
+        .mobile-menu-heading p { margin:0 0 5px; color:#a3292e; font-size:10px; font-weight:850; letter-spacing:.15em; }
+        .mobile-menu-heading h2 { margin:0; color:#171717; font-size:20px; font-weight:850; letter-spacing:-.03em; }
+        .mobile-menu-heading > span { display:grid; place-items:center; width:42px; height:42px; border-radius:13px; background:#eeece6; color:#a3292e; font-size:21px; }
+        .mobile-menu-group { border-bottom:1px solid #e2ded6; }
+        .mobile-menu-group > summary {
+          display:flex; align-items:center; justify-content:space-between; gap:10px;
+          min-height:58px; padding:12px 8px; cursor:pointer; list-style:none;
+          color:#171717; font-size:15px; font-weight:800;
+        }
+        .mobile-menu-group > summary::-webkit-details-marker { display:none; }
+        .group-count { display:flex; align-items:center; gap:9px; color:#77736d; font-size:11px; font-weight:600; }
+        .group-count b { color:#a3292e; font-size:19px; }
+        .mobile-menu-group[open] .group-count b { transform:rotate(45deg); }
+        .mobile-menu-items { display:grid; grid-template-columns:1fr 1fr; gap:5px; padding:0 2px 13px; }
+        .mobile-menu-items a {
+          display:flex; align-items:center; justify-content:space-between; gap:7px;
+          min-height:46px; padding:10px 11px; border:1px solid #e5e1d9;
+          border-radius:11px; background:#fffdfa; color:#171717;
+          font-size:13px; font-weight:650; line-height:1.3;
+        }
+        .mobile-menu-items a:hover { background:#eeece6; border-color:#d8d4cc; }
+        .mobile-menu-items a span { flex:0 0 auto; color:#a3292e; }
+        .desktop-menu-panel { max-height:min(78vh,760px); overflow-y:auto; }
+        .account-menu { position:relative; }
+        .avatar-trigger {
+          display:flex; align-items:center; gap:9px; padding:4px; list-style:none;
+          cursor:pointer; border-radius:999px; transition:background .18s ease;
+        }
+        .avatar-trigger::-webkit-details-marker { display:none; }
+        .avatar-trigger:hover { background:#1e293b; }
+        .avatar-letter, .profile-avatar {
+          display:grid; place-items:center; flex:0 0 auto; border:1px solid rgba(255,255,255,.16);
+          border-radius:50%; color:white; font-weight:750; background:linear-gradient(145deg,#a3292e,#842126);
+        }
+        .avatar-letter { width:38px; height:38px; font-size:14px; }
+        .chevron { width:16px; height:16px; color:#77736d; transition:transform .18s ease; }
+        .dropdown-panel {
+          position:absolute; top:calc(100% + 13px); right:0; z-index:50;
+          width:356px; max-width:calc(100vw - 24px); max-height:min(76vh,690px);
+          overflow-y:auto; padding:10px; border:1px solid #d8d4cc; border-radius:20px;
+          background:#f7f5f0; color:#171717; box-shadow:0 22px 60px rgba(0,0,0,.48);
+          animation:menu-in .16s ease-out;
+        }
+        @keyframes menu-in { from { opacity:0; transform:translateY(-5px); } to { opacity:1; transform:translateY(0); } }
+        .profile-card {
+          display:flex; align-items:center; gap:12px; padding:13px 12px 16px;
+          margin-bottom:5px; border-bottom:1px solid #d8d4cc;
+          background:linear-gradient(110deg,rgba(163,41,46,.10),transparent 70%); border-radius:13px 13px 0 0;
+        }
+        .profile-avatar { width:46px; height:46px; font-size:17px; }
+        .profile-identity { min-width:0; }
+        .profile-name { margin:0; overflow:hidden; color:#171717; font-size:14px; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
+        .profile-email { margin:3px 0 6px; overflow:hidden; color:#77736d; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+        .signed-in { display:inline-flex; align-items:center; gap:6px; color:#52785a; font-size:10px; font-weight:600; }
+        .status-dot { width:6px; height:6px; border-radius:50%; background:#52785a; }
+        .menu-section { padding:10px 0; border-bottom:1px solid #d8d4cc; }
+        .section-title { margin:0 8px 7px; color:#77736d; font-size:9px; font-weight:800; letter-spacing:.17em; text-transform:uppercase; }
+        .section-items { display:grid; gap:3px; }
+        .menu-item {
+          display:flex; align-items:center; gap:11px; min-height:54px; padding:7px 9px;
+          border:1px solid transparent; border-radius:12px; color:#171717; text-decoration:none;
+          transition:background .16s ease,border-color .16s ease;
+        }
+        a.menu-item:hover { background:#eeece6; border-color:#d8d4cc; }
+        .item-icon {
+          display:grid; place-items:center; width:34px; height:34px; flex:0 0 auto;
+          border:1px solid #d8d4cc; border-radius:10px; background:#eeece6; color:#a3292e; font-size:17px;
+        }
+        .item-copy { display:grid; gap:3px; min-width:0; flex:1; }
+        .item-title { color:#171717; font-size:12px; font-weight:650; line-height:1.25; }
+        .item-description { color:#77736d; font-size:10px; line-height:1.3; }
+        .item-arrow { color:#77736d; font-size:22px; line-height:1; }
+        .soon-badge { flex:0 0 auto; padding:4px 7px; border:1px solid #d8d4cc; border-radius:999px; background:#eeece6; color:#77736d; font-size:9px; font-weight:700; }
+        .menu-item-muted { opacity:.72; cursor:default; }
+        .signout-area { padding:10px 2px 2px; }
+        .signout-button {
+          display:flex; align-items:center; gap:10px; width:100%; padding:11px 12px;
+          border:1px solid rgba(163,41,46,.22); border-radius:12px; background:rgba(163,41,46,.08);
+          color:#a3292e; font-size:12px; font-weight:700; text-align:left;
+        }
+        .signout-button:hover { background:rgba(163,41,46,.14); }
+        .signout-button:disabled { opacity:.6; }
+        @media (max-width:480px) {
+          .mobile-menu-panel { right:-8px; width:calc(100vw - 16px); max-height:calc(100dvh - 220px); padding:13px; }
+          .mobile-menu-items a { font-size:13px; }
+          .dropdown-panel { right:-4px; width:340px; max-height:78vh; }
+        }
+        @media (max-width:360px) {
+          .mobile-navigation { gap:8px; padding-inline:8px; }
+          .mobile-quick-links { gap:6px; }
+          .mobile-quick-links a { padding:9px 10px; font-size:12px; }
+          .mobile-explore > summary { gap:6px; padding:11px 12px; font-size:14px; }
+          .mobile-menu-items { grid-template-columns:1fr; }
+        }
+      `}</style>
+    </header>
+  );
+}
+
           <span className="rounded-full bg-[#292929] px-5 py-2.5 text-sm text-[#c8c3ba]">Checking…</span>
         ) : user ? (
           <details className="account-menu group">
