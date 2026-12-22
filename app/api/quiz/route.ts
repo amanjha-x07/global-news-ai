@@ -63,26 +63,43 @@ async function generateBatch(apiKey: string, countryCode: string, languageCode: 
   }));
   const languageName = new Intl.DisplayNames(["en"], { type: "language" }).of(languageCode) || languageCode;
   const prompt = `Create up to 25 distinct current-affairs MCQs for the ${countryCode} country edition. Write every question, option and explanation in ${languageName} (${languageCode}). Use ONLY facts explicitly stated in the supplied headlines. Do not use outside knowledge or invent facts. If a headline does not contain enough factual information, skip it. Distribute questions across the available topics and Easy, Medium, Hard levels. Exactly four options and one correct answer. The explanation must clarify the fact and the source URL must exactly match one supplied URL. Use only these topics: ${ALLOWED_TOPICS.join(", ")}. Return ONLY JSON in this shape: {"questions":[{"topic":"...","difficulty":"Easy|Medium|Hard","question":"...","options":["...","...","...","..."],"answer":0,"explanation":"...","sourceUrl":"..."}]}.\n\nNEWS SOURCES:\n${JSON.stringify(sources)}`;
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: { responseMimeType: "application/json", temperature: 0.2, maxOutputTokens: 8192 }
-    }),
-    signal: AbortSignal.timeout(45000)
-  });
-  if (!response.ok) {
-    const detail = await response.text();
-    console.error("Gemini quiz batch failed", response.status, detail.slice(0, 300));
-    throw new Error("AI question generation failed for one news batch.");
+  const models = ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
+  let lastError = "AI question generation failed.";
+  for (const model of models) {
+    try {
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.2, maxOutputTokens: 8192 }
+        }),
+        signal: AbortSignal.timeout(45000)
+      });
+      if (!response.ok) {
+        const detail = await response.text();
+        console.error("Gemini quiz model failed", model, response.status, detail.slice(0, 220));
+        lastError = response.status === 429
+          ? "The free AI quiz limit is temporarily busy. Please wait a little and retry."
+          : `AI question generation failed (${response.status}).`;
+        continue;
+      }
+      const payload = await response.json();
+      const candidate = payload?.candidates?.[0];
+      const generatedText = candidate?.content?.parts?.map((part: { text?: string }) => part.text || "").join("") || "";
+      if (!generatedText) {
+        lastError = "AI returned an empty question batch.";
+        continue;
+      }
+      const parsed = JSON.parse(cleanJson(generatedText)) as { questions?: unknown };
+      const validated = validateQuestions(parsed.questions, articles);
+      if (validated.length) return validated;
+      lastError = "AI did not return source-verifiable questions for this batch.";
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : "AI question generation failed.";
+    }
   }
-  const payload = await response.json();
-  const candidate = payload?.candidates?.[0];
-  const generatedText = candidate?.content?.parts?.map((part: { text?: string }) => part.text || "").join("") || "";
-  if (!generatedText) throw new Error("AI returned an empty question batch.");
-  const parsed = JSON.parse(cleanJson(generatedText)) as { questions?: unknown };
-  return validateQuestions(parsed.questions, articles);
+  throw new Error(lastError);
 }
 
 export async function GET(request: Request) {
