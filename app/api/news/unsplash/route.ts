@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
     endpoint.searchParams.set("orientation", "landscape");
     endpoint.searchParams.set("content_filter", "high");
     const response = await fetch(endpoint, {
-      headers: { Authorization: \`Client-ID \${accessKey}\`, "Accept-Version": "v1" },
+      headers: { Authorization: `Client-ID ${accessKey}`, "Accept-Version": "v1" },
       next: { revalidate: 3600 },
     });
     if (!response.ok) {
@@ -49,8 +49,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       imageUrl,
       photographer,
-      photographerUrl: \`\${photographerUrl}?utm_source=worldbrief&utm_medium=referral\`,
-      photoUrl: \`\${photoUrl}?utm_source=worldbrief&utm_medium=referral\`,
+      photographerUrl: `${photographerUrl}?utm_source=worldbrief&utm_medium=referral`,
+      photoUrl: `${photoUrl}?utm_source=worldbrief&utm_medium=referral`,
       downloadLocation,
     }, {
       headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" },
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
       return jsonError("Invalid Unsplash download tracking URL.", 400);
     }
     const response = await fetch(parsed, {
-      headers: { Authorization: \`Client-ID \${accessKey}\`, "Accept-Version": "v1" },
+      headers: { Authorization: `Client-ID ${accessKey}`, "Accept-Version": "v1" },
       cache: "no-store",
     });
     if (!response.ok) {
