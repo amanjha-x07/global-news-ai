@@ -1,6 +1,6 @@
-# 🌍 Global News AI
+# 🌍 WorldBrief
 
-### One world. Every perspective. News that makes sense.
+### The world is moving. Stay informed.
 
 **Global News AI** is an AI-powered global news and information platform concept designed to help people explore the world through country-aware, interest-based and multilingual news experiences.
 
