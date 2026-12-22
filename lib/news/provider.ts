@@ -232,7 +232,20 @@ function normalizeGdeltSourceCountry(value?: string): string | null {
   if (/^[A-Z]{2}$/.test(normalized)) return normalized;
   return SOURCE_COUNTRY_ALIASES[normalized] || null;
 }
-export function inferPublisherCountryCode(articleUrl: string): string | null {
+export function inferPublisherCountryCode(articleUrl: string, publisherName = ""): string | null {
+  // Google News RSS may retain a Google redirect URL for items outside the
+  // small redirect-resolution batch. In that case the publisher label is the
+  // only reliable country hint available, so classify known Indian outlets
+  // from the source label as well as from their domains.
+  const publisher = publisherName.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const indianPublishers = [
+    "the hindu", "deccan herald", "indian express", "the indian express",
+    "india today", "ndtv", "hindustan times", "times of india",
+    "economic times", "livemint", "business standard", "moneycontrol",
+    "news18", "the print", "scroll in", "firstpost", "the wire",
+    "newsonair", "press information bureau", "pib", "prasarbharati"
+  ];
+  if (indianPublishers.some(name => publisher === name || publisher.startsWith(name + " "))) return "IN";
   try {
     const host = new URL(articleUrl).hostname.toLowerCase().replace(/^www\./, "");
     const rules: Array<[RegExp, string]> = [
@@ -489,7 +502,7 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
     if(!title||!link) return [];
     return [{
       id:link,title,url:link,imageUrl,publishedAt,languageCode:language,
-      publisherName:publisher,publisherUrl:sourceUrl,publisherCountryCode:inferPublisherCountryCode(sourceUrl || link),
+      publisherName:publisher,publisherUrl:sourceUrl,publisherCountryCode:inferPublisherCountryCode(sourceUrl || link, publisher),
       category:classifyArticleCategory(title,link),sourceExcerpt:sourceExcerpt.length>30?sourceExcerpt:null
     }];
   });
