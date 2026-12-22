@@ -226,13 +226,20 @@ export function personalizeStoriesForSection<T extends PersonalizableStory>(
   }
   const scoped = stories.filter(story => storyBelongsToSection(story, key));
   const selected = [...new Set(interests.map(value => value.trim()).filter(Boolean))].slice(0, 80);
-  // Section membership remains the content boundary; interests only rank
-  // stories within that desk so valid reports are never discarded.
-  return scoped
-    .map((story, index) => ({ story, index, relevance: selected.length ? scoreStory(story, selected) : 0, published: story.publishedAt ? Date.parse(story.publishedAt) : 0 }))
+  // Prefer stories matching the user's saved interests within this desk.
+  // If the current feed has no matches, keep the desk populated with its stories.
+  const ranked = scoped.map((story, index) => ({
+    story, index,
+    relevance: selected.length ? scoreStory(story, selected) : 0,
+    published: story.publishedAt ? Date.parse(story.publishedAt) : 0,
+  }));
+  const matching = selected.length ? ranked.filter(item => item.relevance > 0) : [];
+  const pool = matching.length ? matching : ranked;
+  return pool
     .sort((a, b) => {
-      if (b.relevance !== a.relevance) return b.relevance - a.relevance;
-      return (Number.isFinite(b.published) ? b.published : 0) - (Number.isFinite(a.published) ? a.published : 0) || a.index - b.index;
+      const aTime = Number.isFinite(a.published) ? a.published : 0;
+      const bTime = Number.isFinite(b.published) ? b.published : 0;
+      return bTime - aTime || b.relevance - a.relevance || a.index - b.index;
     })
     .map(item => item.story);
 }
