@@ -246,7 +246,7 @@ export function inferPublisherCountryCode(articleUrl: string): string | null {
     const match = rules.find(([pattern]) => pattern.test(host));
     if (match) return match[1];
     // Known publishers on generic .com domains need an explicit country signal.
-    if (/(^|\\.)thehindu\\.com$|(^|\\.)deccanherald\\.com$|(^|\\.)indianexpress\\.com$|(^|\\.)indiatoday\\.in$|(^|\\.)ndtv\\.com$|(^|\\.)hindustantimes\\.com$|(^|\\.)timesofindia\\.indiatimes\\.com$|(^|\\.)livemint\\.com$|(^|\\.)business-standard\\.com$|(^|\\.)moneycontrol\\.com$|(^|\\.)news18\\.com$|(^|\\.)theprint\\.in$|(^|\\.)scroll\\.in$/.test(host)) return "IN";
+    if (/(^|\.)thehindu\.com$|(^|\.)deccanherald\.com$|(^|\.)indianexpress\.com$|(^|\.)indiatoday\.in$|(^|\.)ndtv\.com$|(^|\.)hindustantimes\.com$|(^|\.)timesofindia\.indiatimes\.com$|(^|\.)livemint\.com$|(^|\.)business-standard\.com$|(^|\.)moneycontrol\.com$|(^|\.)news18\.com$|(^|\.)theprint\.in$|(^|\.)scroll\.in$/.test(host)) return "IN";
     if (/(^|\.)newsonair\.gov\.in$|(^|\.)pib\.gov\.in$|(^|\.)prasarbharati\.gov\.in$/.test(host)) return "IN";
     if (/(^|\.)cbc\.ca$|(^|\.)ctvnews\.ca$|(^|\.)globalnews\.ca$/.test(host)) return "CA";
     return null;
