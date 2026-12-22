@@ -155,7 +155,7 @@ const getCachedGlobalHeadlines = unstable_cache(
       method: "GET",
       headers: { Accept: "application/json", "User-Agent": "WorldBrief/1.0" },
       cache: "no-store",
-      signal: AbortSignal.timeout(3500),
+      signal: AbortSignal.timeout(6500),
     });
 
     if (!response.ok) {
@@ -196,7 +196,7 @@ const getCachedGlobalHeadlines = unstable_cache(
           languageCode,
           publisherName: host,
           publisherUrl: `https://${host}`,
-          publisherCountryCode: null,
+          publisherCountryCode: normalizeGdeltSourceCountry(item.sourcecountry),
           category: classifyArticleCategory(item.title!, url),
         };
       })
@@ -218,6 +218,39 @@ const COUNTRY_NAMES: Record<string,string> = {
   MX:"Mexico",ZA:"South Africa",NG:"Nigeria",KE:"Kenya",EG:"Egypt",TR:"Türkiye",IL:"Israel",
   NZ:"New Zealand",IE:"Ireland",SE:"Sweden",NO:"Norway",CH:"Switzerland"
 };
+const SOURCE_COUNTRY_ALIASES: Record<string, string> = {
+  "UNITED STATES": "US", "UNITED STATES OF AMERICA": "US", "USA": "US",
+  "UNITED KINGDOM": "GB", "GREAT BRITAIN": "GB", "BRITAIN": "GB",
+  "CANADA": "CA", "INDIA": "IN", "AUSTRALIA": "AU", "NEW ZEALAND": "NZ",
+  "GERMANY": "DE", "FRANCE": "FR", "JAPAN": "JP", "CHINA": "CN",
+  "SOUTH KOREA": "KR", "PAKISTAN": "PK", "BANGLADESH": "BD",
+  "SOUTH AFRICA": "ZA", "NIGERIA": "NG", "BRAZIL": "BR", "MEXICO": "MX",
+  "SINGAPORE": "SG", "IRELAND": "IE", "NETHERLANDS": "NL", "SWITZERLAND": "CH",
+};
+function normalizeGdeltSourceCountry(value?: string): string | null {
+  const normalized = (value || "").trim().toUpperCase();
+  if (/^[A-Z]{2}$/.test(normalized)) return normalized;
+  return SOURCE_COUNTRY_ALIASES[normalized] || null;
+}
+export function inferPublisherCountryCode(articleUrl: string): string | null {
+  try {
+    const host = new URL(articleUrl).hostname.toLowerCase().replace(/^www\./, "");
+    const rules: Array<[RegExp, string]> = [
+      [/\.(?:gov|nic)\.in$/, "IN"], [/\.co\.in$/, "IN"],
+      [/\.ca$/, "CA"], [/\.co\.uk$|\.uk$/, "GB"], [/\.com\.au$|\.au$/, "AU"],
+      [/\.co\.nz$|\.nz$/, "NZ"], [/\.de$/, "DE"], [/\.fr$/, "FR"],
+      [/\.jp$/, "JP"], [/\.kr$/, "KR"], [/\.cn$/, "CN"], [/\.pk$/, "PK"],
+      [/\.bd$/, "BD"], [/\.sg$/, "SG"], [/\.za$/, "ZA"], [/\.ng$/, "NG"],
+      [/\.ie$/, "IE"], [/\.nl$/, "NL"], [/\.ch$/, "CH"],
+    ];
+    const match = rules.find(([pattern]) => pattern.test(host));
+    if (match) return match[1];
+    if (/(^|\.)newsonair\.gov\.in$|(^|\.)pib\.gov\.in$|(^|\.)prasarbharati\.gov\.in$/.test(host)) return "IN";
+    if (/(^|\.)cbc\.ca$|(^|\.)ctvnews\.ca$|(^|\.)globalnews\.ca$/.test(host)) return "CA";
+    return null;
+  } catch { return null; }
+}
+
 function decodeXml(value:string):string {
   return value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,"$1").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").trim();
 }
@@ -371,7 +404,11 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
     `${countryName} news`,
     `${countryName} latest news`,
     `${countryName} top stories`,
-    ...(city && normalizedCategory === "local" ? [`${city} ${countryName} news`] : []),
+    `${countryName} national headlines today`,
+    `${countryName} government politics economy news`,
+    `${countryName} technology science sports education news`,
+    `${countryName} breaking news reports`,
+    ...(city && normalizedCategory === "local" ? [`${city} ${countryName} news`, `${city} local headlines today`] : []),
   ]));
   // Search a recent window, then the API applies the user local calendar-day
   // boundary. This preserves same-day reports without relying on one query.
@@ -381,7 +418,7 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
       const params=new URLSearchParams({q:query+timeWindow,hl:locale,gl:code,ceid:code+":"+locale});
       const response=await fetch("https://news.google.com/rss/search?"+params.toString(),{
         headers:{Accept:"application/rss+xml, application/xml, text/xml","User-Agent":"WorldBrief/1.0"},
-        cache:"no-store",signal:AbortSignal.timeout(3000)
+        cache:"no-store",signal:AbortSignal.timeout(4500)
       });
       if(!response.ok) return [] as string[];
       const xml=await response.text();
@@ -392,7 +429,7 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
   }));
   const blocks=responses.flat();
   const uniqueBlocks=Array.from(new Set(blocks));
-  const parsedArticles=uniqueBlocks.slice(0,100).flatMap((block): WorldBriefArticle[] => {
+  const parsedArticles=uniqueBlocks.slice(0,250).flatMap((block): WorldBriefArticle[] => {
     const rawTitle=getTag(block,"title");
     const title=rawTitle.replace(/\s+-\s+[^-]+$/,"").trim();
     const publisher=rawTitle.match(/\s+-\s+([^-]+)$/)?.[1]?.trim()||"Google News publisher index";
@@ -433,7 +470,7 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
     if(!title||!link) return [];
     return [{
       id:link,title,url:link,imageUrl,publishedAt,languageCode:language,
-      publisherName:publisher,publisherUrl:null,publisherCountryCode:code,
+      publisherName:publisher,publisherUrl:null,publisherCountryCode:inferPublisherCountryCode(link),
       category:classifyArticleCategory(title,link),sourceExcerpt:sourceExcerpt.length>30?sourceExcerpt:null
     }];
   });
