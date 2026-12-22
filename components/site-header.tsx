@@ -54,10 +54,8 @@ const publicNewsItems = [
   ["Daily News Archive", "/newspaper"],
  ] as const;
 
-const signedInNavigationItems = [
-  ...publicNewsItems,
-  ...featureItems.filter(([, href]) => !publicNewsItems.some(([, publicHref]) => publicHref === href)),
-];
+// Keep the newsroom navigation and the 11 signed-in features in separate rows.
+const signedInFeatureItems = featureItems;
 
 // Public preview is intentionally limited to the core open newsroom.
 const publicPaths = new Set<string>([
@@ -258,15 +256,18 @@ export default function SiteHeader() {
         )}
       </div>
       {!loading ? (
-        <nav aria-label="WorldBrief navigation" className="feature-navigation hidden lg:flex">
-          {(user ? signedInNavigationItems : publicNewsItems).map(([label, href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}<span aria-hidden="true">↗</span></Link>)}
+        <nav aria-label="News sections" className="feature-navigation hidden lg:flex">
+          {publicNewsItems.map(([label, href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}<span aria-hidden="true">↗</span></Link>)}
         </nav>
+        {user ? <nav aria-label="WorldBrief features" className="feature-navigation feature-navigation-secondary hidden lg:flex">
+          {signedInFeatureItems.map(([label, href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{uiText(preferredLanguage, label)}<span aria-hidden="true">↗</span></Link>)}
+        </nav> : null}
       ) : null}
       <div className="mobile-navigation lg:hidden">
         {!loading ? (
           user ? (
             <nav aria-label="WorldBrief navigation" className="mobile-quick-links">
-              {signedInNavigationItems.map(([label, href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}</Link>)}
+              {publicNewsItems.map(([label, href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{href === "/india" ? selectedCountryName : uiText(preferredLanguage, label)}</Link>)}
             </nav>
           ) : (
             <nav aria-label="News and editions" className="mobile-quick-links">
@@ -274,6 +275,9 @@ export default function SiteHeader() {
             </nav>
           )
         ) : null}
+        {user ? <nav aria-label="WorldBrief features" className="mobile-quick-links mobile-feature-links">
+          {signedInFeatureItems.map(([label, href]) => <Link key={href} href={href} onClick={(event) => handleNavigation(event, href)}>{uiText(preferredLanguage, label)}</Link>)}
+        </nav> : null}
         {user ? (
         <details className="mobile-explore">
           <summary aria-label="Open WorldBrief main menu"><span className="menu-bars" aria-hidden="true">☰</span><span>{uiText(preferredLanguage, "Menu")}</span><span aria-hidden="true">⌄</span></summary>
@@ -305,6 +309,8 @@ export default function SiteHeader() {
           border-top:1px solid rgba(255,255,255,.10); padding:10px max(20px,calc((100vw - 1280px)/2));
         }
         .feature-navigation::-webkit-scrollbar { display:none; }
+        .feature-navigation-secondary { background:rgba(255,255,255,.025); }
+        .mobile-feature-links { padding-top:2px; border-top:1px solid rgba(255,255,255,.07); }
         .feature-navigation a {
           flex:0 0 auto; display:inline-flex; align-items:center; gap:7px;
           padding:9px 13px; border:1px solid rgba(255,255,255,.16); border-radius:999px;
