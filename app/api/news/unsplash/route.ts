@@ -14,30 +14,45 @@ export async function GET(request: NextRequest) {
   const category = (request.nextUrl.searchParams.get("category") || "").trim().slice(0, 40);
   if (query.length < 3) return jsonError("A descriptive image search is required.", 400);
 
-  const searchQuery = [query, category, "editorial photo"].filter(Boolean).join(" ");
+  const searchQueries = [
+    [query, category, "editorial photo"].filter(Boolean).join(" "),
+    [category, "editorial photography"].filter(Boolean).join(" "),
+    category ? `${category} news photo` : "news editorial photography",
+  ].filter((value, index, all) => value.length >= 3 && all.indexOf(value) === index);
   try {
-    const endpoint = new URL("https://api.unsplash.com/search/photos");
-    endpoint.searchParams.set("query", searchQuery);
-    endpoint.searchParams.set("per_page", "1");
-    endpoint.searchParams.set("orientation", "landscape");
-    endpoint.searchParams.set("content_filter", "high");
-    const response = await fetch(endpoint, {
-      headers: { Authorization: `Client-ID ${accessKey}`, "Accept-Version": "v1" },
-      next: { revalidate: 3600 },
-    });
-    if (!response.ok) {
-      console.error("[unsplash] search failed", { status: response.status });
-      return jsonError("Unsplash image search is temporarily unavailable.", response.status === 429 ? 429 : 502);
+    let photo: {
+      id: string;
+      urls?: { regular?: string };
+      links?: { html?: string; download_location?: string };
+      user?: { name?: string; links?: { html?: string } };
+    } | undefined;
+    for (const searchQuery of searchQueries) {
+      const endpoint = new URL("https://api.unsplash.com/search/photos");
+      endpoint.searchParams.set("query", searchQuery);
+      endpoint.searchParams.set("per_page", "1");
+      endpoint.searchParams.set("orientation", "landscape");
+      endpoint.searchParams.set("content_filter", "high");
+      const response = await fetch(endpoint, {
+        headers: { Authorization: `Client-ID ${accessKey}`, "Accept-Version": "v1" },
+        next: { revalidate: 3600 },
+      });
+      if (!response.ok) {
+        console.error("[unsplash] search failed", { status: response.status });
+        if (response.status === 429) return jsonError("Unsplash image search rate limit reached. Please try again later.", 429);
+        continue;
+      }
+      const payload = await response.json() as {
+        results?: Array<{
+          id: string;
+          urls?: { regular?: string };
+          links?: { html?: string; download_location?: string };
+          user?: { name?: string; links?: { html?: string } };
+        }>;
+      };
+      photo = payload.results?.[0];
+      if (photo?.urls?.regular && photo.user?.name && photo.user.links?.html && photo.links?.html && photo.links?.download_location) break;
+      photo = undefined;
     }
-    const payload = await response.json() as {
-      results?: Array<{
-        id: string;
-        urls?: { regular?: string };
-        links?: { html?: string; download_location?: string };
-        user?: { name?: string; links?: { html?: string } };
-      }>;
-    };
-    const photo = payload.results?.[0];
     const imageUrl = photo?.urls?.regular;
     const photographer = photo?.user?.name;
     const photographerUrl = photo?.user?.links?.html;
