@@ -53,8 +53,8 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
             ? "from-slate-950 via-rose-950 to-red-900"
             : "from-slate-950 via-red-950 to-[#71313b]";
   const initialSrc = article.image_url
-    ? \`/api/news/image?url=\${encodeURIComponent(article.image_url)}&article=\${encodeURIComponent(article.canonical_url)}\`
-    : \`/api/news/image?article=\${encodeURIComponent(article.canonical_url)}\`;
+    ? `/api/news/image?url=${encodeURIComponent(article.image_url)}&article=${encodeURIComponent(article.canonical_url)}`
+    : `/api/news/image?article=${encodeURIComponent(article.canonical_url)}`;
 
   async function loadUnsplash(image: HTMLImageElement) {
     if (image.dataset.unsplashTried === "true") {
@@ -64,7 +64,7 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
     }
     image.dataset.unsplashTried = "true";
     try {
-      const response = await fetch(\`/api/news/unsplash?q=\${encodeURIComponent(article.title.slice(0, 100))}&category=\${encodeURIComponent(category)}\`);
+      const response = await fetch(`/api/news/unsplash?q=${encodeURIComponent(article.title.slice(0, 100))}&category=${encodeURIComponent(category)}`);
       if (!response.ok) throw new Error("Unsplash image search unavailable");
       const photo = await response.json() as {
         imageUrl?: string;
@@ -88,14 +88,14 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
         category,
         article: article.canonical_url,
       });
-      image.src = \`/api/news/illustration?\${params.toString()}\`;
+      image.src = `/api/news/illustration?${params.toString()}`;
     }
   }
 
   return (
-    <div className={\`relative block aspect-[16/9] w-full overflow-hidden bg-[#292724] \${className}\`}>
+    <div className={`relative block aspect-[16/9] w-full overflow-hidden bg-[#292724] ${className}`}>
       {showFallback && (
-        <div className={\`absolute inset-0 flex flex-col justify-between bg-gradient-to-br \${fallbackTone} p-4 text-white sm:p-6\`}>
+        <div className={`absolute inset-0 flex flex-col justify-between bg-gradient-to-br ${fallbackTone} p-4 text-white sm:p-6`}>
           <div className="flex items-center justify-between gap-3">
             <span className="text-[10px] font-black uppercase tracking-[.24em] text-white/75">WorldBrief</span>
             <span className="rounded-full border border-white/25 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-white/85">{category}</span>
@@ -131,13 +131,13 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
             image.src = article.image_url;
           } else if ((stage === "direct" || stage === "proxy") && article.canonical_url) {
             image.dataset.imageStage = "article";
-            image.src = \`/api/news/image?article=\${encodeURIComponent(article.canonical_url)}\`;
+            image.src = `/api/news/image?article=${encodeURIComponent(article.canonical_url)}`;
           } else if (stage === "article") {
             void loadUnsplash(image);
           } else if (stage === "unsplash") {
             image.dataset.imageStage = "illustration";
             const params = new URLSearchParams({ title: article.title.slice(0, 240), category, article: article.canonical_url });
-            image.src = \`/api/news/illustration?\${params.toString()}\`;
+            image.src = `/api/news/illustration?${params.toString()}`;
           } else {
             image.style.display = "none";
             setShowFallback(true);
@@ -147,7 +147,7 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
         loading="lazy"
         decoding="async"
         referrerPolicy="no-referrer"
-        className={\`absolute inset-0 z-0 block h-full w-full object-cover \${showFallback ? "hidden" : ""}\`}
+        className={`absolute inset-0 z-0 block h-full w-full object-cover ${showFallback ? "hidden" : ""}`}
       />
       {unsplashCredit && !showFallback && (
         <div className="absolute right-2 top-2 z-20 max-w-[85%] rounded bg-black/75 px-2 py-1 text-[9px] text-white">
