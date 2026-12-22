@@ -256,9 +256,10 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
         const tzOffset = -new Date().getTimezoneOffset();
         const archiveQuery = mode === "newspaper" ? `&date=${selectedDate}&tzOffset=${tzOffset}` : "";
         const categoryQuery = category ? `&category=${encodeURIComponent(category.toLowerCase())}` : "";
+        const timezoneQuery = `&tzOffset=${-new Date().getTimezoneOffset()}`;
         const pagingQuery = "&offset=0&limit=30";
         const endpoint = session?.access_token
-          ? `/api/news?${[archiveQuery, categoryQuery, pagingQuery].filter(Boolean).map(value => value.slice(1)).join("&")}`
+          ? `/api/news?${[archiveQuery, categoryQuery, mode === "trending" ? timezoneQuery : "", pagingQuery].filter(Boolean).map(value => value.slice(1)).join("&")}`
           : `/api/public/news?country=IN&language=${preferredLanguage}${archiveQuery}${categoryQuery}${pagingQuery}`;
         const response = await fetch(endpoint, {
           ...(session?.access_token ? { headers: { Authorization: `Bearer ${session.access_token}` } } : {}),
@@ -329,9 +330,10 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
           const preferredLanguage = isPublicPreview ? publicLanguage : profile.preferred_language;
           const archiveQuery = mode === "newspaper" ? `&date=${selectedDate}&tzOffset=${-new Date().getTimezoneOffset()}` : "";
           const categoryQuery = category ? `&category=${encodeURIComponent(category.toLowerCase())}` : "";
+          const timezoneQuery = `&tzOffset=${-new Date().getTimezoneOffset()}`;
           const pagingQuery = `&offset=${nextOffset}&limit=30`;
           const endpoint = session?.access_token
-            ? `/api/news?${[archiveQuery, categoryQuery, pagingQuery].filter(Boolean).map(value => value.slice(1)).join("&")}`
+            ? `/api/news?${[archiveQuery, categoryQuery, mode === "trending" ? timezoneQuery : "", pagingQuery].filter(Boolean).map(value => value.slice(1)).join("&")}`
             : `/api/public/news?country=IN&language=${preferredLanguage}${archiveQuery}${categoryQuery}${pagingQuery}`;
           const response = await fetch(endpoint, {
             ...(session?.access_token ? { headers: { Authorization: `Bearer ${session.access_token}` } } : {}),
