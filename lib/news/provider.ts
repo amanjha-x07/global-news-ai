@@ -285,7 +285,7 @@ async function getPublisherOgImage(articleUrl:string):Promise<string|null> {
     });
     if(!response.ok) return null;
     const html=(await response.text()).slice(0,700000);
-    const tags=html.match(/<meta\\b[^>]*>/gi)||[];
+    const tags=html.match(/<meta\b[^>]*>/gi)||[];
     const candidates:string[]=[];
     for(const tag of tags) {
       const property=(htmlAttribute(tag,"property")||htmlAttribute(tag,"name")||htmlAttribute(tag,"itemprop")).toLowerCase();
@@ -294,14 +294,14 @@ async function getPublisherOgImage(articleUrl:string):Promise<string|null> {
         if(value) candidates.push(value);
       }
     }
-    for(const tag of html.match(/<link\\b[^>]*>/gi)||[]) {
-      if(htmlAttribute(tag,"rel").toLowerCase().split(/\\s+/).includes("image_src")) {
+    for(const tag of html.match(/<link\b[^>]*>/gi)||[]) {
+      if(htmlAttribute(tag,"rel").toLowerCase().split(/\s+/).includes("image_src")) {
         const value=htmlAttribute(tag,"href");
         if(value) candidates.push(value);
       }
     }
     // Read common Schema.org JSON-LD image fields, including nested ImageObject values.
-    const scripts=html.match(/<script\\b[^>]*type=["']application\\/ld\\+json["'][^>]*>[\\s\\S]*?<\\/script>/gi)||[];
+    const scripts=html.match(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi)||[];
     const collect=(value:unknown,depth=0):void=>{
       if(depth>7||!value) return;
       if(Array.isArray(value)){for(const item of value) collect(item,depth+1);return;}
@@ -324,16 +324,16 @@ async function getPublisherOgImage(articleUrl:string):Promise<string|null> {
       }
     };
     for(const script of scripts) {
-      try { collect(JSON.parse(script.replace(/^<script\\b[^>]*>/i,"").replace(/<\\/script>$/i,"").trim())); } catch { /* Ignore malformed JSON-LD. */ }
+      try { collect(JSON.parse(script.replace(/^<script\b[^>]*>/i,"").replace(/<\/script>$/i,"").trim())); } catch { /* Ignore malformed JSON-LD. */ }
     }
     // Include lazy-loaded lead images and responsive srcsets used by publisher pages.
-    for(const tag of html.match(/<img\\b[^>]*>/gi)||[]) {
+    for(const tag of html.match(/<img\b[^>]*>/gi)||[]) {
       const value=htmlAttribute(tag,"data-src")||htmlAttribute(tag,"data-original")||
         htmlAttribute(tag,"data-lazy-src")||htmlAttribute(tag,"data-actualsrc")||htmlAttribute(tag,"src");
       if(value) candidates.push(value);
       const srcset=htmlAttribute(tag,"srcset")||htmlAttribute(tag,"data-srcset");
       if(srcset) {
-        const largest=srcset.split(",").map(item=>item.trim().split(/\\s+/)[0]).filter(Boolean).pop();
+        const largest=srcset.split(",").map(item=>item.trim().split(/\s+/)[0]).filter(Boolean).pop();
         if(largest) candidates.push(largest);
       }
     }
@@ -342,7 +342,7 @@ async function getPublisherOgImage(articleUrl:string):Promise<string|null> {
       try {
         const image=new URL(raw.replace(/&amp;/g,"&"),response.url||articleUrl);
         if(image.protocol!=="https:"&&image.protocol!=="http:") continue;
-        if(/(?:^|[\\/_-])(logo|favicon|avatar|sprite|placeholder|icon|tracking|pixel)(?:[\\/_-]|\\.)/i.test(image.pathname)) continue;
+        if(/(?:^|[\/_-])(logo|favicon|avatar|sprite|placeholder|icon|tracking|pixel)(?:[\/_-]|\.)/i.test(image.pathname)) continue;
         return image.toString();
       } catch { /* Try the next publisher image candidate. */ }
     }
