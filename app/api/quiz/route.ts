@@ -74,7 +74,7 @@ async function generateBatch(apiKey: string, countryCode: string, languageCode: 
   }));
   const languageName = new Intl.DisplayNames(["en"], { type: "language" }).of(languageCode) || languageCode;
   const prompt = `Create up to 25 distinct current-affairs MCQs for the ${countryCode} country edition. Write every question, option and explanation in ${languageName} (${languageCode}). Use ONLY facts explicitly stated in the supplied headlines. Do not use outside knowledge or invent facts. If a headline does not contain enough factual information, skip it. Distribute questions across the available topics and Easy, Medium, Hard levels. Exactly four options and one correct answer. The explanation must clarify the fact and the source URL must exactly match one supplied URL. Use only these topics: ${ALLOWED_TOPICS.join(", ")}. Return ONLY JSON in this shape: {"questions":[{"topic":"...","difficulty":"Easy|Medium|Hard","question":"...","options":["...","...","...","..."],"answer":0,"explanation":"...","sourceUrl":"..."}]}.\n\nNEWS SOURCES:\n${JSON.stringify(sources)}`;
-  const models = ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
+  const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
   let lastError = "AI question generation failed.";
   for (const model of models) {
     try {
