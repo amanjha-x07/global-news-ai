@@ -274,6 +274,7 @@ export default function SiteHeader() {
             </nav>
           )
         ) : null}
+        {user ? (
         <details className="mobile-explore">
           <summary aria-label="Open WorldBrief main menu"><span className="menu-bars" aria-hidden="true">☰</span><span>{uiText(preferredLanguage, "Menu")}</span><span aria-hidden="true">⌄</span></summary>
           <div className="mobile-menu-panel">
@@ -290,6 +291,7 @@ export default function SiteHeader() {
             ))}
           </div>
         </details>
+        ) : null}
       </div>
 
       <style jsx global>{`
