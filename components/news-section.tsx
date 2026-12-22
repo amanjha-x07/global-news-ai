@@ -37,17 +37,44 @@ function formatDate(value: string | null, language: string) {
 
 function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
   const [isAiIllustration, setIsAiIllustration] = useState(false);
+  const [showFallback, setShowFallback] = useState(false);
+  const category = article.category || "Top Stories";
+  const categoryKey = category.toLowerCase();
+  const fallbackTone = categoryKey.includes("tech")
+    ? "from-slate-950 via-blue-950 to-cyan-900"
+    : categoryKey.includes("business") || categoryKey.includes("econom")
+      ? "from-stone-950 via-amber-950 to-orange-900"
+      : categoryKey.includes("sport")
+        ? "from-slate-950 via-emerald-950 to-teal-900"
+        : categoryKey.includes("science")
+          ? "from-slate-950 via-indigo-950 to-violet-900"
+          : categoryKey.includes("education") || categoryKey.includes("student")
+            ? "from-slate-950 via-rose-950 to-red-900"
+            : "from-slate-950 via-red-950 to-[#71313b]";
   const initialSrc = article.image_url
     ? `/api/news/image?url=${encodeURIComponent(article.image_url)}&article=${encodeURIComponent(article.canonical_url)}`
     : `/api/news/image?article=${encodeURIComponent(article.canonical_url)}`;
 
   return (
     <div className={`relative block aspect-[16/9] w-full overflow-hidden bg-[#292724] ${className}`}>
+      {showFallback && (
+        <div className={`absolute inset-0 flex flex-col justify-between bg-gradient-to-br ${fallbackTone} p-4 text-white sm:p-6`}>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[10px] font-black uppercase tracking-[.24em] text-white/75">WorldBrief</span>
+            <span className="rounded-full border border-white/25 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-white/85">{category}</span>
+          </div>
+          <div className="max-w-[85%]">
+            <div className="mb-2 h-px w-10 bg-white/60" />
+            <p className="line-clamp-3 font-serif text-lg leading-tight text-white/95 sm:text-2xl">{article.title}</p>
+          </div>
+        </div>
+      )}
       <img
         src={initialSrc}
         alt={article.title}
         data-image-stage={article.image_url ? "proxy" : "article"}
         onLoad={(event) => {
+          setShowFallback(false);
           setIsAiIllustration(event.currentTarget.dataset.imageStage === "illustration");
         }}
         onError={(event) => {
@@ -63,27 +90,31 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
             image.dataset.imageStage = "illustration";
             const params = new URLSearchParams({
               title: article.title.slice(0, 240),
-              category: article.category || "Top Stories",
+              category,
               article: article.canonical_url,
             });
             image.src = `/api/news/illustration?${params.toString()}`;
           } else {
             image.style.display = "none";
+            setShowFallback(true);
+            setIsAiIllustration(false);
           }
         }}
         loading="lazy"
         decoding="async"
-        referrerPolicy="no-referrer-when-downgrade"
-        className="absolute inset-0 z-0 block h-full w-full object-cover"
+        referrerPolicy="no-referrer"
+        className={`absolute inset-0 z-0 block h-full w-full object-cover ${showFallback ? "hidden" : ""}`}
       />
-      {isAiIllustration && (
+      {isAiIllustration && !showFallback && (
         <span className="absolute right-2 top-2 z-20 rounded bg-black/75 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-white">
           AI Illustration
         </span>
       )}
-      <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 via-black/25 to-transparent px-4 pb-4 pt-12 text-white">
-        <span className="text-[10px] font-bold uppercase tracking-[.2em] text-white/90">{article.category || "Top Stories"}</span>
-      </div>
+      {!showFallback && (
+        <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 via-black/25 to-transparent px-4 pb-4 pt-12 text-white">
+          <span className="text-[10px] font-bold uppercase tracking-[.2em] text-white/90">{category}</span>
+        </div>
+      )}
     </div>
   );
 }
