@@ -281,28 +281,68 @@ async function getPublisherOgImage(articleUrl:string):Promise<string|null> {
   try {
     const response=await fetch(articleUrl,{
       headers:{Accept:"text/html,application/xhtml+xml","User-Agent":"Mozilla/5.0 (compatible; WorldBrief/1.0)"},
-      redirect:"follow",cache:"no-store",signal:AbortSignal.timeout(3800)
+      redirect:"follow",cache:"no-store",signal:AbortSignal.timeout(4500)
     });
     if(!response.ok) return null;
-    const html=(await response.text()).slice(0,500000);
-    const tags=html.match(/<meta\b[^>]*>/gi)||[];
+    const html=(await response.text()).slice(0,700000);
+    const tags=html.match(/<meta\\b[^>]*>/gi)||[];
     const candidates:string[]=[];
-    for(const key of ["og:image","og:image:secure_url","twitter:image","twitter:image:src"]) {
-      for(const tag of tags) {
-        const property=htmlAttribute(tag,"property").toLowerCase()||htmlAttribute(tag,"name").toLowerCase();
-        if(property===key) candidates.push(htmlAttribute(tag,"content"));
+    for(const tag of tags) {
+      const property=(htmlAttribute(tag,"property")||htmlAttribute(tag,"name")||htmlAttribute(tag,"itemprop")).toLowerCase();
+      if(["og:image","og:image:secure_url","twitter:image","twitter:image:src","image"].includes(property)) {
+        const value=htmlAttribute(tag,"content");
+        if(value) candidates.push(value);
       }
     }
-    const imageLink=(html.match(/<link\b[^>]*>/gi)||[]).find(tag=>htmlAttribute(tag,"rel").toLowerCase().split(/\s+/).includes("image_src"));
-    if(imageLink) candidates.push(htmlAttribute(imageLink,"href"));
-    const structured=html.match(/"(?:image|thumbnailUrl)"\s*:\s*(?:"([^"]+)"|\[\s*"([^"]+)")/i);
-    if(structured) candidates.push(structured[1]||structured[2]);
+    for(const tag of html.match(/<link\\b[^>]*>/gi)||[]) {
+      if(htmlAttribute(tag,"rel").toLowerCase().split(/\\s+/).includes("image_src")) {
+        const value=htmlAttribute(tag,"href");
+        if(value) candidates.push(value);
+      }
+    }
+    // Read common Schema.org JSON-LD image fields, including nested ImageObject values.
+    const scripts=html.match(/<script\\b[^>]*type=["']application\\/ld\\+json["'][^>]*>[\\s\\S]*?<\\/script>/gi)||[];
+    const collect=(value:unknown,depth=0):void=>{
+      if(depth>7||!value) return;
+      if(Array.isArray(value)){for(const item of value) collect(item,depth+1);return;}
+      if(typeof value!=="object") return;
+      const record=value as Record<string,unknown>;
+      for(const key of ["image","thumbnailUrl","primaryImageOfPage","contentUrl"]) {
+        const item=record[key];
+        if(typeof item==="string") candidates.push(item);
+        else if(item&&typeof item==="object") {
+          if(Array.isArray(item)) collect(item,depth+1);
+          else {
+            const nested=item as Record<string,unknown>;
+            for(const nestedKey of ["url","contentUrl"]) if(typeof nested[nestedKey]==="string") candidates.push(nested[nestedKey] as string);
+            collect(item,depth+1);
+          }
+        }
+      }
+      for(const [key,item] of Object.entries(record)) {
+        if(key!=="image"&&key!=="thumbnailUrl"&&key!=="primaryImageOfPage"&&key!=="contentUrl"&&item&&typeof item==="object") collect(item,depth+1);
+      }
+    };
+    for(const script of scripts) {
+      try { collect(JSON.parse(script.replace(/^<script\\b[^>]*>/i,"").replace(/<\\/script>$/i,"").trim())); } catch { /* Ignore malformed JSON-LD. */ }
+    }
+    // Include lazy-loaded lead images and responsive srcsets used by publisher pages.
+    for(const tag of html.match(/<img\\b[^>]*>/gi)||[]) {
+      const value=htmlAttribute(tag,"data-src")||htmlAttribute(tag,"data-original")||
+        htmlAttribute(tag,"data-lazy-src")||htmlAttribute(tag,"data-actualsrc")||htmlAttribute(tag,"src");
+      if(value) candidates.push(value);
+      const srcset=htmlAttribute(tag,"srcset")||htmlAttribute(tag,"data-srcset");
+      if(srcset) {
+        const largest=srcset.split(",").map(item=>item.trim().split(/\\s+/)[0]).filter(Boolean).pop();
+        if(largest) candidates.push(largest);
+      }
+    }
     for(const raw of candidates) {
       if(!raw) continue;
       try {
         const image=new URL(raw.replace(/&amp;/g,"&"),response.url||articleUrl);
         if(image.protocol!=="https:"&&image.protocol!=="http:") continue;
-        if(/(?:^|[\/_-])(logo|favicon|avatar|sprite|placeholder|icon)(?:[\/_-]|\.)/i.test(image.pathname)) continue;
+        if(/(?:^|[\\/_-])(logo|favicon|avatar|sprite|placeholder|icon|tracking|pixel)(?:[\\/_-]|\\.)/i.test(image.pathname)) continue;
         return image.toString();
       } catch { /* Try the next publisher image candidate. */ }
     }
