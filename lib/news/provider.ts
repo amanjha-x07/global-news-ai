@@ -191,7 +191,7 @@ const getCachedGlobalHeadlines = unstable_cache(
           id: url,
           title: item.title!.trim(),
           url,
-          imageUrl: safeHttpUrl(item.socialimage),
+          imageUrl: safeNewsImageUrl(item.socialimage),
           publishedAt: parseGdeltDate(item.seendate),
           languageCode,
           publisherName: host,
@@ -528,7 +528,7 @@ export async function getGoogleNewsHeadlines(countryCode:string,language:NewsLan
       block.match(/<image>\s*<url>([\s\S]*?)<\/url>\s*<\/image>/i)?.[1],
     ].filter((value): value is string => Boolean(value));
     const imageUrl = imageCandidates
-      .map((value) => safeHttpUrl(decodeXml(value.startsWith("//") ? "https:" + value : value)))
+      .map((value) => safeNewsImageUrl(decodeXml(value.startsWith("//") ? "https:" + value : value)))
       .find((value) => {
         if (!value) return false;
         try {
