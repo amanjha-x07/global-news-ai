@@ -85,6 +85,21 @@ function safeHttpUrl(value: unknown): string | null {
   }
 }
 
+function safeNewsImageUrl(value: unknown): string | null {
+  const url = safeHttpUrl(value);
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.toLowerCase().replace(/^www\\./, "");
+    // Avoid Google-owned branding and favicon assets being used as story photos.
+    if (host === "google.com" || host.endsWith(".google.com") ||
+        host === "gstatic.com" || host.endsWith(".gstatic.com") ||
+        host === "googleusercontent.com" || host.endsWith(".googleusercontent.com")) return null;
+    if (/(?:^|[\\/_-])(logo|favicon|avatar|sprite|placeholder|icon|tracking|pixel)(?:[\\/_-]|\\.)/i.test(parsed.pathname)) return null;
+    return url;
+  } catch { return null; }
+}
+
 function toGdeltDateTime(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) throw new Error("INVALID_DATE");
