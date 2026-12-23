@@ -337,13 +337,17 @@ export default function NewsSection({ mode, showFutureFeatures = false, category
     const preferredLanguage = isPublicPreview ? publicLanguage : profile.preferred_language;
     let active = true;
     const interestKey = isPublicPreview ? "public" : profile.interests.map(value => value.trim().toLowerCase()).sort().join("|");
-    const cacheKey = `worldbrief:news:v4:${mode}:${category || "all"}:${isPublicPreview ? "public" : profile.country_code || "unknown"}:${category === "local" ? profile.city_name || "no-city" : "not-local"}:${preferredLanguage}:${encodeURIComponent(interestKey)}:${mode === "newspaper" ? selectedDate : "latest"}`;
+    const cacheKey = `worldbrief:news:v5:${mode}:${category || "all"}:${isPublicPreview ? "public" : profile.country_code || "unknown"}:${category === "local" ? profile.city_name || "no-city" : "not-local"}:${preferredLanguage}:${encodeURIComponent(interestKey)}:${mode === "newspaper" ? selectedDate : "latest"}`;
     let hasCachedEdition = false;
     try {
       const cached = window.localStorage.getItem(cacheKey);
       if (cached) {
         const parsed = JSON.parse(cached) as { articles?: Article[]; savedAt?: string };
-        if (Array.isArray(parsed.articles) && parsed.articles.length > 0) {
+        const cacheAgeMs = parsed.savedAt ? Date.now() - Date.parse(parsed.savedAt) : Number.POSITIVE_INFINITY;
+        // Never let an old localStorage snapshot masquerade as a current news edition.
+        // The v5 cache key also invalidates snapshots written by earlier feed versions.
+        if (Array.isArray(parsed.articles) && parsed.articles.length > 0 &&
+            Number.isFinite(cacheAgeMs) && cacheAgeMs >= 0 && cacheAgeMs <= 5 * 60 * 1000) {
           hasCachedEdition = true;
           setArticles(parsed.articles);
           setLastUpdated(parsed.savedAt || null);
