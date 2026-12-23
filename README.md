@@ -2,135 +2,153 @@
 
 ### The world is moving. Stay informed.
 
-**Global News AI** is an AI-powered global news and information platform concept designed to help people explore the world through country-aware, interest-based and multilingual news experiences.
+**WorldBrief** is a personalised news and learning platform built to help people discover news that matters to them — based on their country, language and interests.
 
-Our vision is simple: make trustworthy information easier to discover, understand and compare — while keeping original publishers, sources and context visible.
+Instead of making readers search through unrelated headlines, WorldBrief brings country-aware and topic-based news experiences together in one place, with links back to original publishers.
+
+> **Project:** WorldBrief  
+> **Tagline:** The world is moving. Stay informed.  
+> **Stage:** Hackathon demo / active development  
+> **Live demo:** https://global-news-ai-tau.vercel.app/  
+> **Repository:** https://github.com/amanjha-x07/global-news-ai
 
 ---
 
-## ✨ Product vision
+## 🎯 The problem
 
-A single place to explore:
+People consume news from many websites and apps. Finding relevant updates across countries, topics and languages can take time. Students and busy readers may also struggle to follow current affairs consistently.
 
-- **My Country** — news connected to the user's selected country.
-- **Global News** — international coverage from supported countries.
-- **Explore Countries** — switch to another country and browse its available coverage.
-- **For You** — a feed organized around selected interests and topics.
-- **Dedicated sections** — Education, Government Jobs, Competitive Exams and Current Affairs.
+WorldBrief aims to make this easier through a single, personalised news experience.
 
-Users will be able to choose their preferred language and follow topics such as technology, AI, business, economy, markets, politics, science, sports, education, environment and more.
+## 💡 Our solution
 
-## 📰 More than headlines
+Users can set their preferred **country, language and interests**. WorldBrief then organises available news into relevant sections so readers can explore local, national and international developments from one platform.
 
-The planned platform aims to support multiple forms of journalism and information:
+### What makes WorldBrief different?
 
-| Format | What users can explore |
+- **Personalised discovery:** organise available stories around selected interests.
+- **Country-aware experience:** choose a country edition and explore its available coverage.
+- **Multilingual direction:** support English and Hindi news experiences, with broader language coverage under development.
+- **News plus learning:** bring news discovery together with explainers, audio and quiz-based learning ideas.
+- **Publisher visibility:** keep original article links and publisher attribution available wherever provided.
+
+WorldBrief complements original journalism; it does not replace publishers or claim that every story is independently verified.
+
+---
+
+## 📰 Key sections and experiences
+
+| Section / experience | Purpose |
 | --- | --- |
-| News articles | Publisher-authored reports with original links |
-| Breaking news | Important developing stories |
-| Live updates | Chronological updates when a source provides them |
-| Explainers | Background, context and clear explanations |
-| Analysis & opinion | Clearly attributed expert or editorial viewpoints |
-| Interviews | Conversations and Q&As |
-| Video & audio | Reports and listening experiences where licensed or available |
-| Data stories | Charts, statistics, maps and infographics |
-| Fact checks | Evidence and methodology behind checked claims |
-| Photo stories | Images with captions and publisher attribution |
+| **Top Stories** | A starting point for important available headlines |
+| **My Country** | News related to the selected country |
+| **World** | International news and developments |
+| **Business & Economy** | Markets, companies and economic updates |
+| **Technology & AI** | Technology, software and artificial-intelligence news |
+| **Science** | Research, space and scientific developments |
+| **Sports** | Sports and tournament coverage |
+| **Education** | Education, students and academic updates |
+| **Entertainment** | Film, culture and entertainment coverage |
+| **For You** | A feed organised around selected interests |
+| **Newspaper Edition / Archive** | Date-based news browsing where source data is available |
 
-Availability will depend on the content providers, licensing and technical access.
+The exact stories and sections available depend on source coverage, country, language, provider availability and the current deployment.
 
-## 🗓️ Daily updates & News History (Archive)
+## ✨ Product direction
 
-News is not limited to the latest headlines. The product requirement includes a browsable archive so readers can return to yesterday's coverage or explore older reporting.
+WorldBrief is being developed towards a broader news-and-learning experience. These are planned or evolving experiences, not a claim that every item is fully production-ready:
 
-Planned archive experience:
+- **BriefCast:** short audio-style news briefings.
+- **Daily Quiz:** current-affairs practice and exam-oriented question papers.
+- **StoryLens:** background and context to help readers understand a story.
+- **Evidence Desk:** inspect sources and supporting information.
+- **Multiple Perspectives:** compare how different publishers cover a topic.
+- **Timeline & Corrections:** follow how a story develops and changes.
+- **Campus Brief / Student Hub:** student-focused news and learning experiences.
+- **Fact Check:** structured claim review with source context.
 
-- **Daily refresh:** ingest new items on a recurring schedule and show each item's source publication time and the platform's last refresh time.
-- **Browse by date:** open today, yesterday, the past 7 days, a chosen date, or an older month/year.
-- **Filter the archive:** narrow results by country, publisher and category.
-- **Search older coverage:** find past stories with efficient, paginated results.
-- **Preserve publisher reports:** when multiple publishers cover one event, keep every available publisher item individually accessible. Related reports may be grouped together for discovery, but grouping must never silently remove or replace an article.
-- **Keep source context:** retain the original publisher, canonical link, timestamps and correction/update details where available.
+Features will be marked complete only after their user flows and live behaviour have been tested.
 
-Archive storage will respect each provider's license and retention rules. We will store only the content and metadata we are permitted to retain; otherwise, the archive will keep permitted metadata and link readers to the publisher. Historical coverage depends on source availability and licensing, so worldwide or unlimited historical access is not promised.
+---
 
-This is a **planned feature**, not a live archive yet.
+## 🧠 Responsible use of AI
 
-## 🧠 AI, used responsibly
+AI can help make information easier to understand, but it should not replace original reporting or independent judgement.
 
-AI is intended to make news easier to understand — not to replace journalism or decide the truth by itself.
+WorldBrief's AI direction includes:
 
-- **Personalization:** organize available stories around country and topic preferences.
-- **Summarization:** create concise, source-grounded summaries.
-- **Translation:** make supported coverage easier to read in a preferred language.
-- **Explainability:** clarify background, terminology and context.
-- **Topic organization:** classify stories by country, category and subject.
-- **Coverage comparison:** help users compare reporting from different publishers.
-- **Reading assistance:** support accessible reading and text-to-speech experiences.
+- Concise, source-grounded news briefs.
+- Language assistance and translation for supported editions.
+- Topic classification and personalised discovery.
+- Context and explainers for complex stories.
+- Current-affairs quiz generation and learning support.
 
-AI-generated content will be identified as such. Important claims should link back to evidence and original reporting.
+AI-generated material should be clearly identified. Readers should be able to open the original publisher report and review its context. An AI-generated summary or label is not, by itself, proof that a claim is true.
 
-## 🛡️ Trust, transparency & privacy
+---
 
-Trust is a core product requirement.
+## 🛠️ Technology stack
 
-1. Show the publisher, original article link and publication time whenever available.
-2. Keep individual publisher reports accessible, including when they cover the same event.
-3. Distinguish developing, corroborated and disputed information; do not imply certainty without evidence.
-4. Never label a story verified only because an AI model produced that label.
-5. Display corrections and updates when source information is available.
-6. Respect publisher licensing, attribution, rate limits and copyright.
-7. Protect accounts and user data with secure authentication, authorization and server-side secret management.
+| Layer | Technology |
+| --- | --- |
+| Frontend | React, Next.js, TypeScript |
+| Styling | Tailwind CSS |
+| Authentication | Supabase Auth |
+| Database | Supabase / PostgreSQL |
+| News discovery | GDELT, Google News RSS and selected public publisher/government feeds |
+| AI integration | Gemini API for supported AI workflows |
+| Deployment | Vercel |
+| Source control | Git and GitHub |
 
-No news service can promise that every report is always correct or that every story worldwide will be available. We will communicate coverage and verification limits honestly.
+Provider availability, rate limits, licensing and network access can affect the news returned by the application. API keys and private credentials are kept in environment variables and must never be committed to the repository.
 
-## 🧭 Planned user journey
+## 🔄 How the platform works
 
-1. Create an account and sign in securely.
-2. Choose a country and preferred language.
-3. Select interests and topics.
-4. Explore **My Country**, **Global News**, **For You** or another country.
-5. Open an article, read its summary or explore related coverage.
-6. Save useful stories and adjust preferences.
+1. A reader opens WorldBrief and signs in where a protected experience requires it.
+2. The reader selects a country, preferred language and interests.
+3. The application requests available stories from its configured news sources.
+4. The backend normalises and organises the returned article metadata.
+5. The feed displays relevant sections, publication details and original publisher links where available.
+6. Supported AI workflows can add reading or learning assistance.
 
-## 🧰 Technology direction
+News freshness depends on upstream providers and successful refreshes. If a provider is delayed, rate-limited or unavailable, the feed may temporarily show fewer or older stories. WorldBrief does not promise real-time worldwide coverage.
 
-The initial project direction is:
-
-- **Web application:** Next.js, React and TypeScript
-- **Styling:** Tailwind CSS
-- **News data:** authorized news APIs, publisher feeds and RSS sources where permitted
-- **AI:** server-side integration with an LLM provider
-- **Authentication & database:** provider to be finalized after security, capability and pricing review
-- **Deployment:** production hosting selected after build, security and load testing
-
-The architecture will be designed to support caching, rate limits, background processing and horizontal scaling as usage grows. Capacity for large traffic volumes must be demonstrated through load tests; it is not assumed or guaranteed by the design alone.
+---
 
 ## 🚧 Current development status
 
-**Status: Early public MVP — active development**
+**WorldBrief is an active hackathon-stage project.** The live demo and repository may change as features are tested and improved.
 
-The repository currently includes these implemented foundations:
+### Implemented foundations
 
-- Public news desk and daily-edition pages.
-- GDELT Project article-metadata provider for English and Hindi editions, with source links and attribution.
-- Server-side caching, client-side last-successful-headline cache and periodic refresh attempts.
-- Supabase email/Google authentication, onboarding, profile, interests, language and country preferences.
-- Supabase row-level security for profiles, publisher/article metadata and user-owned saved-article records.
-- Protected server-side ingestion endpoint and a daily Vercel Cron schedule for metadata archiving.
+- Next.js / React / TypeScript web application.
+- Supabase authentication and user preference foundations.
+- Country, language and interest-aware news feed structure.
+- News discovery integrations using configured feeds and providers, including GDELT and Google News RSS.
+- News sections and article cards with publisher/source links when available.
+- Vercel deployment and GitHub-based source control.
+- Image handling with publisher-image extraction and category fallback assets.
 
-**Important operating limits:** GDELT can rate-limit requests; cached headlines may remain visible while updates are delayed. The daily archive depends on the scheduled ingestion succeeding. The latest deployment and code checks do not prove every live provider request or Cron execution has succeeded.
+### In progress / subject to live testing
 
-The following are **not yet implemented as complete user-facing features**:
+- Consistent freshness across all news sections and countries.
+- Wider publisher coverage and more reliable article imagery.
+- Complete newspaper/archive experience.
+- AI-assisted briefings and learning workflows.
+- Quiz, audio and other advanced student-focused experiences.
+- Broader language and country coverage.
 
-- AI-generated StoryLens explanations, evidence comparison and fact-check workflows.
-- BriefCast studio-quality generated audio and two-host briefings (the browser can only provide basic device-dependent speech playback if separately implemented).
-- Student Hub learning dashboard, current-affairs quiz and progress tracking.
-- ExamPrep catalogue, verified official PYQs, mock tests and analytics.
-- Push notifications, complete saved-article and reading-history screens, publisher follows and production search.
-- Full translation and live news coverage in every language/country shown in preference settings.
+A feature's presence in the interface does not necessarily mean its full backend workflow is complete. The live deployment should be tested before relying on any feature.
 
-A feature will not be described as complete until its user flow, backend integration and production behavior have been tested. No zero-bug, unlimited-traffic or universal-coverage guarantee is implied.
+## 🧪 Demo limitations
+
+- News availability varies by country, language, category and provider.
+- Some publishers restrict automated access to article pages or images.
+- Upstream feeds can be delayed, incomplete or rate-limited.
+- AI-generated outputs may contain mistakes and should be checked against original sources.
+- The current demo is not a guarantee of uninterrupted service, complete global coverage or production-scale capacity.
+
+---
 
 ## 💻 Run locally
 
@@ -138,6 +156,7 @@ A feature will not be described as complete until its user flow, backend integra
 
 - Node.js 20.9 or newer
 - npm
+- Supabase project credentials and any provider keys required by the features you want to run
 
 ### Setup
 
@@ -148,42 +167,39 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open http://localhost:3000 in your browser.
 
-> If setup commands or requirements change, this section will be updated alongside the project configuration.
+Create a local `.env.local` file and add the environment variables required by the application. Use the project's deployment configuration or a safe example file to identify variable names. Never paste real secrets into README, screenshots, issues or source control.
 
-## 🔐 Environment variables & secrets
-
-- Never commit API keys, passwords, OTPs, private tokens or production credentials.
-- Keep provider secrets in server-side environment variables and deployment secret settings.
-- Maintain an `.env.example` containing variable names and safe placeholders only.
-- Validate environment configuration before starting production services.
+---
 
 ## 🗺️ Roadmap
 
-- [x] Create the initial repository and application scaffold
-- [ ] Refine the responsive product experience
-- [ ] Implement and test secure authentication
-- [ ] Design user preferences and database access policies
-- [ ] Integrate authorized news sources
-- [ ] Build country, global and interest-based feeds
-- [ ] Implement scheduled news refresh and a searchable date-based archive
-- [ ] Add source-grounded AI summaries and translation
-- [ ] Add search, saved stories and accessibility features
-- [ ] Run functional, security and load tests
-- [ ] Deploy and verify the production application
+- [x] Build the WorldBrief web application foundation
+- [x] Add Supabase authentication foundations
+- [x] Create country, language and interest preference flows
+- [x] Integrate news discovery providers
+- [x] Deploy a public demo on Vercel
+- [ ] Improve freshness, provider resilience and coverage monitoring
+- [ ] Expand and test multilingual news support
+- [ ] Complete audio briefing and current-affairs quiz workflows
+- [ ] Strengthen StoryLens, Evidence Desk and fact-check experiences
+- [ ] Improve archive, search, saved stories and reading history
+- [ ] Conduct broader functional, security and performance testing
 
-## 🤝 Contributing
+## 🤝 Team and contributions
 
-This project is being developed collaboratively. Before proposing a change, discuss the scope with the team, keep changes focused and test them before marking them complete.
+WorldBrief is being developed as a collaborative project. Contributions should be focused, reviewed and tested before being described as complete. Add team-member names and roles here when the team has confirmed the final credits.
 
-## ⚖️ Responsible content
+## ⚖️ Content, attribution and privacy
 
-Global News AI is an information-discovery and understanding platform. Original reporting belongs to its respective publishers. We aim to provide appropriate attribution, links and summaries in accordance with source permissions and applicable terms.
+Original news reporting, photographs and other publisher materials belong to their respective owners. WorldBrief aims to preserve source attribution and link readers to original reports. Content use is subject to the relevant provider terms, permissions and licensing.
+
+User authentication and preference data are handled through the configured Supabase services. Never commit secrets, access tokens or private user data to this repository.
 
 ---
 
 <p align="center">
-  <strong>Global News AI</strong><br />
-  <em>Understand the world, one story at a time.</em>
+  <strong>WorldBrief</strong><br />
+  <em>The world is moving. Stay informed.</em>
 </p>
