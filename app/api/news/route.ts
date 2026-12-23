@@ -108,6 +108,22 @@ export async function GET(request: NextRequest) {
       (error: unknown) => ({ articles: [] as WorldBriefArticle[], error }),
     );
 
+    // Global desks need a separate worldwide GDELT query. The country-source
+    // batch above is intentionally retained for My Country and local editions.
+    const globalDeskSections = new Set([
+      "world", "world news", "business", "business and economy",
+      "technology", "technology and ai", "science", "science and research",
+      "sports", "education", "entertainment",
+    ]);
+    const isGlobalDesk = globalDeskSections.has(sectionSlug);
+    const globalDeskPromise = isGlobalDesk
+      ? range && !isCurrentEdition
+        ? getGlobalHeadlinesForRange("en", range.start, range.end, undefined, providerCategory)
+            .catch(() => [] as WorldBriefArticle[])
+        : getGlobalHeadlines("en", undefined, providerCategory)
+            .catch(() => [] as WorldBriefArticle[])
+      : Promise.resolve([] as WorldBriefArticle[]);
+
     const newsLanguage = language === "hi" ? "hi" : "en";
     const pibPromise = !isCityLocalDesk && countryCode === "IN" && (!range || isCurrentEdition)
       ? getPibHeadlines(newsLanguage).catch(() => [] as WorldBriefArticle[])
@@ -118,12 +134,15 @@ export async function GET(request: NextRequest) {
       ? getGoogleNewsHeadlines(countryCode, newsLanguage, providerCategory, providerCategory === "local" ? cityName : undefined).catch(() => [] as WorldBriefArticle[])
       : Promise.resolve([] as WorldBriefArticle[]);
 
-    const [liveResult, archivedArticles, pibArticles, googleArticles] = await Promise.all([livePromise, archivePromise, pibPromise, googlePromise]);
+    const [liveResult, archivedArticles, pibArticles, googleArticles, globalDeskArticles] = await Promise.all([
+      livePromise, archivePromise, pibPromise, googlePromise, globalDeskPromise,
+    ]);
     const liveArticles = liveResult.articles;
-    if (liveResult.error && archivedArticles.length === 0 && pibArticles.length === 0 && googleArticles.length === 0) throw liveResult.error;
+    if (liveResult.error && archivedArticles.length === 0 && pibArticles.length === 0 &&
+        googleArticles.length === 0 && globalDeskArticles.length === 0) throw liveResult.error;
     const liveByUrl = new Map(liveArticles.map((article) => [article.url, article]));
     const merged = new Map<string, WorldBriefArticle>();
-    for (const article of [...archivedArticles, ...pibArticles, ...googleArticles, ...liveArticles]) {
+    for (const article of [...archivedArticles, ...pibArticles, ...googleArticles, ...globalDeskArticles, ...liveArticles]) {
       const live = liveByUrl.get(article.url);
       merged.set(article.url, {
         ...article,
@@ -156,28 +175,23 @@ export async function GET(request: NextRequest) {
       const isIndianOfficialSource = countryCode !== "IN" && article.publisherCountryCode === "IN" &&
         /(pib\.gov\.in|newsonair\.gov\.in|prasarbharati\.gov\.in|press information bureau|news on air)/i.test(source);
       if (isIndianOfficialSource) return false;
-      if (article.publisherCountryCode && article.publisherCountryCode !== countryCode) {
+      if (article.publisherCountryCode && article.publisherCountryCode !== countryCode && !isGlobalDesk) {
         const countryText = [article.title, article.sourceExcerpt || ""].join(" ");
         return countryTerms[countryCode]?.test(countryText) ?? true;
       }
       return true;
     });
 
-    // Every signed-in live news desk shows reports from the user's current
-    // local calendar day. Explicit archive editions keep their chosen date.
+    // Use a rolling 48-hour freshness window for live desks. A strict midnight
+    // boundary made early-morning editions look empty even when useful reports
+    // were published the previous evening. Explicit archive editions stay exact.
     if (!range) {
-      const offsetValue = Number(request.nextUrl.searchParams.get("tzOffset") ?? "0");
-      const timezoneOffset = Number.isInteger(offsetValue) && offsetValue >= -720 && offsetValue <= 840
-        ? offsetValue
-        : 0;
-      const now = new Date();
-      const localNow = new Date(now.getTime() + timezoneOffset * 60_000);
-      const todayStart = Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth(), localNow.getUTCDate()) - timezoneOffset * 60_000;
-      const tomorrowStart = todayStart + 24 * 60 * 60 * 1000;
+      const newestAllowed = Date.now() + 5 * 60 * 1000;
+      const oldestAllowed = Date.now() - 48 * 60 * 60 * 1000;
       articles = articles.filter(article => {
         if (!article.publishedAt) return false;
         const published = Date.parse(article.publishedAt);
-        return Number.isFinite(published) && published >= todayStart && published < tomorrowStart;
+        return Number.isFinite(published) && published >= oldestAllowed && published <= newestAllowed;
       });
     }
 
@@ -222,9 +236,9 @@ export async function GET(request: NextRequest) {
     });
 
     const offsetValue = Number(request.nextUrl.searchParams.get("offset") ?? "0");
-    const limitValue = Number(request.nextUrl.searchParams.get("limit") ?? "30");
+    const limitValue = Number(request.nextUrl.searchParams.get("limit") ?? "50");
     const offset = Number.isInteger(offsetValue) && offsetValue >= 0 ? Math.min(offsetValue, 500) : 0;
-    const limit = Number.isInteger(limitValue) && limitValue >= 1 ? Math.min(limitValue, 30) : 30;
+    const limit = Number.isInteger(limitValue) && limitValue >= 1 ? Math.min(limitValue, 50) : 50;
     const totalAvailable = articles.length;
     articles = articles.slice(offset, offset + limit);
     const hasMore = offset + articles.length < totalAvailable;
