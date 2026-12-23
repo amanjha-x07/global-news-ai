@@ -356,9 +356,9 @@ async function getPublisherOgImage(articleUrl:string):Promise<string|null> {
       if(!raw) continue;
       try {
         const image=new URL(raw.replace(/&amp;/g,"&"),response.url||articleUrl);
-        if(image.protocol!=="https:"&&image.protocol!=="http:") continue;
-        if(/(?:^|[\/_-])(logo|favicon|avatar|sprite|placeholder|icon|tracking|pixel)(?:[\/_-]|\.)/i.test(image.pathname)) continue;
-        return image.toString();
+        const validImage = safeNewsImageUrl(image.toString());
+        if (!validImage) continue;
+        return validImage;
       } catch { /* Try the next publisher image candidate. */ }
     }
     return null;
@@ -366,6 +366,7 @@ async function getPublisherOgImage(articleUrl:string):Promise<string|null> {
 }
 async function resolveGoogleNewsArticleUrl(articleUrl:string,countryCode="IN",language:NewsLanguage="en"):Promise<string|null> {
   try {
+    const resolutionSignal = AbortSignal.timeout(3000);
     const parsed=new URL(articleUrl);
     if(parsed.protocol!=="https:" || parsed.hostname!=="news.google.com" || !/^\/rss\/articles\//.test(parsed.pathname)) return articleUrl;
     const id=parsed.pathname.split("/").filter(Boolean).pop();
@@ -376,7 +377,7 @@ async function resolveGoogleNewsArticleUrl(articleUrl:string,countryCode="IN",la
     edition.search=new URLSearchParams({hl:locale==="hi"?"hi-"+country:"en-"+country,gl:country,ceid:country+":"+locale}).toString();
     const pageResponse=await fetch(edition.toString(),{
       headers:{Accept:"text/html","User-Agent":"Mozilla/5.0 (compatible; WorldBrief/1.0)"},
-      redirect:"follow",cache:"no-store",signal:AbortSignal.timeout(1200)
+      redirect:"follow",cache:"no-store",signal:resolutionSignal
     });
     if(!pageResponse.ok) return null;
     const pageUrl=new URL(pageResponse.url);
@@ -402,7 +403,7 @@ async function resolveGoogleNewsArticleUrl(articleUrl:string,countryCode="IN",la
       method:"POST",
       headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8",Accept:"*/*","User-Agent":"Mozilla/5.0 (compatible; WorldBrief/1.0)"},
       body:new URLSearchParams({"f.req":JSON.stringify([[["Fbv4je",JSON.stringify(args),null,"generic"]]])}),
-      cache:"no-store",signal:AbortSignal.timeout(1800)
+      cache:"no-store",signal:resolutionSignal
     });
     if(!rpcResponse.ok) return null;
     const responseText=(await rpcResponse.text()).slice(0,500000);
@@ -428,30 +429,35 @@ async function resolveTopGoogleNewsArticles(articles:WorldBriefArticle[],country
   const result=[...articles];
   const indexes=result.map((article,index)=>({article,index})).filter(({article})=>{
     try { return new URL(article.url).hostname==="news.google.com"; } catch { return false; }
-  }).slice(0,10);
-  let next=0;
-  const worker=async()=>{
-    while(next<indexes.length) {
-      const item=indexes[next++];
-      const resolved=await resolveGoogleNewsArticleUrl(item.article.url,countryCode,language);
-      if(!resolved) continue;
+  }).slice(0,30);
+  // Ten at a time; one 3-second deadline covers the Google page and RPC lookup.
+  for(let start=0;start<indexes.length;start+=10) {
+    const batch=indexes.slice(start,start+10);
+    const settled=await Promise.allSettled(batch.map(async item=>({
+      item,resolved:await resolveGoogleNewsArticleUrl(item.article.url,countryCode,language)
+    })));
+    for(const outcome of settled) {
+      if(outcome.status!=="fulfilled"||!outcome.value.resolved) continue;
+      const {item,resolved}=outcome.value;
       try {
         const destination=new URL(resolved);
         const host=destination.hostname.replace(/^www\./,"");
-        result[item.index]={...item.article,id:resolved,url:resolved,publisherName:host,publisherUrl:destination.origin,publisherCountryCode:inferPublisherCountryCode(resolved) || item.article.publisherCountryCode,imageUrl:item.article.imageUrl};
+        result[item.index]={...item.article,id:resolved,url:resolved,publisherName:host,publisherUrl:destination.origin,publisherCountryCode:inferPublisherCountryCode(resolved) || item.article.publisherCountryCode,imageUrl:safeNewsImageUrl(item.article.imageUrl)};
       } catch { /* Keep the original feed item if the resolved URL is invalid. */ }
     }
-  };
-  await Promise.all(Array.from({length:8},()=>worker()));
+  }
   return result;
 }
 export async function enrichMissingArticleImages(articles:WorldBriefArticle[],limit=10):Promise<WorldBriefArticle[]> {
-  const needsImages=articles.filter(article=>!article.imageUrl).slice(0,limit);
+  const needsImages=articles.filter(article=>!safeNewsImageUrl(article.imageUrl)).slice(0,limit);
   const resolved=await Promise.all(needsImages.map(async article=>({
     url:article.url,imageUrl:await getPublisherOgImage(article.url)
   })));
   const imageByUrl=new Map(resolved.filter(item=>item.imageUrl).map(item=>[item.url,item.imageUrl as string]));
-  return articles.map(article=>article.imageUrl?article:{...article,imageUrl:imageByUrl.get(article.url)||null});
+  return articles.map(article=>{
+    const validImage=safeNewsImageUrl(article.imageUrl);
+    return {...article,imageUrl:validImage||imageByUrl.get(article.url)||null};
+  });
 }
 
 /** Google News RSS fallback: discovers current publisher reports for the selected country. */

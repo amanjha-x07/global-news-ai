@@ -35,11 +35,34 @@ function formatDate(value: string | null, language: string) {
   }).format(date);
 }
 
+const CATEGORY_FALLBACKS: Record<string, string> = {
+  "top stories": "/images/fallbacks/top-stories.svg",
+  politics: "/images/fallbacks/politics.svg",
+  business: "/images/fallbacks/business.svg",
+  health: "/images/fallbacks/health.svg",
+  sports: "/images/fallbacks/sports.svg",
+  cricket: "/images/fallbacks/sports.svg",
+  technology: "/images/fallbacks/tech.svg",
+  tech: "/images/fallbacks/tech.svg",
+  default: "/images/fallbacks/worldbrief-default.svg",
+};
+export function getCategoryFallbackImage(category: string | null | undefined): string {
+  const key = (category || "").toLowerCase().trim();
+  if (CATEGORY_FALLBACKS[key]) return CATEGORY_FALLBACKS[key];
+  if (key.includes("politic") || key.includes("government")) return CATEGORY_FALLBACKS.politics;
+  if (key.includes("business") || key.includes("econom")) return CATEGORY_FALLBACKS.business;
+  if (key.includes("health") || key.includes("medical")) return CATEGORY_FALLBACKS.health;
+  if (key.includes("sport") || key.includes("cricket")) return CATEGORY_FALLBACKS.sports;
+  if (key.includes("tech") || key.includes("artificial intelligence")) return CATEGORY_FALLBACKS.technology;
+  if (key.includes("top stor")) return CATEGORY_FALLBACKS["top stories"];
+  return CATEGORY_FALLBACKS.default;
+}
 function NewsImage({ article, className = "" }: { article: Article; className?: string }) {
   const [isAiIllustration, setIsAiIllustration] = useState(false);
   const [showFallback, setShowFallback] = useState(false);
   const [unsplashCredit, setUnsplashCredit] = useState<{ name: string; profileUrl: string; photoUrl: string } | null>(null);
   const category = article.category || "Top Stories";
+  const categoryFallbackImage = getCategoryFallbackImage(category);
   const categoryKey = category.toLowerCase();
   const fallbackTone = categoryKey.includes("tech")
     ? "from-slate-950 via-blue-950 to-cyan-900"
@@ -138,6 +161,9 @@ function NewsImage({ article, className = "" }: { article: Article; className?: 
             image.dataset.imageStage = "illustration";
             const params = new URLSearchParams({ title: article.title.slice(0, 240), category, article: article.canonical_url });
             image.src = `/api/news/illustration?${params.toString()}`;
+          } else if (stage === "illustration") {
+            image.dataset.imageStage = "category-fallback";
+            image.src = categoryFallbackImage;
           } else {
             image.style.display = "none";
             setShowFallback(true);

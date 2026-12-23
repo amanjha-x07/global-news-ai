@@ -44,6 +44,15 @@ async function fetchPublic(url: URL, headers: Record<string,string>, timeout: nu
   }
   return null;
 }
+function isBlockedGoogleImageUrl(value: string | URL): boolean {
+  try {
+    const url = value instanceof URL ? value : new URL(value);
+    const host = url.hostname.toLowerCase();
+    return host === "google.com" || host.endsWith(".google.com") ||
+      host === "gstatic.com" || host.endsWith(".gstatic.com") ||
+      host === "googleusercontent.com" || host.endsWith(".googleusercontent.com");
+  } catch { return true; }
+}
 function attr(tag:string,name:string):string {
   const match = tag.match(new RegExp("\\b"+name+"\\s*=\\s*(['\\\"])(.*?)\\1","i"));
   return (match?.[2] || "").replace(/&amp;/g,"&").replace(/&#x27;|&#39;/g,"'");
@@ -111,7 +120,7 @@ function publisherImage(html:string,base:string):URL|null {
     if(!raw) continue;
     try {
       const url=new URL(raw.replace(/&amp;/g,"&"),base);
-      if((url.protocol==="https:"||url.protocol==="http:") &&
+      if((url.protocol==="https:"||url.protocol==="http:") && !isBlockedGoogleImageUrl(url) &&
         !/(?:^|[\/_-])(logo|favicon|avatar|sprite|placeholder|icon|tracking|pixel)(?:[\/_-]|\.)/i.test(url.pathname)) return url;
     } catch { /* Try the next publisher image candidate. */ }
   }
@@ -120,12 +129,13 @@ function publisherImage(html:string,base:string):URL|null {
 
 async function deliverImage(target: URL, referer: string): Promise<NextResponse | null> {
   try {
+    if (isBlockedGoogleImageUrl(target)) return null;
     const fetched = await fetchPublic(target, {
       Accept: "image/avif,image/webp,image/apng,image/*;q=0.9,*/*;q=0.5",
       "User-Agent": "Mozilla/5.0 (compatible; WorldBrief/1.0)",
       ...(referer ? { Referer: referer } : {}),
     }, 9000);
-    if (!fetched?.response.ok) return null;
+    if (!fetched?.response.ok || isBlockedGoogleImageUrl(fetched.finalUrl)) return null;
     const contentType = (fetched.response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
     if (!contentType.startsWith("image/") || contentType === "image/svg+xml") return null;
     const length = Number(fetched.response.headers.get("content-length") || 0);
@@ -197,6 +207,10 @@ export async function GET(request:NextRequest) {
         return new NextResponse(null, { status: 404 });
       }
 
+      if (isBlockedGoogleImageUrl(found)) {
+        console.info("[news-image] rejected Google-hosted publisher image");
+        return new NextResponse(null, { status: 404 });
+      }
       const image = await deliverImage(found, page.finalUrl.toString());
       if (image) return image;
       console.info("[news-image] extracted publisher image could not be fetched");
