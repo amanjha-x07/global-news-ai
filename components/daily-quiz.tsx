@@ -132,6 +132,7 @@ export default function DailyQuiz() {
   const [questions, setQuestions] = useState<PaperQuestion[]>([]);
   const [generatedBank, setGeneratedBank] = useState<Question[]>([]);
   const [generationStatus, setGenerationStatus] = useState("Loading country current affairs…");
+  const [isGenerating, setIsGenerating] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -140,6 +141,8 @@ export default function DailyQuiz() {
 
   useEffect(() => {
     let active = true;
+    setIsGenerating(true);
+    setGenerationStatus("Generating questions from this country’s latest news…");
     (async () => {
       try {
         const supabase = getSupabaseBrowserClient();
@@ -159,8 +162,7 @@ export default function DailyQuiz() {
           const { data: sessionData } = await supabase.auth.getSession();
           const accessToken = sessionData.session?.access_token;
           if (!accessToken) throw new Error("Your sign-in session could not be verified.");
-          setGenerationStatus("Generating questions from this country’s latest news…");
-          const response = await fetch("/api/quiz", { headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store" });
+          const response = await fetch("/api/quiz", { headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store", signal: AbortSignal.timeout(55000) });
           const payload = await response.json();
           if (!response.ok) throw new Error(payload.error || "Country quiz generation is temporarily unavailable.");
           if (active) { setGeneratedBank(Array.isArray(payload.questions) ? payload.questions : []); setGenerationStatus(""); }
@@ -169,7 +171,7 @@ export default function DailyQuiz() {
         console.error("Could not load country quiz questions", error);
         if (active) setGenerationStatus(error instanceof Error ? error.message : "Country quiz generation is temporarily unavailable.");
       } finally {
-        if (active) setProfileLoading(false);
+        if (active) { setProfileLoading(false); setIsGenerating(false); }
       }
     })();
     return () => { active = false; };
@@ -300,7 +302,7 @@ export default function DailyQuiz() {
               {preferredLanguage !== "en" && preferredLanguage !== "hi" && <p className="mt-2 text-xs leading-5 text-[#77736d]">Questions and explanations follow your selected language ({preferredLanguage}). Some quiz controls remain in English.</p>}
               {preferredLanguage === "hi" && <p className="mt-2 text-xs leading-5 text-[#77736d]">{ui.languageLimit}</p>}
               <a href="/language-region" className="mt-2 inline-block text-xs font-semibold text-[#a3292e] underline">{ui.change} ↗</a>
-              {generationStatus && <div className="mt-3 border-l-2 border-[#a3292e] pl-3 text-xs leading-5 text-[#a3292e]"><p>{generationStatus}</p><button type="button" onClick={() => { setGenerationStatus("Retrying country news and question generation…"); setReloadKey(value => value + 1); }} className="mt-2 font-bold underline">Retry loading questions</button></div>}
+              {isGenerating ? <div className="mt-3 border-l-2 border-[#a3292e] pl-3 text-xs leading-5 text-[#a3292e]"><p>{generationStatus || "Generating questions from this country’s latest news…"}</p><p className="mt-1 text-[#77736d]">This may take up to a minute while current reports are collected and checked.</p></div> : generationStatus ? <div className="mt-3 border-l-2 border-[#a3292e] pl-3 text-xs leading-5 text-[#a3292e]"><p>{generationStatus}</p><button type="button" onClick={() => { setGeneratedBank([]); setGenerationStatus("Retrying country news and question generation…"); setIsGenerating(true); setReloadKey(value => value + 1); }} className="mt-2 font-bold underline">Retry loading questions</button></div> : null}
               
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#e2ded6] pt-4">
                 <p className="text-xs leading-5 text-[#77736d]">{available.length} {ui.available} for these filters. {count > available.length ? `Your requested ${count}-question paper is not available yet. Reduce the count to ${available.length} or fewer.` : ""}</p>
