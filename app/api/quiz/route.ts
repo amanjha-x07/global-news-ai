@@ -155,7 +155,7 @@ export async function GET(request: Request) {
     // response can otherwise produce only a handful of questions and prevent
     // the quiz from ever building a full paper. Keep RSS first, then add
     // distinct GDELT reports up to the generation pool limit.
-    if (articles.length < 120) {
+    if (articles.length < 240) {
       try {
         const gdeltArticles = await getGlobalHeadlines(sourceLanguage, countryCode);
         const merged = new Map<string, WorldBriefArticle>();
