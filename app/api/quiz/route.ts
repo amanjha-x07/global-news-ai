@@ -69,11 +69,15 @@ function validateQuestions(value: unknown, articles: WorldBriefArticle[]) {
 
 async function generateBatch(apiKey: string, countryCode: string, languageCode: string, articles: WorldBriefArticle[]) {
   const sources = articles.map(article => ({
-    title: article.title, publisher: article.publisherName,
-    date: article.publishedAt, url: article.url, category: article.category
+    title: article.title,
+    excerpt: article.sourceExcerpt || "",
+    publisher: article.publisherName,
+    date: article.publishedAt,
+    url: article.url,
+    category: article.category
   }));
   const languageName = new Intl.DisplayNames(["en"], { type: "language" }).of(languageCode) || languageCode;
-  const prompt = `Create up to 25 distinct current-affairs MCQs for the ${countryCode} country edition. Write every question, option and explanation in ${languageName} (${languageCode}). Use ONLY facts explicitly stated in the supplied headlines. Do not use outside knowledge or invent facts. If a headline does not contain enough factual information, skip it. Distribute questions across the available topics and Easy, Medium, Hard levels. Exactly four options and one correct answer. The explanation must clarify the fact and the source URL must exactly match one supplied URL. Use only these topics: ${ALLOWED_TOPICS.join(", ")}. Return ONLY JSON in this shape: {"questions":[{"topic":"...","difficulty":"Easy|Medium|Hard","question":"...","options":["...","...","...","..."],"answer":0,"explanation":"...","sourceUrl":"..."}]}.\n\nNEWS SOURCES:\n${JSON.stringify(sources)}`;
+  const prompt = \`Create up to 25 distinct, useful current-affairs MCQs for the \${countryCode} country edition. Write every question, option and explanation in \${languageName} (\${languageCode}). Use the supplied headline AND its RSS excerpt as source evidence. The excerpt is part of the source record, not outside knowledge. Every correct answer must be directly supported by that source record; never infer missing names, dates, figures, causes or outcomes. Do not invent facts or use outside knowledge. Skip a source only when its headline and excerpt together do not support a clear factual question. Aim to create as many well-supported, non-duplicate questions as possible, normally one per informative report; do not create multiple paraphrases of the same fact. Distribute questions across available topics and Easy, Medium, Hard levels, with a balanced mix where evidence allows. Exactly four distinct options and one correct answer. Make distractors plausible but clearly contradicted by the source or not stated; never make another option also correct. The explanation must state the supported fact, and sourceUrl must exactly match one supplied URL. Use only these topics: \${ALLOWED_TOPICS.join(", ")}. Return ONLY JSON in this shape: {\"questions\":[{\"topic\":\"...\",\"difficulty\":\"Easy|Medium|Hard\",\"question\":\"...\",\"options\":[\"...\",\"...\",\"...\",\"...\"],\"answer\":0,\"explanation\":\"...\",\"sourceUrl\":\"...\"}]}.\\n\\nNEWS SOURCES:\\n\${JSON.stringify(sources)}\`;
   const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
   let lastError = "AI question generation failed.";
   for (const model of models) {
@@ -147,15 +151,21 @@ export async function GET(request: Request) {
     } catch (error) {
       console.warn("Quiz country RSS source unavailable", error instanceof Error ? error.message : "unknown");
     }
-    // Use GDELT only as a secondary source when RSS returns too few reports.
-    if (articles.length < 12) {
+    // Supplement RSS even when it returns more than the minimum. A small RSS
+    // response can otherwise produce only a handful of questions and prevent
+    // the quiz from ever building a full paper. Keep RSS first, then add
+    // distinct GDELT reports up to the generation pool limit.
+    if (articles.length < 120) {
       try {
         const gdeltArticles = await getGlobalHeadlines(sourceLanguage, countryCode);
         const merged = new Map<string, WorldBriefArticle>();
-        for (const article of [...articles, ...gdeltArticles]) merged.set(article.url, article);
-        articles = Array.from(merged.values());
+        for (const article of [...articles, ...gdeltArticles]) {
+          const key = normalizeSourceUrl(article.url);
+          if (key && !merged.has(key)) merged.set(key, article);
+        }
+        articles = Array.from(merged.values()).slice(0, 240);
       } catch (error) {
-        console.warn("Quiz GDELT fallback unavailable", error instanceof Error ? error.message : "unknown");
+        console.warn("Quiz GDELT supplement unavailable", error instanceof Error ? error.message : "unknown");
       }
     }
     if (articles.length < 12) {
